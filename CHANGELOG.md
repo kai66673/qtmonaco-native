@@ -3,6 +3,302 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.19.0] — 2026-11-29 — GATE 4 car I5 CLOSED — THE GIT CHANGE GUTTER: the BASE lives in the VIEW (`setBaseText` + one derived record + five status faces), the app owns THREE read-only git calls (11 refusal NAMES, never a guess), the project tree colors itself, and the change blocks navigate and revert through doors the IDE already had — the wheel crossing the car predicted was TAKEN (`BaseChange` + two nested enums + seven doors, pinned from Python)
+
+### Added
+- **The view's base-mark machine (Design A — the owner's decision at the car's
+  opening: the VIEW computes the changes for its own gutter, the app feeds it
+  text).** `CodeEditor::setBaseText(const QString&)` / `clearBaseText()` /
+  `refreshBaseChanges()` — the base is a STRING, not a document and not a VCS
+  concept, and the view diffs it against its own buffer with the diff layer it
+  already PRIVATE-links. The gutter paints a stripe per changed line and the
+  overview ruler bands it; a stripe that changes NOTHING is the pin that kept
+  this inside the frozen surface: `gutterWidth()`, `contentLeft()`,
+  `foldZoneLeft()` and the text's x are BYTE-IDENTICAL with a base armed,
+  cleared, coarse, stale or refused (the stripe lives in the fold zone's OWN
+  left strip, or in the widget's left margin with the gutter Off — no new zone,
+  no new mapping/geometry primitive, no shift).
+- **One new view record on an already-bound class + its two nested enums**:
+  `CodeEditor::BaseChange{ line, span, baseLine, baseSpan, kind }` (the list
+  element of `baseChanges()`; coordinates are 0-based line ranges
+  `[start, start+count)`, buffer side and base side, the diff layer's `Hunk`
+  projected VERBATIM — a pure DELETE carries `span 0` and anchors at the buffer
+  line below the removal) and `enum class BaseChangeKind {Insert, Delete,
+  Modify}` **read off the counts, never guessed**. The base-side pair is what
+  makes a revert possible for a consumer: slice your own base text, apply the
+  answer through the already-public `applyTextEdits` — the view NEVER mutates
+  the document on its own behalf.
+- **The freshness axis, `CodeEditor::baseMarksStatus()` → `enum class
+  BaseMarksStatus {NoBase, Live, Stale, TooLarge, DiffMode}`**, orthogonal to
+  `baseChangesCoarse()` (the budget face the diff layer hands out). Two caps, as
+  class constants a test can NAME and chosen FROM A MEASUREMENT taken before the
+  design (`kBaseLiveMaxLines` 20000 for the debounced per-burst recompute,
+  `kBaseMaxLines` 200000 for the pair's absolute bound; `kBaseDebounceMs` = 250
+  stays PRIVATE on purpose — an interval is a cost policy, not a number to pin):
+  past the LIVE cap the marks STAY and the face says `Stale` (and every later
+  burst refuses again — Stale is not a one-shot label; `refreshBaseChanges()` is
+  the manual escape); past the absolute cap the pair refuses up front as
+  `TooLarge`, whose precedence over `Stale` is pinned because a face naming the
+  smaller number would lie about what the compute costs.
+- **`CodeEditor::baseMarksPending()` — GATE 4 LEDGER CATCH #4, and it was found
+  by a test's NEED, not by a feature ask.** The first draft of the debounce test
+  slept past the 250 ms literal, i.e. it encoded a cost policy in wall-clock —
+  the class of pin ctest refuses to hold. This door is the debounce's OWN FACE
+  ("a recompute is in flight, so `baseChanges()` may still be the PREVIOUS
+  table"), the moment it reads false IS the settled moment, and the same face
+  became the app's revert guard. No magic milliseconds anywhere in the suite.
+- **Three THEME ROUTES for the marks** (`CodeEditorTheme::Role::BaseChangeAdded`
+  / `BaseChangeModified` / `BaseChangeDeleted`) — the colors are theme-routed,
+  not painted by a literal (the old "Breakpoint is fixed red until M24 routed
+  it" is the counter-example this car did not repeat).
+- **The app's git face: `src/app/GitFace.{hpp,cpp}` (QtCore ONLY, one new app
+  TU) — THREE read-only subprocess calls, and that is the whole dependency bar**
+  (no libgit2): `rev-parse --show-toplevel`, `show HEAD:<relpath>`,
+  `status --porcelain -z --ignored`. THE READ-ONLY LAW: it never runs
+  `add`/`checkout`/`restore`/`stash` — nothing that could touch the user's
+  repository — and it never auto-runs; every call lands at a moment the window
+  chooses. `LC_ALL=C`/`LANG=C` + `GIT_OPTIONAL_LOCKS=0` are pinned at the site
+  (the first because every classification below reads git's English wording, the
+  second because a READ must never take an optional index lock in a tree the
+  user works in). THE PARENT-PROCESS LAW, learned at the first live drill:
+  `QProcess` inherits the parent's signal dispositions and an offscreen GUI
+  process HAS `SIGCHLD` blocked at the spawn, so a plain `waitForFinished()`
+  never reaps and burns a full core at 100 % (observed: 90 s of wall-clock for a
+  4 ms command). `runGit` drives its own bounded loop, REAPS, and bounds BYTES
+  and TIME — and both bounds are NAMES.
+- **Eleven refusal NAMES, and Russian sentences built in exactly ONE place.**
+  `no-project` / `no-git` / `no-repo` / `no-blob` / `untracked` / `ignored` /
+  `binary` / `too-large` / `outside-repo` / `timeout` / `failed`. The machine
+  currency the tests pin is the NAME; the user reads the sentence; neither drifts
+  with the other's wording. Three rules written into the code and pinned as
+  DATA: git's `"exists on disk, but not in 'HEAD'"` is `no-blob` and NEVER
+  `untracked` (the same wording also covers a STAGED-NEW file, which git counts
+  as tracked — only the status map's `??` may produce `untracked`); **the
+  collapsed-directory rule** (with `-z` and default `-u normal` git lists a new
+  directory ONCE as `newdir/`, so a file under it inherits that entry's XY by a
+  prefix walk — that is exactly what git said, never a code invented for a
+  file); and **THE IMPOSTOR FACE** — an exit-0 `rev-parse` whose answer is EMPTY
+  is `failed`, not `no-repo`: real git prints a PATH for a repository and WORDS
+  (exit 128) for a tree that is not one, so calling an empty answer a repository
+  verdict would be a statement about the user's tree bought with nothing.
+- **The app's caps are class constants too** (car I4's law):
+  `IdeWindow::kGitBlobMaxBytes` (4 MiB) / `kGitStatusMaxEntries` (20000) /
+  `kGitWaitTimeoutMs` (5000) / `kGitRearmMaxTabs` (16), handed INTO the face by
+  `setLimits` (the face keeps NO second set of numbers — the WHEN and the
+  HOW-MUCH belong with the moments the window chooses), and re-handed small by
+  the public `setGitCapsForTest` door so a cap can be MADE to fire. Both skip
+  faces are COUNTED AND SHOWN: `" (пропущено N)"` on the status map,
+  `" · вкладок без перечитывания базы: N"` on the re-arm cap. THE CAP DIVISION OF
+  LABOR is pinned by its own leg: the app's cap is BYTES, the view's is LINES.
+- **Three refresh triggers and NO fourth**: a project open, the manual door
+  (`refreshGit()` + its palette row), and AFTER A TASK RUNS (car I4's runner is
+  the reason — a task can commit). NO file watcher, NO polling: a commit made in
+  another terminal is invisible until someone asks, CARRIED BY NAME. Typing
+  costs NO spawn: the marks move on the buffer's own mutation from the CACHED
+  base string. THE GUTTER SPEAKS ABOUT THE BUFFER while I4's problems speak
+  about the FILE — a deliberate opposite pair, recorded as two faces of the same
+  honesty.
+- **The project tree colors itself — a DELEGATE, not a theme role.** A
+  file-local `GitStatusDelegate` (deliberately no `Q_OBJECT`) over Qt's OWN
+  `QFileSystemModel`: the tree stays Qt's, app code paints, ZERO view API. The
+  wired-up face is `projectTreeDelegateName()` (a `dynamic_cast` answering
+  `"qmn.git.status"` or `"qt.default"`). It is APP CHROME and deliberately NOT a
+  `CodeEditorTheme` role — a view role would promise Python users an editor
+  color for a tree row. Table (pinned as data): modified `#d7a55a`,
+  staged/untracked `#8fbf6e`, deleted `#c97070`, conflicted `#e05c5c`, ignored
+  `#8a8f98`; clean/unknown = an INVALID `QColor` (paint nothing) — the leg that
+  stops the tree claiming things about clean files.
+- **Change navigation and revert, with ZERO new view doors.** Chords **Alt+J /
+  Alt+K** (the view's frozen keymap binds NO `Key_J`/`Key_K` EVER — and the
+  slot's NEGATIVE CONTROL IS A LEG, not a comment: an unmodified `j` MUST type,
+  or "the view typed nothing" is vacuous). The palette GREW FOUR rows (16/17
+  navigation, 18 revert, 19 the manual git refresh) and `commandRowCount()` is
+  now **20**; **THE REVERT HAS NO CHORD, pinned as DATA** —
+  `commandShortcutAt(18/19)` are empty strings, because a destructive act in v1
+  is a door + a palette row, said out loud rather than discovered by a mistype.
+  The walk is app-side over `baseChanges()` + `setSelection` + `revealAt
+  (…, Minimal)` (catch #1's `setSelection` widening carrying another reveal);
+  the cycle both ways and the no-change refusal are pinned (never an
+  oscillation).
+- **`--git-report <dir>` on `qmn-ide-demo` — the live ritual's face, NEVER a
+  ctest entry.** Its exit code is the door's truth: 0 = the report RAN (a
+  reported face — "this is not a repository", "this blob is over the cap" — is
+  the truth, not a failure), 1 = the ask was impossible. The report's OWN caps
+  (50 status rows / 12 files opened for the mark table / 8 mark rows per file)
+  print their excess: "`записей статуса: 36 — капка репорта 12`" plus
+  "`строк разметки пропущено: 4`" / "`… : 1`" at the doc-final tree (mid-car the
+  same faces read "30" and "9" / "3").
+
+### Changed
+- **Base marks are mutually exclusive with diff mode, and the exclusion is a
+  face rather than a race**: entering diff mode with a base armed SUPPRESSES the
+  marks and KEEPS the base (`hasBaseText()` stays true), `setBaseText` inside
+  diff mode REFUSES and touches NOTHING (`DiffMode` IS the refusal's face), and
+  `clearDiffDocuments()` restores the marks SYNCHRONOUSLY — the base door never
+  has a "when do they come back" question and the caller never re-arms.
+- **`gitBaseFaceForPath` answers the PROJECT-level face first.** A stale or
+  absent per-path entry used to OUTRANK the repository's own answer, so a stuck
+  or impostor `git` produced the absent reading `no-blob` — a claim about a HEAD
+  the app never reached. When the repository QUESTION itself has a face, nothing
+  per-path can be truer than it.
+- **The git chrome never posts to the shared status bar** (car I3's outline law,
+  extended): the project dock's own label is the git face's home, and the label
+  and the `gitSummary()` door are ONE source.
+
+### Fixed
+- `gitProbeFace()` answered `""` for an UNOPENED project — and `""` means "a
+  repository is live", so the door was lying before any spawn had been asked
+  (now: `no-project`).
+- `headBlob` classified only ONE of git's two no-blob wordings, so a new or
+  staged-new file came back `failed` (now both strings, pinned by a leg).
+- The project-dock label was seeded with a LITERAL while the `gitSummary()` door
+  stayed empty — two sources for one truth (the ctor now calls
+  `rebuildGitSummary(); refreshGitChrome();`).
+- The impostor probe: an empty exit-0 `rev-parse` answer is `failed`, not
+  `no-repo` (see Added).
+- The `runGit` read loop and the collapsed-directory key were fixed earlier in
+  the car (the first live drill caught both: the busy-wait on a child that
+  exited after publishing everything, and a tracked path whose map key kept
+  git's trailing-slash directory form).
+
+### Tests, witnesses and the ritual
+- `tst_codeeditor` +12 legs → **305 passed, 0 failed, 2 skipped** (the 2 skips
+  are the pre-existing X11-primary-selection pair); eleven of the twelve new legs
+  (the EOF-delete hairline misses the name filter) plus three pre-existing
+  base/font/theme legs run as a 14-leg group in 1.578 s standalone at the
+  doc-final tree — an earlier group run read 3.5 s). `tst_ide` +15 `i5*` slots
+  (44 → 59) → **61 passed, 0 failed, 0 skipped**; **ctest 10/10 green at the final
+  tree — six runs of one final binary read 138.47 s, 136.98 s, 133.76 s, 134.13 s,
+  133.59 s and 133.61 s (`ninja: no work to do` between them)**
+  (`lsp` 74–75, `dap` 19–23, `ide` 21.0–21.6,
+  `codeeditor` 9.7–12.4, `demo` 8.4–8.8, the four guiless entries under 0.4 s
+  each; the mid-close run at an earlier tree read 134.3 s). The seconds are the
+  wall-clock class car I4 recorded — the COUNT and the pass face are what is
+  pinned, never the timing. STILL TEN ctest entries — the car added no test
+  binary.
+- **THE GIT SPAWN LAW, pinned**: ctest spawns git ONLY over a scratch repo the
+  slot builds itself (`git init` + `-c user.name/-c user.email` + a commit, in a
+  `QTemporaryDir`), never at this repository and never at a user tree; where git
+  is absent the expectation ADAPTS HONESTLY (`no-repo` becomes `no-git`, both
+  NAMES — never a fake pass), and the pathological faces (`timeout`, `failed`)
+  come from fake tools on PATH, never from a real repository's slowness. A PATH
+  COMPILER is still NEVER spawned by ctest. Two fixture laws the drills wrote
+  down: a cap leg's fixture must be COMMITTED before the ask (an unknown path
+  answers `no-blob` before the view ever sees the pair), and a PATH-swapped
+  fixture's own PATH is its own enemy — the stuck-`git` script must call
+  `/usr/bin/sleep` ABSOLUTELY, or the script exits at once with an empty answer
+  and the leg silently pins the impostor face instead of the timeout it claims
+  (the leg now pins BOTH ends of the wait: it never hangs AND it actually waited).
+- **Seventeen C++ mutation controls with teeth, two RETIRED AS VACUOUS** and named
+  (the failures are listed at the pins, in a comment block at the end of each test
+  file), **plus three wheel-side controls that all failed where they had to** (see
+  the wheel bullet). The retired ones: dropping the project switch's
+  base-face MAP clear alone (the re-arm re-answers those tabs anyway — which is
+  what forced the sharper past-cap pin), and remapping ONLY the `Insert` kind's
+  role (the ink pin rides a MODIFY hunk, so nothing moved). One procedural
+  blemish is recorded too: the first attempt at the impostor control patched away
+  a closing brace, the compile failed, and the "passing" slot ran a STALE binary;
+  the control was re-run after a clean build and only the re-run is cited.
+- **The zero-delta audit, read BOTH ways**: the `--codegen` rejected-function set
+  is IDENTICAL to the archived 1.18.0 set (1825 lines each, `comm` empty both
+  ways) — and what the log does NOT show is the point: none of the SEVEN new view
+  doors nor the new record appears there, because they CROSSED. The generated-file
+  list grows by EXACTLY TWO names (`qmn_view_codeeditor_basechange_wrapper.cpp` +
+  `.h`, 47 → 49 under the script's own listing), and the two nested enums produce
+  no file of their own (Shiboken emits smart enums inside the owning class's TU).
+  THE THREE COPIES: the typesystem GREW, the `_generated` TU list GREW by one,
+  and the THIRD copy (the header list in `build_in_container.sh --codegen`) needed
+  **NO EDIT** because `BaseChange` lives in the already-listed `CodeEditor.hpp` —
+  the 1.6.1 drift shape IN REVERSE, and the log read both ways is what PROVES
+  which case you are in. ZERO lines mention `src/app/`, `IdeWindow` or `GitFace`,
+  and **the shelf literal STAYS 1.2.0** (`qmnConfigVersion` 1.19.0 vs
+  `qmnGlueConfigVersion` 1.2.0 in the installed package): the codegen log, not
+  the intent, decides the class, and this car's surface is a view-nested record,
+  not glue.
+- **The package half**: `cmake --install` to a fresh prefix + `examples/consumer`
+  configured and built against it — "qmn consumer smoke OK (installed package,
+  41 units, 9 spans)", "qmn glue consumer smoke OK (installed shelf, no server
+  and no adapter spawned)".
+- **The wheel half**: both package literals at 1.19.0, the wheel REBUILT —
+  `qmn_native-1.19.0-cp310-abi3-manylinux_2_34_x86_64.whl`, smoke OK, qtmonaco
+  parity OK (28 `text_changed` announcements), the whole `/libQt6*` delta EMPTY,
+  one QtCore, one QtNetwork; the FOURTH literal (the `pydemo/pyproject.toml`
+  wheel path-dep) bumped and the headless pydemo run green (exit 0, re-run at the
+  doc-final tree against a `dist/repaired/` holding ONLY the 1.19.0 wheel). THE NEW
+  PYTHON PINS (in `bindings/tests/_smoke_checks.py`, run against the repaired
+  wheel with the repo off `sys.path`; THREE controls prove they have teeth —
+  flipping the expected `kind` `Delete`→`Modify` dies at that assert and PRINTS the
+  real table `[(2, 0, 2, 1, <BaseChangeKind.Delete: 1>)]`; injecting a
+  `set_base_text` attribute on the shim makes the honest-absence loop shout; a
+  typo'd door name in the raw-presence loop makes THAT loop shout — and the
+  unmutated parity copy goes green again right afterwards, so the failures are the
+  mutations and not the environment. The witness is archived
+  (`wheel-smoke-parity-i5-1.19.0.log`) together with one honest blemish: the first
+  re-run invoked `_smoke_checks.py` AS A SCRIPT, which only DEFINES `run_checks()`
+  and therefore ran NOTHING and exited 0 — a green that meant nothing.
+  `smoke_wheel.py` is the runner, and a control failing INSIDE `run_checks` is what
+  proves the legs execute): `baseChanges()` crosses as a Python list of
+  `qmn.CodeEditor.BaseChange` with four int fields and a nested-enum `kind`; the
+  exact record for a hand-picked pair `[(2, 0, 2, 1, Delete)]`; both nested enums
+  with their five and three members; `refreshBaseChanges()` FALSE with no base
+  armed and TRUE as the manual escape; `baseMarksPending()` TRUE after an edit
+  with the marks still the PREVIOUS table; the record's DEFAULT (`BaseChange()`
+  is `Modify` — a defaulted record is not a zeroed one) and `operator==` as
+  `__eq__`; and the whole diff-mode suppression-and-return block (suppressed-not-
+  dropped, the in-diff-mode ask touches nothing, the return synchronous, `NoBase`
+  after a clear). THE PARITY TEST got the
+  honest-absence PAIR: `qmn.Monaco` has NO `set_base_text` / `base_changes` /
+  `next_change` / `revert_change`-style name (qtmonaco's audited face has no
+  change-gutter API at all, so an invented snake_case name would be a fake parity
+  hook) while the raw `qmn.CodeEditor` DOES carry the record, both enums and all
+  seven doors — pinned both ways so neither a fake hook nor an accidental
+  crossing can hide.
+- **The live ritual over this repository** — two archived witnesses, a mid-car one
+  and a doc-final one, differing because the car's own diff grew the tree: **30
+  status entries** mid-car (15 modified / 3 untracked / 12 ignored) and **36** at
+  the final tree (21 / 3 / 12), the untracked set including `GitFace.cpp` /
+  `GitFace.hpp` themselves and the ignored set arriving in git's
+  collapsed-directory form. The report's own caps print their excess
+  ("`записей статуса: 36 — капка репорта 12`", "`строк разметки пропущено: 4`",
+  "`… : 1`" at the final tree; "`пропущено: 9`" / "`… : 3`" mid-car), twelve files
+  armed either way (mid-car: `IdeWindow.cpp` 17 blocks, `CodeEditor.cpp` 11,
+  `IdeWindow.hpp` 6, `ide_main.cpp` 3, `CodeEditorTheme.cpp` 3; final tree:
+  `AGENTS.md` 12, `README.md` 9, `PLAN.md` 3, the rest 1 each). The same walk
+  (probe + status read + twelve blob reads + twelve `openFile`s) read 1.40 s
+  mid-car and 213 ms at the final tree — neither number pinned, the wall-clock
+  class again. The faces print as NAMES next to their colors
+  (`лицо='ignored' ink=#8a8f98`). THE EXIT-CODE LAW RE-RAN AT THE FINAL TREE, BOTH
+  ENDS: a real directory that is not a repository printed
+  `git: это не git-репозиторий` and exited **0** (the report ran — the refusal is the
+  truth the door was asked for), while a path that is not a directory at all exited
+  **1** with the "must be a DIRECTORY … run --help" refusal.
+
+### Carried honestly (PLAN's I5 record)
+- **BLAME stays OUT** (the owner's exclusion; its own future train if ever).
+  Rename detection stays OUT: a moved path has no blob at the old path, so it is
+  a `no-blob` face — recorded, not smoothed. No watcher/polling: the manual door
+  and the task trigger are the only refreshes.
+- A file created AFTER the last status read answers `no-blob` rather than
+  `untracked`, and its tree color arrives at the next refresh — pinned AS the
+  divergence. A tab past the re-arm cap keeps its base and its marks, and its
+  face door answers the absent reading `no-blob` rather than the sharper
+  `outside-repo` a re-armed tab gets. A file the resolved repository does not
+  contain answers `outside-repo` (lexical test first, then the canonical one
+  through `QFileInfo` — the app NEVER calls `QFile::exists`, because a symlink
+  pointing out of the repository still exists and the repository must not be
+  silently redefined).
+- **LEDGER CATCH #3 stays OPEN and NAMED**: `qmn::diff` is an internal,
+  link-only target and `LineDiff.hpp` is not installed, so an IDE that lives
+  only on the exported surface cannot ask it anything. This car's third user of
+  that layer is the VIEW's gutter path; promoting the layer to a real export is
+  a GATE-level decision with its own record, not a car's side effect.
+- `qmn::search` and `qmn::fuzzy` still cross NO wheel (no Python consumer
+  asked); `requestWorkspaceSymbol`, the per-producer diagnostics replace and
+  other toolchain matchers ride the cars that ask. **GATE 4's ordered train
+  (I0…I5) is now COMPLETE as ordered — whether the gate closes or grows a car
+  I6 is the owner's decision, and PLAN's I6 stub records the question, not an
+  answer.**
+
 ## [1.18.0] — 2026-11-28 — GATE 4 car I4 CLOSED — TASKS + THE PROBLEM MATCHER in the IDE (`.qmn/tasks.json`, a `QProcess` runner that is NOT a terminal, the output pane as a REAL read-only `CodeEditor`, `gcc`/`msvc` matchers that refuse each other by regex arithmetic, problems as the results panel's THIRD producer + the tagged gutter feed), the `tests/faketask` far side joins the CI-built spawn family, and ZERO new glue surface / ZERO new library / ZERO new view API
 
 ### Added

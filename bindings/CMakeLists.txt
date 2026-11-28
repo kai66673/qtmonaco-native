@@ -80,6 +80,21 @@ set(_generated
     "${_gen_dir}/qmn_view_codeeditor_textedit_wrapper.cpp"
     "${_gen_dir}/qmn_view_codeeditor_completionitem_wrapper.cpp"
     "${_gen_dir}/qmn_view_codeeditor_hoverrange_wrapper.cpp"
+    # CAR I5 (the git gutter, 2026-11-28): ONE new TU, PREDICTED from the
+    # established nested-record pattern (basechange, lowercase, prefixed by the
+    # owning class) and CONFIRMED against the --codegen file list BEFORE any
+    # compiling — the confirmation ritual that killed the 1.6.1 (listed, no
+    # header) and 1.7.0 (typesystem yes, TU list no: configures CLEAN and only
+    # explodes at import with "undefined symbol: init_qmn_view_...") drifts.
+    # The two new nested ENUMS (BaseChangeKind, BaseMarksStatus) get NO file of
+    # their own, exactly like every other nested enum in this binding since
+    # Shiboken 6.8 smart-enum handling — and the third copy (the header list in
+    # build_in_container.sh --codegen) needed NO edit at all, because BaseChange
+    # lives in CodeEditor.hpp, which is already listed there. THAT is the drift
+    # shape of 1.6.1 in reverse: a new type whose header is not listed errors at
+    # generation; a new type inside an already-listed header needs no listing,
+    # and the audit that proves it is the rejected-function log, read both ways.
+    "${_gen_dir}/qmn_view_codeeditor_basechange_wrapper.cpp"
     # G3 (the first growth beyond the view): the glue shelf TUs. These names
     # were PREDICTED from the established pattern and CONFIRMED against the
     # 2026-11-21 --codegen file list (AGENTS: the 1.6.1 drift configure-

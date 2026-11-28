@@ -1,5 +1,8 @@
 #include "IdeWindow.hpp"
 
+#include "GitFace.hpp" // car I5: the read-only git face (the header shows only a
+                       // fwd-decl, so QProcess and every git record stay inside
+                       // THIS TU — the I0 fwd-decl law, a fourth time)
 #include "fuzzy/FuzzyMatcher.hpp"
 #include "glue/LspHub.hpp"
 #include "glue/ProjectSession.hpp"
@@ -32,7 +35,11 @@
 #include <QJsonObject>
 #include <QProcess> // car I4: the runner (QProcess is QtCore and the app
                     // layer is where a process belongs; the type NEVER
-                    // crosses a public door — the I0 law rides)
+                    // crosses a public door — the I0 law rides; car I5's git
+                    // face keeps its OWN QProcess use inside GitFace.cpp)
+#include <QPainter> // car I5: the tree's status ink (a delegate paints over Qt's
+#include <QStyledItemDelegate> // own tree — zero view API, and the color is a
+                               // table the doors read, never a paint-time guess)
 #include <QRegularExpression> // car I4: the problem matcher
 #include <QSet>
 #include <QUrl>
@@ -61,6 +68,19 @@ using qmn::view::TextPosition; // the header's EditorSettings.hpp already
 
 namespace {
 
+// THE LINE-ENDING FOLD, ONE HOME IN THIS TU (GATE 4 car I5 grew it from a
+// loader detail into a NAMED helper — the git base needs the SAME fold, see
+// armGitBaseForPath, and two spellings of one fold is how a gutter starts
+// lying about a Windows checkout). THIS IS NOT A PROMOTION: both users live in
+// this file, and the promotion law (car boundaries, own record, second-user
+// tripwire across files) is untouched — the demo's own copy stays its own.
+QString normalizeLineEndings(QString text)
+{
+    text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
+    return text;
+}
+
 // The demo's loader law, replicated (UTF-8, CRLF/CR normalized to LF):
 // the two app copies are deliberate at I0 size — this helper earning a
 // THIRD home (or a bug-fix divergence) is the second-user tripwire that
@@ -78,11 +98,57 @@ QString readTextFile(const QString& path, QString* error)
         *error = file.errorString();
         return {};
     }
-    QString text = QString::fromUtf8(file.readAll());
-    text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
-    text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
-    return text;
+    return normalizeLineEndings(QString::fromUtf8(file.readAll()));
 }
+
+// car I5: the project tree's status ink, a delegate over QT's own plumbing (the
+// I0 law of this dock — the tree stays QFileSystemModel + QTreeView, the app
+// only ever ADDS a color):
+//
+// WHAT IT DOES: asks the window for the path's TREE FACE (a name from git's XY
+// pair, see IdeWindow::gitTreeFaceForPath) and recolors the base style's text
+// with the table behind that name. NOTHING ELSE: no invented label, no invented
+// icon, no suffix text. The recorded deviation from VS Code's tree is exactly
+// that — a file literally named "M .txt" keeps its name whole here, because a
+// suffix the app appends to a NAME is a lie waiting to be edited back in.
+//
+// NO Q_OBJECT, and that is deliberate: this class has no signal or slot, and a
+// .cpp-local Q_OBJECT class would drag in an #include "IdeWindow.moc" at the end
+// of the TU for nothing. THE COST IS PINNED, NOT HIDDEN: metaObject() would
+// report the BASE class for a Q_OBJECT-less subclass, so the "is the color path
+// wired?" data face (IdeWindow::projectTreeDelegateName) proves the wiring with
+// a dynamic_cast through QObject's own virtual table instead of a class NAME
+// Qt never got to know.
+class GitStatusDelegate : public QStyledItemDelegate {
+public:
+    GitStatusDelegate(IdeWindow* window, QFileSystemModel* model, QObject* parent)
+        : QStyledItemDelegate(parent), window_(window), model_(model) {}
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& option,
+               const QModelIndex& index) const override
+    {
+        QStyleOptionViewItem opt = option;
+        initStyleOption(&opt, index);
+        const QColor ink =
+            IdeWindow::gitTreeColorFor(window_->gitTreeFaceForPath(model_->filePath(index)));
+        if (ink.isValid()) { // invalid = the DEFAULT palette: a clean or
+            opt.palette.setColor(QPalette::WindowText, ink); // unranked file
+            opt.palette.setColor(QPalette::Text, ink);      // paints exactly as
+        }                                                   // Qt's tree did
+        QStyledItemDelegate::paint(painter, opt, index); // the BASE draws the
+    }                                                   // icon, the name and the
+                                                        // selection — the app
+                                                        // adds an INK, nothing
+                                                        // more
+    // TEARDOWN: the delegate is Qt-PARENTED to the tree, so it dies in the
+    // QObject base dtor — AFTER ~IdeWindow's member phase destroyed git_. A
+    // paint during that window is impossible (no event loop runs inside a
+    // destructor), and the pointer it asks is the window itself, still alive as
+    // a QMainWindow base. Recorded here because the ORDER is the reason.
+private:
+    IdeWindow* window_;
+    QFileSystemModel* model_;
+};
 
 constexpr int kRowRole = Qt::UserRole + 1; // the leaf item's row index
 constexpr int kOutlineMaxRetries = 10;     // car I3: the outline's bounded
@@ -134,23 +200,58 @@ IdeWindow::IdeWindow(QWidget* parent)
     // needs; the tabs are its presentation).
     session_ = std::make_unique<qmn::glue::ProjectSession>();
 
+    // car I5: the git face, created HERE and empty until a project door runs.
+    // Every git fact reaches the outside world through this window's read doors;
+    // the object itself never escapes the header (a fwd-decl member, the I0 law).
+    git_ = std::make_unique<GitFace>();
+    // ONE HOME FOR THE READ CAPS: the window names them, the face enforces them
+    // (I4's cap law — a constant a test can NAME, enforced where the cost is
+    // paid). setGitCapsForTest re-hands smaller numbers so a pin can make a cap
+    // FIRE without a 4 MiB fixture on disk.
+    git_->setLimits(kGitBlobMaxBytes, kGitStatusMaxEntries, kGitWaitTimeoutMs);
+
     // The project dock: Qt's OWN tree plumbing (QFileSystemModel +
     // QTreeView) — the only qmn code here is the open-on-double-click.
     // Nothing to promote: the tree is a view of the filesystem, the
-    // engine's the engine's.
+    // engine's the engine's. Car I5 adds ONE thing and it is app code, not
+    // qmn code: a delegate that recolors the base text by git's status (the
+    // face and the color are TABLES behind doors — the test pins those, and the
+    // wiring itself through projectTreeDelegateName(); no pixels anywhere).
     fileModel_ = new QFileSystemModel(this);
     fileModel_->setReadOnly(true);
     projectTree_ = new QTreeView(this);
     projectTree_->setModel(fileModel_);
     projectTree_->setHeaderHidden(true);
+    projectTree_->setItemDelegateForColumn(
+        0, new GitStatusDelegate(this, fileModel_, projectTree_));
     connect(projectTree_, &QTreeView::doubleClicked, this, [this](const QModelIndex& index) {
         const QString path = fileModel_->filePath(index);
         if (!path.isEmpty() && QFileInfo(path).isFile())
             openFile(path);
     });
     auto* projectDock = new QDockWidget(QStringLiteral("Проект"), this);
-    projectDock->setWidget(projectTree_);
+    // car I5's LOUD face, the outline label's shape: the project dock carries
+    // its OWN truth line, because the SHARED status bar is not a dock's home
+    // (tst_ide's project-message pin from car I3 is the reason this never
+    // posts there), and "why is there no gutter on this file" must be readable
+    // without a guess.
+    auto* projectPanel = new QWidget(projectDock);
+    auto* projectLayout = new QVBoxLayout(projectPanel);
+    projectLayout->setContentsMargins(4, 4, 4, 4);
+    projectLayout->setSpacing(2);
+    gitSummaryLabel_ = new QLabel(projectPanel);
+    gitSummaryLabel_->setWordWrap(true);
+    projectLayout->addWidget(gitSummaryLabel_);
+    projectLayout->addWidget(projectTree_, 1);
+    projectDock->setWidget(projectPanel);
     addDockWidget(Qt::LeftDockWidgetArea, projectDock);
+    // THE LABEL AND THE DOOR ARE ONE SOURCE FROM THE FIRST PAINT: the text is
+    // the no-project NAME's sentence, made by rebuildGitSummary like every other
+    // face — a hand-written literal here would be a second truth to keep honest
+    // (and the door would answer EMPTY while the label claimed something, which
+    // is exactly the silence the car's refusal law refuses).
+    rebuildGitSummary();
+    refreshGitChrome();
 
     // The Find-in-Files dock (I1's panel): query row + options + the
     // result tree (file groups, matched-LINE leaves — a leaf row is one
@@ -428,6 +529,22 @@ IdeWindow::IdeWindow(QWidget* parent)
     connect(scTaskPicker, &QShortcut::activated, this,
             [this] { showTaskPicker(); });
 
+    // ---- car I5: the change-navigation chords. Alt+J / Alt+K are VS Code's own
+    // gutter-navigation pair, and the CHORD-MASK AUDIT ran on them (the I2 law,
+    // two more legs): the view's frozen keymap has NO `case Qt::Key_J` and NO
+    // `case Qt::Key_K` ANYWHERE in it — not bare, not with modifiers — and its
+    // modifier catch-all ignores anything it does not name, so both chords reach
+    // the WINDOW with the editor's own state intact. tst_ide's tripwire pins
+    // that, the same shape as the I2/I3/I4 legs.
+    // THE REVERT HAS NO CHORD. A destructive act gets a door + a palette command
+    // in v1 and is SAID out loud, never discovered by a mistype (PLAN's opening
+    // decision, spelled here so the next reader looks for a chord and finds the
+    // reason instead of an oversight).
+    auto* scNextChange = new QShortcut(QKeySequence(QStringLiteral("Alt+J")), this);
+    connect(scNextChange, &QShortcut::activated, this, [this] { gotoNextChange(); });
+    auto* scPrevChange = new QShortcut(QKeySequence(QStringLiteral("Alt+K")), this);
+    connect(scPrevChange, &QShortcut::activated, this, [this] { gotoPreviousChange(); });
+
     registerBuiltInCommands();
 
     statusLabel_ = new QLabel(this);
@@ -490,6 +607,27 @@ void IdeWindow::openProject(const QString& dirPath)
                                // "задача «build» прервана" is the switch's own
                                // testimony that a live process was ended here
     readTasksConfig();
+    // car I5: the GIT half of the SAME door — the one-config-door law moved from
+    // a file the app reads to a repository the app asks (openProject IS the
+    // project concept; the tree, the pool, the outline and the git face all
+    // re-arm here and nowhere else). Three laws in one block:
+    //  - re-targeting RETIRES everything the old root produced: setProjectRoot
+    //    clears the probe, the status map and the whole base cache (an old
+    //    repository never poses as this project's truth — the killed task's
+    //    sibling law, spelled a few lines above);
+    //  - the MARKS of already-open tabs go too: the tabs SURVIVE a project
+    //    switch (document lifetimes are the session's business, not the tree's),
+    //    and a stripe computed against another project's base is a lie about
+    //    this one;
+    //  - then the ONE project-level status read (measured 3.7-5.0 ms, git
+    //    2.56.1) and the base re-arm of the open tabs, cap and all.
+    git_->setProjectRoot(projectRoot_);
+    gitBaseFaceByPath_.clear();
+    for (int i = 0; i < tabs_->count(); ++i)
+        if (CodeEditor* editor = editorAt(i))
+            editor->clearBaseText(); // silence, not a refusal: a base the app
+                                     // armed is the app's to take away
+    refreshGit();
     // The quick-open pool re-arms at the SAME door the tree re-arms
     // (openProject IS the project concept): cancel-and-restart lands in
     // onPoolFinished — the engine retires walk_ BEFORE the emit, so a
@@ -615,6 +753,14 @@ void IdeWindow::addEditorTab(const QString& path, const QString& text)
     // decoration table (a foreign producer may already own rows in it).
     if (!problems_.isEmpty())
         mergeTaskDiagnostics(raw, path);
+
+    // car I5: THE BASE IS ARMED AT THE TAB DOOR, before the tab is added — the
+    // first paint of a new tab either has its stripes or says out loud why it
+    // has none; nothing flashes. This is ONE blob read per file-open (measured
+    // 2.7-4.3 ms), the second of the car's "at most two spawns per file open",
+    // and the ONLY route to a base: `GitFace::headBlob` is a read, the marks are
+    // the view's own arithmetic from here on, and no keystroke ever spawns again.
+    armGitBaseForPath(raw, path);
 
     const int index = tabs_->addTab(raw, QFileInfo(path).fileName());
     tabs_->tabBar()->setTabData(index, path);
@@ -859,7 +1005,12 @@ void IdeWindow::registerBuiltInCommands()
         QString(), [this] { refreshOutline(); });
     registerTaskCommands(); // car I4: the task commands APPEND (the palette's
                             // tie law rides registry order — an append never
-                            // disturbs the I2 four or the I3 six)
+                            // disturbs the frozen rows)
+    registerGitCommands();  // car I5: the git commands APPEND (the same law; the
+                            // revert row is the only route besides the door —
+                            // the destructive act has no chord by decision. The
+                            // tie law rides registry order: an append never
+                            // disturbs the I2 four, the I3 six or the I4 six)
 }
 
 void IdeWindow::closeActiveTabCommand()
@@ -1126,6 +1277,17 @@ QString IdeWindow::commandLabelAt(int row) const
     if (row < 0 || row >= paletteRows_.size())
         return {};
     return commands_.at(paletteRows_.at(row)).label;
+}
+
+QString IdeWindow::commandShortcutAt(int row) const
+{
+    // THE HINT AS DATA (the I5 addition to the I2 door set): "" = this row has no
+    // chord, which is the assertion the revert's pin needs. The DISPLAY hint only
+    // — the QShortcut is the binding, and the chord-mask tripwire pins the
+    // binding side by pressing the keys.
+    if (row < 0 || row >= paletteRows_.size())
+        return {};
+    return commands_.at(paletteRows_.at(row)).shortcutText;
 }
 
 bool IdeWindow::runPaletteCommand(int row)
@@ -2978,6 +3140,17 @@ void IdeWindow::finishTask(int exitCode, bool crashed, const QString& startError
     statusBar()->showMessage(taskRunSummary_);
     if (outputSummaryLabel_)
         outputSummaryLabel_->setText(taskRunSummary_);
+
+    // car I5: THE RUN FINISHED — AND A TASK CAN COMMIT (that is exactly WHY the
+    // status map has this third trigger: the I4 runner executes a build, a test,
+    // or a `git commit` a user put in their own tasks.json, and a gutter that
+    // keeps comparing against a HEAD the task just moved is a LIE about the
+    // repository). So a finished run re-reads the map and re-arms the open tabs.
+    // LAST in this function on purpose: a git face never disturbs the run's own
+    // testimony (the summary above is the run's truth, printed before any spawn).
+    // THE COST is bounded by the same caps as every other git moment here, and
+    // only ever paid when a run actually ENDED.
+    refreshGit();
 }
 
 // ---------------- the pane's faces ----------------
@@ -3343,6 +3516,631 @@ void IdeWindow::registerTaskCommands()
     reg(QStringLiteral("task-open-config"),
         QStringLiteral("Открыть файл настроек задач"),
         QString(), [this] { openTaskConfig(); });
+}
+
+// ============================================================================
+// car I5: the git gutter — the app's half
+// ============================================================================
+//
+// THE SPLIT, one sentence each: GitFace READS (three subprocess calls, plain
+// strings, read-only, bounded), the VIEW MARKS (it computes hunks from the base
+// string with the diff layer it already PRIVATE-links — ledger catch #3's answer:
+// the APP never asks qmn::diff, an internal link-only seam it could not link
+// without breaking the gate's "exported surface only" law), and the window CHOOSES
+// (which path gets which base, the loud NAME of every face that is not a base, the
+// tree's color, and two commands over the view's read doors).
+
+QString IdeWindow::gitFaceSentence(const QString& faceName)
+{
+    // ONE home for NAME -> sentence, so a test pins NAMES and the UI's phrasing
+    // never leaks into a pin (and never drifts in two places). An UNMAPPED name
+    // still speaks: a face this function does not know prints itself rather than
+    // turning into silence — silence is the one answer the car refused up front.
+    if (faceName.isEmpty())
+        return QString();
+    if (faceName == GitFace::kFaceNoProject)
+        return QStringLiteral("git: проект не открыт");
+    if (faceName == GitFace::kFaceNoGit)
+        return QStringLiteral("git: команда git недоступна");
+    if (faceName == GitFace::kFaceNoRepo)
+        return QStringLiteral("git: это не git-репозиторий");
+    if (faceName == GitFace::kFaceOutside)
+        return QStringLiteral("git: файл вне репозитория проекта");
+    if (faceName == GitFace::kFaceNoBlob)
+        return QStringLiteral("git: в HEAD этого файла нет — базы нет");
+    if (faceName == GitFace::kFaceUntracked)
+        return QStringLiteral("git: файл не отслеживается — базы HEAD нет");
+    if (faceName == GitFace::kFaceIgnored)
+        return QStringLiteral("git: файл игнорируется git — базы HEAD нет");
+    if (faceName == GitFace::kFaceBinary)
+        return QStringLiteral("git: двоичный файл — разметка изменений не строится");
+    if (faceName == GitFace::kFaceTooLarge)
+        return QStringLiteral("git: blob больше предела в %1 байт — разметки нет")
+            .arg(kGitBlobMaxBytes);
+    if (faceName == GitFace::kFaceTimeout)
+        return QStringLiteral("git: команда не ответила за %1 мс").arg(kGitWaitTimeoutMs);
+    if (faceName == GitFace::kFaceFailed)
+        return QStringLiteral("git: команда завершилась ошибкой");
+    return QStringLiteral("git: %1").arg(faceName); // an unmapped NAME, printed
+}
+
+QString IdeWindow::treeFaceForCode(const QString& xy)
+{
+    // git's OWN two-character currency (index, worktree), mapped to the tree's
+    // face NAMES. Unmerged codes are the git-documented set (DD, AU, UD, UA, DU,
+    // AA, UU): an 'U' in either slot plus the two both-sides spellings. 'T' (a
+    // type change) and every other worktree letter are "modified"; a worktree
+    // 'D' is its own face because the gutter has NOTHING to stripe there (the
+    // file is gone from disk — no buffer, no marks, and the tree's red is the
+    // only face left). A listed-but-both-blank entry (git does not normally print
+    // one) reads "clean" rather than nothing, so the map's own vocabulary stays
+    // whole.
+    if (xy.size() < 2)
+        return {};
+    const QChar x = xy.at(0), y = xy.at(1);
+    if (x == QLatin1Char('!') && y == QLatin1Char('!'))
+        return QStringLiteral("ignored");
+    if (x == QLatin1Char('?') && y == QLatin1Char('?'))
+        return QStringLiteral("untracked");
+    if (x == QLatin1Char('U') || y == QLatin1Char('U')
+        || (x == QLatin1Char('A') && y == QLatin1Char('A'))
+        || (x == QLatin1Char('D') && y == QLatin1Char('D')))
+        return QStringLiteral("conflicted");
+    if (y == QLatin1Char('D'))
+        return QStringLiteral("deleted");
+    if (y != QLatin1Char(' '))
+        return QStringLiteral("modified");
+    if (x != QLatin1Char(' '))
+        return QStringLiteral("staged");
+    return QStringLiteral("clean");
+}
+
+QColor IdeWindow::gitTreeColorFor(const QString& treeFace)
+{
+    // THE TABLE, one home, and the RECORDED DEVIATION that these are APP chrome:
+    // CodeEditorTheme is the ink authority of the VIEW widget, and a QTreeView is
+    // Qt's own chrome — dragging the view's theme into it would make a document
+    // theme own a file list. An invalid color means "the default palette", which
+    // is what a clean or unlisted file gets, so a git face NEVER repaints what it
+    // does not know about.
+    if (treeFace == QLatin1String("modified"))
+        return QColor(0xD7, 0xA5, 0x5A); // amber
+    if (treeFace == QLatin1String("staged"))
+        return QColor(0x8F, 0xBF, 0x6E); // green
+    if (treeFace == QLatin1String("untracked"))
+        return QColor(0x8F, 0xBF, 0x6E); // green too — the index-vs-worktree
+                                         // difference is git's, and the tree
+                                         // says "new" either way (recorded)
+    if (treeFace == QLatin1String("deleted"))
+        return QColor(0xC9, 0x70, 0x70); // red
+    if (treeFace == QLatin1String("conflicted"))
+        return QColor(0xE0, 0x5C, 0x5C); // the louder red
+    if (treeFace == QLatin1String("ignored"))
+        return QColor(0x8A, 0x8F, 0x98); // muted: visible, never a candidate
+    return QColor();
+}
+
+QString IdeWindow::projectTreeDelegateName() const
+{
+    // THE WIRED-UP FACE, pinned with no pixels and no moc trap: a dynamic_cast
+    // through QObject's own virtual table proves the tree's column-0 delegate IS
+    // this car's class. The NAME printed is this car's OWN — Qt's metaObject()
+    // would report the BASE class, because GitStatusDelegate deliberately carries
+    // no Q_OBJECT (see the class: it has no signal and no slot).
+    const QAbstractItemDelegate* delegate =
+        projectTree_ ? projectTree_->itemDelegateForColumn(0) : nullptr;
+    return dynamic_cast<const GitStatusDelegate*>(delegate)
+        ? QStringLiteral("qmn.git.status")
+        : QStringLiteral("qt.default");
+}
+
+QString IdeWindow::currentTabPath() const
+{
+    if (!tabs_ || tabs_->currentIndex() < 0)
+        return {};
+    return tabs_->tabBar()->tabData(tabs_->currentIndex()).toString();
+}
+
+QString IdeWindow::baseFaceForPath(const QString& path) const
+{
+    if (path.isEmpty())
+        return GitFace::kFaceNoProject; // a tab with NO path is the output pane
+                                        // or a bug; either way there is no file to
+                                        // diff against a base
+    // THE PROJECT-LEVEL ANSWER FIRST, and the ORDER is the whole point: when the
+    // repository QUESTION itself has a face (no-git, no-repo, a stuck git, an
+    // impostor that answers nothing), no per-path answer can be truer than it.
+    // Falling through to the map there would report either a leftover of another
+    // project or the absent reading "no-blob" — a claim about a HEAD the app never
+    // reached, which is the invention this car refuses up front. The path's OWN
+    // cached face still answers whenever the repository IS LIVE (the common case:
+    // untracked, ignored, binary, too-large, outside-repo, or armed).
+    if (git_ && !git_->projectRoot().isEmpty() && !git_->probeFace().isEmpty())
+        return git_->probeFace();
+    return gitBaseFaceByPath_.value(QDir::cleanPath(path), GitFace::kFaceNoBlob);
+    // an ABSENT entry means the arm never ran for this path: the honest reading
+    // is "no blob" (nothing was ever read), never "armed"
+}
+
+QString IdeWindow::gitBaseFaceForPath(const QString& path) const
+{
+    return baseFaceForPath(path);
+}
+
+QString IdeWindow::gitTreeFaceForPath(const QString& path) const
+{
+    if (!git_ || path.isEmpty())
+        return {};
+    return treeFaceForCode(git_->statusCode(QDir::cleanPath(path))); // "" = not
+}                                                                   // listed = no
+                                                                    // color
+bool IdeWindow::gitIsRepo() const { return git_ && !git_->repoRoot().isEmpty(); }
+
+QString IdeWindow::gitRepoRoot() const { return git_ ? git_->repoRoot() : QString(); }
+
+QString IdeWindow::gitProbeFace() const
+{
+    // THE NO-PROJECT HALF OF THE CAR'S LAW: "" in GitFace's vocabulary means "a
+    // repository is LIVE", so answering "" before any project door ran would be
+    // a LIE, not silence. The drill caught exactly this (the first slot's first
+    // assertion), which is why the guard tests the ROOT and not the pointer.
+    if (!git_ || git_->projectRoot().isEmpty())
+        return GitFace::kFaceNoProject;
+    return git_->probeFace();
+}
+
+int IdeWindow::gitStatusCount() const { return git_ ? git_->statusCount() : 0; }
+
+int IdeWindow::gitStatusSkipped() const { return git_ ? git_->statusSkipped() : 0; }
+
+int IdeWindow::gitRearmSkipped() const { return gitRearmSkipped_; }
+
+QStringList IdeWindow::gitStatusPaths() const
+{
+    return git_ ? git_->statusPaths() : QStringList();
+}
+
+void IdeWindow::setGitCapsForTest(int blobMaxBytes, int statusMaxEntries,
+                                  int waitTimeoutMs)
+{
+    // NOT a feature — the cap-pinning door (I4's precedent, one step further: the
+    // test can make a cap fire, not only name it). The ctor hands kGit*, and this
+    // re-hands small numbers for one slot; every other slot runs the shipped ones.
+    if (git_)
+        git_->setLimits(blobMaxBytes, statusMaxEntries, waitTimeoutMs);
+}
+
+QString IdeWindow::gitStatusCodeForPath(const QString& path) const
+{
+    return git_ ? git_->statusCode(QDir::cleanPath(path)) : QString();
+}
+
+void IdeWindow::armGitBaseForPath(CodeEditor* editor, const QString& path)
+{
+    if (!git_ || !editor || path.isEmpty())
+        return;
+    const QString clean = QDir::cleanPath(path);
+    gitBaseFaceByPath_.remove(clean);
+    const GitFace::Blob blob = git_->headBlob(clean);
+    if (!blob.isClean()) {
+        // THE NO-BASE FACE, and the marks go WITH it: a face without a stale
+        // stripe is the whole point (the view's clear door takes back the base
+        // the app armed, in silence). The NAME is remembered per path so a tab
+        // switch, the dock label and the palette can all answer "why no gutter"
+        // without a second spawn.
+        gitBaseFaceByPath_.insert(
+            clean, blob.face.isEmpty() ? GitFace::kFaceFailed : blob.face);
+        editor->clearBaseText();
+        rebuildGitSummary();
+        return;
+    }
+    // THE LINE-ENDING FOLD, app-side and load-bearing: the loader folds CRLF/CR
+    // to LF on the way INTO the buffer (normalizeLineEndings, the same helper),
+    // so the base must fold the SAME way — otherwise every line of a Windows
+    // checkout stripes as changed. The VIEW refuses to be clever about line
+    // endings (its code-unit law, pinned byte-for-byte in tst_codeeditor); this
+    // fold is what keeps that refusal honest for a real user, and tst_ide's
+    // scratch-repo CRLF leg pins the pair.
+    const QString base = normalizeLineEndings(blob.text);
+    git_->putCachedBase(clean, base);
+    gitBaseFaceByPath_.insert(clean, QString()); // "" = ARMED
+    editor->setBaseText(base);
+    rebuildGitSummary();
+}
+
+int IdeWindow::rearmOpenTabBases()
+{
+    if (!git_)
+        return 0;
+    int rearmed = 0, skipped = 0;
+    for (int i = 0; i < tabs_->count(); ++i) {
+        CodeEditor* editor = editorAt(i);
+        const QString path = tabs_->tabBar()->tabData(i).toString();
+        if (!editor || path.isEmpty())
+            continue; // the output pane is not a document tab and names no file
+        if (rearmed >= kGitRearmMaxTabs) {
+            ++skipped; // THE CAP IS COUNTED AND SHOWN (I4's cap law moved to the
+            continue;  // spawn side): re-arming is one blob read per tab, and an
+        }             // uncapped loop at a manual refresh is a stall nobody asked
+        ++rearmed;
+        armGitBaseForPath(editor, path);
+    }
+    return skipped;
+}
+
+bool IdeWindow::refreshGit()
+{
+    if (!git_)
+        return false;
+    if (projectRoot_.isEmpty()) {
+        gitRearmSkipped_ = 0;
+        rebuildGitSummary();
+        refreshGitChrome();
+        return false;
+    }
+    // THE MANUAL DOOR ASKS FOR THE TRUTH NOW: the probe is normally CACHED (a
+    // non-repo does not re-ask per file open), and this is the one place that
+    // drops the cache — a repository that APPEARED (`git init` in a task, a
+    // checkout) or DISAPPEARED must not stay invisible behind a cached no.
+    git_->forgetRepo();
+    const GitFace::Status status = git_->refreshStatus();
+    gitRearmSkipped_ = status.ok ? rearmOpenTabBases() : 0;
+    rebuildGitSummary();
+    refreshGitChrome();
+    return status.ok;
+}
+
+void IdeWindow::rebuildGitSummary()
+{
+    if (!git_ || projectRoot_.isEmpty()) {
+        gitSummaryText_ = gitFaceSentence(GitFace::kFaceNoProject);
+        return;
+    }
+    const GitFace::Status status = git_->lastStatus();
+    if (!status.ok) {
+        // The probe face is the fallback: a status read that failed because the
+        // probe failed before it carries the probe's NAME ("no-git" / "no-repo"),
+        // and that is the truer sentence.
+        gitSummaryText_ = gitFaceSentence(
+            status.face.isEmpty() ? git_->probeFace() : status.face);
+        return;
+    }
+    gitSummaryText_ = QStringLiteral("git: репозиторий %1 · изменено по статусу: %2")
+                          .arg(git_->repoRoot())
+                          .arg(git_->statusCount());
+    if (git_->statusSkipped() > 0)
+        gitSummaryText_ += QStringLiteral(" (пропущено %1)").arg(git_->statusSkipped());
+    if (gitRearmSkipped_ > 0)
+        gitSummaryText_ +=
+            QStringLiteral(" · вкладок без перечитывания базы: %1").arg(gitRearmSkipped_);
+}
+
+void IdeWindow::refreshGitChrome()
+{
+    if (gitSummaryLabel_)
+        gitSummaryLabel_->setText(gitSummaryText_); // the project dock's OWN face
+    if (projectTree_)
+        projectTree_->viewport()->update(); // THE REPAINT ASK IS THE APP'S JOB:
+                                            // QFileSystemModel knows nothing about
+                                            // git and emits nothing for our ink,
+                                            // so a status refresh without this
+                                            // would leave the tree's colors stale
+                                            // until a hover happened to ask
+}
+
+QString IdeWindow::gitBaseSummary() const
+{
+    CodeEditor* editor = currentEditor();
+    if (!editor)
+        return QStringLiteral("git: нет активной вкладки");
+    // THE GIT SIDE FIRST: if this path was refused a base, the marks are not the
+    // story — the refusal is, and its NAME is already cached (no spawn on a read
+    // door, the same discipline as every other face here).
+    const QString face = baseFaceForPath(currentTabPath());
+    if (!face.isEmpty())
+        return gitFaceSentence(face);
+    // THEN THE VIEW'S SIDE, read through its own doors (the app re-derives
+    // NOTHING): the cap faces, the coarse face, the stale face and the in-flight
+    // face all ride baseMarksStatus()/baseChangesCoarse()/baseMarksPending().
+    switch (editor->baseMarksStatus()) {
+    case CodeEditor::BaseMarksStatus::NoBase:
+        return QStringLiteral("git: база не вооружена");
+    case CodeEditor::BaseMarksStatus::TooLarge:
+        return QStringLiteral("git: пары больше предела разметки (%1 строк)")
+            .arg(CodeEditor::kBaseMaxLines);
+    case CodeEditor::BaseMarksStatus::DiffMode:
+        return QStringLiteral("git: разметка базы скрыта (режим сравнения)");
+    case CodeEditor::BaseMarksStatus::Live:
+    case CodeEditor::BaseMarksStatus::Stale:
+        break;
+    }
+    const int blocks = editor->baseChanges().size();
+    QString text = blocks == 0 ? QStringLiteral("git: изменений нет")
+                               : QStringLiteral("git: блоков изменений: %1").arg(blocks);
+    if (editor->baseMarksPending())
+        text += QStringLiteral(" · размечается…");
+    else if (editor->baseMarksStatus() == CodeEditor::BaseMarksStatus::Stale)
+        text += QStringLiteral(" · метки устарели — обновите");
+    if (editor->baseChangesCoarse())
+        text += QStringLiteral(" · приблизительно");
+    return text;
+}
+
+int IdeWindow::changeCount() const
+{
+    CodeEditor* editor = currentEditor();
+    return editor ? editor->baseChanges().size() : 0;
+}
+
+bool IdeWindow::changeAt(int row, int* line, int* span, int* baseLine, int* baseSpan,
+                         QString* kind) const
+{
+    CodeEditor* editor = currentEditor();
+    if (!editor || row < 0)
+        return false;
+    const QVector<CodeEditor::BaseChange> marks = editor->baseChanges();
+    if (row >= marks.size())
+        return false; // the out-of-range face: the out parameters stay UNTOUCHED,
+    const CodeEditor::BaseChange& change = marks.at(row); // so a pin can tell
+                                                          // "no row" from "row 0
+                                                          // happens to be zero"
+    if (line)
+        *line = change.line;
+    if (span)
+        *span = change.span;
+    if (baseLine)
+        *baseLine = change.baseLine;
+    if (baseSpan)
+        *baseSpan = change.baseSpan;
+    if (kind) {
+        *kind = change.kind == CodeEditor::BaseChangeKind::Insert
+                  ? QStringLiteral("insert")
+                  : change.kind == CodeEditor::BaseChangeKind::Delete
+                  ? QStringLiteral("delete")
+                  : QStringLiteral("modify");
+    }
+    return true;
+}
+
+QString IdeWindow::changeTextAt(int row) const
+{
+    int line = 0, span = 0, baseLine = 0, baseSpan = 0;
+    QString kind;
+    if (!changeAt(row, &line, &span, &baseLine, &baseSpan, &kind))
+        return {};
+    const QString word = kind == QLatin1String("insert")   ? QStringLiteral("вставлено")
+                         : kind == QLatin1String("delete") ? QStringLiteral("удалено")
+                                                          : QStringLiteral("изменено");
+    // A DELETE has no buffer line to count, so its number is the BASE side — the
+    // record carries both, and printing the one that exists is the honest half.
+    const int lines = kind == QLatin1String("delete") ? baseSpan : span;
+    return QStringLiteral("%1 %2 строк на строке %3").arg(word).arg(lines).arg(line + 1);
+}
+
+bool IdeWindow::stepChange(bool forward)
+{
+    CodeEditor* editor = currentEditor();
+    if (!editor)
+        return false; // the face rides gitBaseSummary(): "нет активной вкладки"
+    const QVector<CodeEditor::BaseChange> marks = editor->baseChanges();
+    if (marks.isEmpty())
+        return false; // and the DOOR's reader sees WHY in gitBaseSummary() — no
+                      // base, a refused base, a refused-for-size pair, or simply
+                      // nothing changed: four different sentences, never silence
+    const int caretLine = editor->position().line;
+    int row = -1;
+    if (forward) {
+        for (int i = 0; i < marks.size(); ++i) {
+            if (marks.at(i).line > caretLine) {
+                row = i;
+                break;
+            }
+        }
+        if (row < 0)
+            row = 0; // WRAP: the walk is a cycle (a search panel that stopped at
+                     // the end of the file would be the same lie)
+    } else {
+        for (int i = marks.size() - 1; i >= 0; --i) {
+            // THE BLOCK THE CARET STANDS IN IS NEVER A CANDIDATE: the comparison
+            // runs against the block's FAR edge (its last line), not its anchor —
+            // an anchor-only test finds the block the caret is already in and the
+            // key OSCILLATES on it forever (the walk must advance or wrap, and a
+            // pin presses the chord twice to prove it does).
+            if (marks.at(i).line + qMax(marks.at(i).span, 1) - 1 < caretLine) {
+                row = i;
+                break;
+            }
+        }
+        if (row < 0)
+            row = marks.size() - 1; // WRAP the other way
+    }
+    const CodeEditor::BaseChange& change = marks.at(row);
+    // THE CARET LANDS AT THE START of the block — I3's frozen jump law (a
+    // definition lands at its START, the panel and outline rows land at their
+    // END), and this car's rows are definition-shaped. A mark that HAS buffer
+    // lines SELECTS the block (the same setSelection widening car I1 earned as
+    // the reveal channel — ZERO new view door), and a DELETE mark with span 0
+    // selects nothing: its anchor is out of range by design (the view never
+    // clamps its marks — the standing M5 law), so only the REVEAL clamps into
+    // the last real line. THE LINE LENGTHS come from the DOCUMENT (`lineText`),
+    // the exported text face the app's own math rides (car I3's precedent):
+    // CodeEditor::lineLength is PRIVATE on purpose, and the exported-surface law
+    // is exactly the reason — the app uses what IS public, it does not ask for a
+    // door this car did not earn.
+    auto* doc = editor->document(); // the DOCUMENT is the app's line-math surface
+    const auto lineLen = [doc](int line) {
+        return int(doc->lineText(qBound(0, line, doc->lineCount() - 1)).size());
+    };
+    const int targetLine = qBound(0, change.line, editor->lineCount() - 1);
+    const TextPosition anchor(targetLine, 0);
+    TextPosition caret = anchor;
+    if (change.span > 0) {
+        const int lastLine = qBound(0, change.line + change.span - 1, editor->lineCount() - 1);
+        caret = TextPosition(lastLine, lineLen(lastLine));
+    }
+    editor->setSelection(anchor, caret);
+    editor->revealAt(caret, CodeEditor::RevealMode::Minimal);
+    return true;
+}
+
+bool IdeWindow::gotoNextChange() { return stepChange(true); }
+
+bool IdeWindow::gotoPreviousChange() { return stepChange(false); }
+
+bool IdeWindow::revertNearestChange()
+{
+    CodeEditor* editor = currentEditor();
+    const QString path = currentTabPath();
+    if (!git_ || !editor || path.isEmpty())
+        return false;
+    const QVector<CodeEditor::BaseChange> marks = editor->baseChanges();
+    if (marks.isEmpty())
+        return false; // gitBaseSummary() carries the sentence
+    const QString base = git_->cachedBase(path);
+    if (base.isNull())
+        return false; // NO CACHED BASE = nothing to revert TO. Inventing one (the
+                      // buffer as it stands, an empty string, HEAD-from-memory)
+                      // would write text the repository never held: the door
+                      // refuses and gitBaseSummary() says which face already
+                      // refused the base
+    // THE STALE FACES CHECKED BEFORE ANY MUTATION — the honesty leg of this car.
+    // The marks are the view's DERIVED state: Stale says they describe text that
+    // is no longer current, and an in-flight recompute says baseChanges() may
+    // still be the PREVIOUS table. Reverting on either one could eat the WRONG
+    // lines, so the app refuses LOUDLY (gitBaseSummary() names which face) instead
+    // of doing damage with a table it knows is old.
+    if (editor->baseMarksPending()
+        || editor->baseMarksStatus() != CodeEditor::BaseMarksStatus::Live)
+        return false;
+    const QStringList baseLines = base.split(QLatin1Char('\n')); // the view's OWN
+                                                                 // split law, and
+                                                                 // the fold above
+                                                                 // makes it the
+                                                                 // SAME frame
+    const int caretLine = editor->position().line;
+    int row = -1;
+    for (int i = 0; i < marks.size(); ++i) { // the caret's OWN block first…
+        const CodeEditor::BaseChange& change = marks.at(i);
+        if (caretLine >= change.line && caretLine < change.line + qMax(change.span, 1)) {
+            row = i;
+            break;
+        }
+    }
+    if (row < 0) { // …else the next block at/after the caret, else WRAP to the last
+        for (int i = 0; i < marks.size(); ++i) {
+            if (marks.at(i).line >= caretLine) {
+                row = i;
+                break;
+            }
+        }
+        if (row < 0)
+            row = marks.size() - 1;
+    }
+    const CodeEditor::BaseChange& change = marks.at(row);
+    // THE TABLE AND THE TEXT MUST AGREE before a single byte moves. The view
+    // never clamps its marks; the app does the one thing it may do instead —
+    // REFUSE when the record does not fit either side.
+    if (change.line < 0 || change.baseLine < 0 || change.span < 0 || change.baseSpan < 0
+        || change.baseLine + change.baseSpan > baseLines.size()
+        || (change.span > 0 && change.line + change.span - 1 >= editor->lineCount()))
+        return false;
+
+    CodeEditor::TextEdit edit;
+    const QString block = baseLines.mid(change.baseLine, change.baseSpan).join(QLatin1Char('\n'));
+    // THE LINE LENGTHS ride the DOCUMENT (`lineText`, car I3's precedent for the
+    // app's own math): CodeEditor::lineLength is PRIVATE, and the exported-
+    // surface law is the reason this car did not just reach for it.
+    auto* doc = editor->document(); // the DOCUMENT is the app's line-math surface
+    const auto lineLen = [doc](int line) {
+        return int(doc->lineText(qBound(0, line, doc->lineCount() - 1)).size());
+    };
+    if (change.span == 0) {
+        // A PURE DELETE has no buffer line to overwrite, so the block goes BACK at
+        // the anchor — two faces, the same pair the view's paint legs pin:
+        if (change.line < editor->lineCount()) {
+            //…an ordinary line to push down: insert the block plus ITS newline.
+            edit.startLine = change.line;
+            edit.startCol = 0;
+            edit.endLine = change.line;
+            edit.endCol = 0;
+            edit.newText = block + QLatin1Char('\n');
+        } else {
+            //…the EOF anchor (line == lineCount, a line with NO slot): the block
+            // joins the LAST line's end instead of conjuring a line that is not
+            // there — which is also exactly how a dropped trailing newline comes
+            // back ("\n" + the empty last base line).
+            const int last = editor->lineCount() - 1;
+            edit.startLine = last;
+            edit.startCol = lineLen(last);
+            edit.endLine = last;
+            edit.endCol = edit.startCol;
+            edit.newText = QLatin1Char('\n') + block;
+        }
+    } else if (change.line + change.span < editor->lineCount()) {
+        // A whole-LINE-RUN replace whose region SWALLOWS the newline that ends the
+        // run (that is what makes a pure insert-with-baseSpan 0 remove the lines
+        // instead of leaving one empty line behind, and what makes the line count
+        // change by exactly baseSpan - span). The newline BEFORE the run stays
+        // outside, untouched.
+        edit.startLine = change.line;
+        edit.startCol = 0;
+        edit.endLine = change.line + change.span;
+        edit.endCol = 0;
+        edit.newText = change.baseSpan > 0 ? block + QLatin1Char('\n') : QString();
+    } else if (change.line > 0) {
+        // The run reaches the LAST line, which has no newline after it, so the
+        // consumed newline is the one BEFORE the run instead. (Getting this wrong
+        // is the classic off-by-one that eats a neighbour line — the region shape
+        // is why the count comes out right.)
+        edit.startLine = change.line - 1;
+        edit.startCol = lineLen(change.line - 1);
+        edit.endLine = editor->lineCount() - 1;
+        edit.endCol = lineLen(edit.endLine);
+        edit.newText = change.baseSpan > 0 ? QLatin1Char('\n') + block : QString();
+    } else {
+        // The run IS the whole document (line 0, ending at the last line): the
+        // region is the whole content and the replacement is the base block
+        // verbatim — an EMPTY base becomes an empty document, which is what an
+        // empty base means.
+        edit.startLine = 0;
+        edit.startCol = 0;
+        edit.endLine = editor->lineCount() - 1;
+        edit.endCol = lineLen(edit.endLine);
+        edit.newText = block;
+    }
+    // ONE record, so the applier's FROZEN one-undo-group law is the face a test
+    // pins with a single Ctrl+Z (the same proof car I3's rename rode). After it,
+    // the view's own debounced re-diff retires the block from the marks — the
+    // revert and the marks agree because they are the SAME computation.
+    if (editor->applyTextEdits({ edit }) != 1)
+        return false; // the applier's own refusal (a locked view, a range it will
+                      // not take): the door never claims a mutation it did not do
+    rebuildGitSummary();
+    return true;
+}
+
+void IdeWindow::registerGitCommands()
+{
+    const auto reg = [this](const QString& id, const QString& label,
+                            const QString& shortcutText, std::function<void()> fn) {
+        commands_.append(Command{ id, label, shortcutText, std::move(fn) });
+    };
+    // THREE APPENDS (the palette's tie law rides registry order; an append never
+    // disturbs the frozen rows the earlier cars registered). THE REVERT IS HERE
+    // AND HAS NO CHORD — the only route besides the door is a row the user typed
+    // on purpose, which is the point of the opening decision.
+    reg(QStringLiteral("git-next-change"),
+        QStringLiteral("Перейти к следующему изменению"),
+        QStringLiteral("Alt+J"), [this] { gotoNextChange(); });
+    reg(QStringLiteral("git-prev-change"),
+        QStringLiteral("Перейти к предыдущему изменению"),
+        QStringLiteral("Alt+K"), [this] { gotoPreviousChange(); });
+    reg(QStringLiteral("git-revert-change"),
+        QStringLiteral("Отменить блок изменений (вернуть к базе HEAD)"),
+        QString(), [this] { revertNearestChange(); }); // NO chord — by decision
+    reg(QStringLiteral("git-refresh"),
+        QStringLiteral("Обновить статус git и перечитать базы"),
+        QString(), [this] { refreshGit(); });
 }
 
 } // namespace qmn::app

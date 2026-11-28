@@ -227,6 +227,42 @@ def check_parity() -> int:
     ):
         assert not hasattr(ed, gate2), gate2
 
+    # --- car I5 (1.19.0): the change gutter is an honest ABSENCE on the shim --
+    # PLAN's I5 opening record audited qtmonaco's public face (set_text /
+    # set_cursor / open_diffs / set_highlighted_lines / …) and found NO
+    # change-gutter API of any kind, so `qmn.Monaco` adds NOTHING for this car -
+    # an invented snake_case name would be a fake parity hook. The ABSENCE is a
+    # shim decision, NOT a codegen drop: the raw bound class carries the whole
+    # set (the record type, both nested enums and the seven doors, all pinned
+    # live in _smoke_checks.py against the repaired wheel), so the pair below is
+    # read BOTH ways - nothing crossed the shim by accident either.
+    for i5_shim in (
+        "set_base_text",
+        "clear_base_text",
+        "base_changes",
+        "next_change",
+        "previous_change",
+        "revert_change",
+    ):
+        assert not hasattr(ed, i5_shim), i5_shim
+    for i5_raw in (
+        "BaseChange",
+        "BaseChangeKind",
+        "BaseMarksStatus",
+        "setBaseText",
+        "clearBaseText",
+        "refreshBaseChanges",
+        "baseChanges",
+        "baseChangesCoarse",
+        "baseMarksStatus",
+        "baseMarksPending",
+    ):
+        assert hasattr(qmn.CodeEditor, i5_raw), i5_raw
+    assert not hasattr(qmn, "BaseChange")  # NESTED, like every other record:
+    # the module root carries TextPosition and nothing else of the kind
+    assert qmn.CodeEditor.BaseChange().kind == qmn.CodeEditor.BaseChangeKind.Modify
+    # the record's documented default (a DEFAULTED record is not a zeroed one)
+
     # --- M8 parity wrap (1.8.0): custom actions + workspace config ---------
     # The two hooks whose semantics survive the native stack. The trigger
     # itself is a Qt-menu event that would block an offscreen run in

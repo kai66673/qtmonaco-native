@@ -17,7 +17,10 @@ requires = [
 
 [project]
 name = "qmn-native"
-version = "1.18.0"
+version = "1.19.0" # THE SECOND of the package's exactly two version literals
+                   # (the first is `project(... VERSION)` in CMakeLists.txt); the
+                   # 1.9.0 close found them drifted, so a close bumps BOTH in one
+                   # commit, and the wheel's version IS this one (AGENTS.md)
 description = "Native Qt6 code-editor widget exposed to PySide6 (drop-in target for qtmonaco.Monaco)"
 # PEP 639: the wheel's license covers OUR code only (the C++ package carries
 # the same LICENSE); PySide6/Qt and the vendored MIT tree-sitter keep their

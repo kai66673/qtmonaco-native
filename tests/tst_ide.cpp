@@ -39,10 +39,26 @@
 #include <QApplication>
 #include <QClipboard> // car I4: the output pane's COPY face (the M19 lock keeps
                       // copy alive — that is the point of a build log)
+#include <QPair>    // car I5: the scratch-repo fixture's file list
+#include <QProcess> // car I5: THE FIXTURE'S HANDS ONLY. The test spawns git to
+                    // BUILD a scratch repository (the I5 spawn law: git only over
+                    // a repo this file creates) — every git FACT below still
+                    // reaches an assertion through the WINDOW's doors, never
+                    // through this spawn. The law that forbade naming a
+                    // QProcess type as an OBSERVATION channel stands.
+#include <QProcessEnvironment> // car I5: the same env pins the app's face uses
+                               // (LC_ALL=C, GIT_OPTIONAL_LOCKS=0) — the fixture's
+                               // git refusal words must not drift with the locale
+                               // either, and a fixture that pinned a locale-
+                               // dependent string would be a pin of the locale
+#include <QStandardPaths> // car I5: findExecutable("git") = the pinned skip's face
 #include <QFile>
 #include <QFileInfo>
 #include <QStatusBar>
 #include <QTemporaryDir>
+#include <QDateTime> // car I5: the stuck-git leg's NO-HANG bound (a generous
+                     // multiple of the cap the leg itself sets — never a perf
+                     // claim, which is why it is a bound and not a measurement)
 #include <QtTest>
 
 #include <memory>
@@ -558,12 +574,13 @@ private slots:
     void paletteRegistryFilterAndRun()
     {
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 16); // the built-ins — car I3
+        QCOMPARE(window_->commandRowCount(), 20); // the built-ins — car I3
         // appended SIX LSP commands at the END of the frozen registry order,
-        // and car I4 appended SIX TASK commands after those (rows 0..3 below
-        // are the I2 four, unmoved: an append never disturbs the tie law's
-        // registry order — the slot i4TaskChordsAndPaletteAppendAreMaskFree
-        // pins the new six)
+        // car I4 appended SIX TASK commands after those, and car I5 FOUR GIT
+        // commands after those (rows 0..3 below are the I2 four, unmoved: an
+        // append never disturbs the tie law's registry order — the slots
+        // i4TaskChordsAndPaletteAppendAreMaskFree and
+        // i5GitChordsPaletteRowsAndTheRevertHasNoChord pin the appends)
         QCOMPARE(window_->commandLabelAt(0).contains(
             QStringLiteral("\u0411\u044b\u0441\u0442\u0440\u043e\u0435 \u043e\u0442\u043a\u0440\u044b\u0442\u0438\u0435")), true); // REGISTRY
         QCOMPARE(window_->commandLabelAt(1).contains(
@@ -577,7 +594,7 @@ private slots:
         QVERIFY(window_->commandLabelAt(0).contains(                                     // capital П)
             QStringLiteral("\u041f\u0430\u043b\u0438\u0442\u0440\u0430")));
         window_->typePaletteQuery(QString()); // back to registry order
-        QCOMPARE(window_->commandRowCount(), 16); // I4's six ride it (append)
+        QCOMPARE(window_->commandRowCount(), 20); // I4's six + I5's four ride it
 
         // Run the CLOSE-TAB command through the palette (real effect —
         // the registry is not a poster):
@@ -600,9 +617,9 @@ private slots:
         window_->closeOverlay();
         window_->showCommandPalette();
         QVERIFY(!window_->runPaletteCommand(99));
-        QCOMPARE(window_->commandRowCount(), 16); // rows intact (I3's six and
-                                                  // I4's six appended commands
-                                                  // ride this face too)
+        QCOMPARE(window_->commandRowCount(), 20); // rows intact (I3's six, I4's
+                                                  // six and I5's four appended
+                                                  // commands ride this face too)
         QVERIFY(window_->commandPaletteVisible()); // palette stays
     }
 
@@ -2007,10 +2024,11 @@ private slots:
         editor->setFocus();
         QTest::qWait(20);
 
-        // THE REGISTRY: four (I2) + six (I3) + six (I4) — an append, and the
-        // older rows in their frozen positions.
+        // THE REGISTRY: four (I2) + six (I3) + six (I4) + four (I5) — an
+        // append, and the older rows in their frozen positions.
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 16);
+        QCOMPARE(window_->commandRowCount(), 20); // I5's four ride rows 16..19
+                                                  // (pinned by the I5 slot)
         QCOMPARE(window_->commandLabelAt(0).contains(
             QStringLiteral("Быстрое открытие")), true); // I2's four unmoved
         QCOMPARE(window_->commandLabelAt(3).contains(
@@ -2245,6 +2263,1322 @@ private slots:
         // the pane says NOTHING about saving: the law is silence + a refusal to
         // touch, not a warning the user has to read
     }
+
+    // ======================================================================
+    // car I5: the git gutter — the app's READ half over a SCRATCH repository
+    // ======================================================================
+    //
+    // THE SPAWN LAW, I5's shape (PLAN's opening record): the test spawns git ONLY
+    // over a repository IT BUILDS in its own QTemporaryDir — `git init`, the two
+    // identity configs, a commit — and EVERY git fact reaches an assertion through
+    // the WINDOW's doors (gitProbeFace / gitStatus* / gitBaseFace* / changeAt),
+    // never by asking git a second time and calling that the truth. A PATH
+    // COMPILER is still NEVER spawned (I4's law untouched). git itself is a CI
+    // normality but NOT a guarantee: every slot that needs it checks FIRST and
+    // SKIPS OUT LOUD where it is missing (a pinned skip, never a vacuous pass),
+    // and the two refusal slots that need NO git at all run on a git-less host
+    // too. No slot here ever points the IDE at this repository or at a user tree.
+    //
+    // WHAT IS NOT PINNED HERE, recorded plainly: the PIXELS (the gutter/ruler
+    // geometry is pinned by frame and ink counts in tst_codeeditor — a no-vision
+    // IDE test claims numbers and names); the tree's DRAWN TEXT (a QTreeView's
+    // label is not observable here, so the tree claim is the two faces a
+    // no-vision test CAN make: the delegate is wired, and the color table is
+    // data); the `--git-report` CLI door (the LIVE RITUAL over a real repository,
+    // never a ctest entry — PLAN's I5 close record carries its measured output).
+
+private:
+    // THE FIXTURE MACHINERY, deliberately NOT slots (moc's law: a `slots:`
+    // section takes declarations, and a data member in one is a build error —
+    // the same reason `window_`/`temp_` sit in this class's `private:` at the
+    // top). `private slots:` resumes below, where the test functions are.
+
+    static QString i5GitExe()
+    {
+        // RESOLVED ONCE, never re-probed: a slot that needs git asks `i5HaveGit()`
+        // and a slot that must FORCE the git-absent face swaps PATH instead.
+        static const QString path = QStandardPaths::findExecutable(QStringLiteral("git"));
+        return path;
+    }
+
+    static bool i5HaveGit() { return !i5GitExe().isEmpty(); }
+
+    // The TEST's own git — the FIXTURE's hands, NOT the app's face (the app's
+    // face is what every assertion below reads). Same env pins the app's face
+    // uses, for the same reason: git's own refusal WORDS must not drift with the
+    // locale, and `GIT_OPTIONAL_LOCKS=0` keeps the fixture's reads index-free.
+    bool i5SpawnGit(const QString& dir, const QStringList& args)
+    {
+        QProcess proc;
+        proc.setProgram(i5GitExe());
+        proc.setArguments(args);
+        proc.setWorkingDirectory(dir);
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C"));
+        env.insert(QStringLiteral("LANG"), QStringLiteral("C"));
+        env.insert(QStringLiteral("GIT_OPTIONAL_LOCKS"), QStringLiteral("0"));
+        proc.setProcessEnvironment(env);
+        proc.setProcessChannelMode(QProcess::MergedChannels);
+        proc.start(QIODevice::ReadOnly);
+        if (!proc.waitForStarted(5000))
+            return false;
+        while (proc.state() == QProcess::Running && !proc.waitForFinished(50))
+            ; // the fixture's child is tiny; the exit code is the oracle
+        return proc.exitStatus() == QProcess::NormalExit && proc.exitCode() == 0;
+    }
+
+    struct I5Repo {
+        QString root;
+    };
+
+    int i5RepoSeq_ = 0; // every slot builds its OWN repository: no slot inherits
+                        // another slot's git state (the slot-local fixture law)
+
+    // VOID on purpose, exactly like `writeFile` above: a QVERIFY inside a
+    // value-returning helper is the return-statement-with-no-value trap (the
+    // compiler catches it here, and the error is the proof). Callers spell the
+    // path with i5Abs(root, rel) themselves.
+    void i5WriteInRepo(const QString& repoRoot, const QString& rel,
+                       const QByteArray& content)
+    {
+        const QString abs = QDir(repoRoot).filePath(rel);
+        QDir().mkpath(QFileInfo(abs).absolutePath());
+        QFile f(abs);
+        QVERIFY2(f.open(QIODevice::WriteOnly), qPrintable(f.errorString()));
+        f.write(content);
+        f.close();
+    }
+
+    void i5InitRepo(const QString& root)
+    {
+        QVERIFY(QDir().mkpath(root));
+        if (!i5SpawnGit(root, {QStringLiteral("init"), QStringLiteral("-q"),
+                               QStringLiteral("--initial-branch=main")}))
+            QVERIFY(i5SpawnGit(root, {QStringLiteral("init"),
+                                      QStringLiteral("-q")})); // pre-2.28 git
+        // THE IDENTITY IS REPO-LOCAL: a user's global config never leaks a name,
+        // an address, or a `core.autocrlf` preference into a fixture — and the
+        // default branch is never ASSUMED and never NAMED, because every read in
+        // this car is `HEAD:<path>`, the only frame the app's own door uses.
+        QVERIFY(i5SpawnGit(root, {QStringLiteral("config"), QStringLiteral("user.name"),
+                                  QStringLiteral("tst_ide")}));
+        QVERIFY(i5SpawnGit(root, {QStringLiteral("config"), QStringLiteral("user.email"),
+                                  QStringLiteral("c@e.invalid")}));
+        // `core.autocrlf false` is LOAD-BEARING: git's own normalization would
+        // fold the CRLF fixture's blob on the way IN and the CRLF leg would then
+        // pin NOTHING at all. Repo-local false makes the bytes in HEAD exactly
+        // the bytes the test wrote.
+        QVERIFY(i5SpawnGit(root, {QStringLiteral("config"),
+                                  QStringLiteral("core.autocrlf"),
+                                  QStringLiteral("false")}));
+    }
+
+    I5Repo i5MakeRepo(const QList<std::pair<QString, QByteArray>>& committed,
+                      const QString& gitignore = QString())
+    {
+        I5Repo repo;
+        repo.root = temp_->filePath(QStringLiteral("repo%1").arg(++i5RepoSeq_));
+        i5InitRepo(repo.root);
+        for (const auto& entry : committed)
+            i5WriteInRepo(repo.root, entry.first, entry.second);
+        if (!gitignore.isEmpty())
+            i5WriteInRepo(repo.root, QStringLiteral(".gitignore"), gitignore.toUtf8());
+        i5CommitAll(repo.root, QStringLiteral("base"));
+        return repo;
+    }
+
+    void i5CommitAll(const QString& root, const QString& message)
+    {
+        QVERIFY(i5SpawnGit(root, {QStringLiteral("add"), QStringLiteral("-A")}));
+        QVERIFY(i5SpawnGit(root, {QStringLiteral("commit"), QStringLiteral("-q"),
+                                  QStringLiteral("-m"), message}));
+    }
+
+    // THE DEBOUNCE'S OWN FACE, waited on through the view's door: a test NEVER
+    // sleeps a magic 250 ms and calls the result a fact — `baseMarksPending()` IS
+    // the settle condition (the door this car added to the view for that reason).
+    bool i5MarksSettled(CodeEditor* editor)
+    {
+        return waitUntil([editor] { return !editor->baseMarksPending(); });
+    }
+
+    QString i5Abs(const QString& root, const QString& rel)
+    {
+        return QDir::cleanPath(QDir(root).absoluteFilePath(rel));
+    }
+
+private slots:
+
+    // ---- the refusals, off any repository (no git needed for HALF of them) --
+
+    void i5NoProjectAndNoRepoRefuseByNameNotSilence()
+    {
+        // THE NO-PROJECT HALF SPAWNS NOTHING (no root exists to ask), so it runs
+        // on a git-less host too — the reason this slot is not skipped wholesale.
+        QCOMPARE(window_->gitProbeFace(), QStringLiteral("no-project"));
+        QVERIFY(!window_->gitIsRepo());
+        QCOMPARE(window_->gitRepoRoot(), QString());
+        QCOMPARE(window_->gitStatusCount(), 0);
+        QCOMPARE(window_->gitRearmSkipped(), 0);
+        QCOMPARE(window_->changeCount(), 0);       // no editor, no marks
+        QVERIFY(!window_->gotoNextChange());       // every door refuses AND
+        QVERIFY(!window_->gotoPreviousChange());   // speaks: a sentence exists
+        QVERIFY(!window_->revertNearestChange());  // for every refusal, always
+        QVERIFY(!window_->gitSummary().isEmpty());
+        QVERIFY(!window_->gitBaseSummary().isEmpty());
+
+        // THE CAPS ARE CLASS CONSTANTS A TEST CAN NAME (I4's law, moved to the
+        // spawn side), pinned so a silent retune can never make a cap leg
+        // vacuous further down this file:
+        QCOMPARE(IdeWindow::kGitBlobMaxBytes, 4 * 1024 * 1024);
+        QCOMPARE(IdeWindow::kGitStatusMaxEntries, 20000);
+        QCOMPARE(IdeWindow::kGitWaitTimeoutMs, 5000);
+        QCOMPARE(IdeWindow::kGitRearmMaxTabs, 16);
+
+        // A project that is NOT a repository: the probe's NAME, never an invented
+        // "all clean". The scratch dir is the test's own on purpose — /tmp CAN sit
+        // inside someone's repository, and the fixture's isolation is what makes
+        // this assertion mean anything.
+        writeFile(QStringLiteral("loose.txt"), "one\ntwo\n");
+        window_->openProject(temp_->path());
+        QVERIFY(!window_->gitIsRepo());
+        QVERIFY(window_->gitProbeFace() == QStringLiteral("no-repo")
+                || window_->gitProbeFace() == QStringLiteral("no-git")); // the
+        // two truthful names, whichever this host is; an EMPTY face or a
+        // fabricated "clean" is the failure this pin refuses
+        QCOMPARE(window_->gitStatusCount(), 0);
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("git:")));
+        QVERIFY(!window_->refreshGit()); // the manual door: the same NAME again
+        QVERIFY(window_->gitProbeFace() == QStringLiteral("no-repo")
+                || window_->gitProbeFace() == QStringLiteral("no-git"));
+
+        // THE TAB GETS THE SAME NAME and the marks go WITH the missing base:
+        // opening a file with no repository arms NOTHING, so the view has no
+        // stripe to lie with (the car's no-stale-face law, seen from the app).
+        const QString loose = temp_->filePath(QStringLiteral("loose.txt"));
+        QVERIFY(window_->openFile(loose));
+        QVERIFY(window_->gitBaseFaceForPath(loose) == QStringLiteral("no-repo")
+                || window_->gitBaseFaceForPath(loose) == QStringLiteral("no-git"));
+        QCOMPARE(window_->changeCount(), 0);
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::NoBase);
+        QVERIFY(!window_->gotoNextChange());
+        QVERIFY(!window_->revertNearestChange());
+        QVERIFY(!window_->gitBaseSummary().isEmpty());
+    }
+
+    void i5NoGitPathIsANameNotAnInventedNoRepo()
+    {
+        // THE GIT-ABSENT FACE, FORCED HONESTLY: PATH is pointed at an EMPTY
+        // directory, so the spawn really fails to start and the NAME really is
+        // the answer — the ctest spawn law's own class, turned around. This slot
+        // needs NO git of its own, so a git-less host runs it too, and PATH is
+        // restored before any further claim because QTEST_MAIN drives every slot
+        // in ONE process (a leaked PATH would poison the next slot — the reason
+        // the save/restore pair sits here and not in init()).
+        const QByteArray savedPath = qgetenv("PATH");
+        writeFile(QStringLiteral("x.txt"), "one\n");
+        const QString emptyBin = temp_->filePath(QStringLiteral("emptybin"));
+        QVERIFY(QDir().mkpath(emptyBin));
+        qputenv("PATH", QFile::encodeName(emptyBin));
+        window_->openProject(temp_->path());
+        QCOMPARE(window_->gitProbeFace(), QStringLiteral("no-git"));
+        QVERIFY(!window_->gitIsRepo());
+        QCOMPARE(window_->gitStatusCount(), 0);
+        const QString path = temp_->filePath(QStringLiteral("x.txt"));
+        QVERIFY(window_->openFile(path));
+        QCOMPARE(window_->gitBaseFaceForPath(path), QStringLiteral("no-git"));
+        QCOMPARE(window_->changeCount(), 0);
+        QCOMPARE(window_->currentEditor()->baseMarksStatus(),
+                 CodeEditor::BaseMarksStatus::NoBase);
+        QVERIFY(!window_->gitSummary().isEmpty());
+        qputenv("PATH", savedPath);
+        // AND THE CACHED LIE DIES AT THE MANUAL DOOR: a tool that APPEARED must
+        // not stay invisible behind a cached "no-git" (I3's bounded-truth
+        // discipline for a server that never became Ready, moved to a spawn).
+        if (i5HaveGit()) {
+            window_->refreshGit();
+            QCOMPARE(window_->gitProbeFace(), QStringLiteral("no-repo"));
+        }
+    }
+
+    // ---- the status map, read as DATA ---------------------------------------
+
+    void i5StatusMapIsDataAndCollapsedDirectoriesInheritTheirFace()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed here: the status-map legs cannot run "
+                  "(the off-repo refusal faces above stay pinned either way)");
+        // git's OWN two-character currency, read back as data. The fixture is
+        // built so EVERY face of the tree's table exists at once: a worktree
+        // modification (' M'), a staged new file ('A '), an untracked file
+        // ('??'), an ignored file ('!!' — the ONLY source of that face is git
+        // itself, which is why the read asks `--ignored`), a worktree deletion
+        // (' D'), and a NEW DIRECTORY holding a file, which `--porcelain` in its
+        // default -u normal form lists ONCE with a trailing slash.
+        // That collapsed form is a REAL DEFECT this car found at its live ritual
+        // (the first run over this very repository painted ignored directories
+        // with NO color: git wrote "build/", every lookup arrived without the
+        // slash, and the entry missed itself). Both halves of the fix are pinned
+        // below — the cleaned key, and the prefix inheritance for the file
+        // inside — and the recorded cost of the choice is the map's form itself:
+        // a file inside a new directory has no entry of its own, by git's design.
+        const I5Repo repo = i5MakeRepo(
+            {{QStringLiteral("keep.txt"), QByteArray("one\ntwo\nthree\n")},
+             {QStringLiteral("change.txt"), QByteArray("alpha\nbeta\ngamma\n")},
+             {QStringLiteral("gone.txt"), QByteArray("doomed\n")}},
+            QStringLiteral("*.log\n"));
+        i5WriteInRepo(repo.root, QStringLiteral("change.txt"), "alpha\nBETA\ngamma\n");
+        i5WriteInRepo(repo.root, QStringLiteral("untracked.txt"), "fresh\n");
+        i5WriteInRepo(repo.root, QStringLiteral("ignored.log"), "noise\n");
+        i5WriteInRepo(repo.root, QStringLiteral("newdir/inside.txt"), "nested\n");
+        i5WriteInRepo(repo.root, QStringLiteral("brandnew.txt"), "staged\n");
+        const QString staged = i5Abs(repo.root, QStringLiteral("brandnew.txt"));
+        // The deletion is PINNED to have happened: the ' D' leg below depends on
+        // it, and a silently-failed remove would turn that pin into a miss.
+        QVERIFY(QFile::remove(QDir(repo.root).filePath(QStringLiteral("gone.txt"))));
+        QVERIFY(i5SpawnGit(repo.root, {QStringLiteral("add"),
+                                       QStringLiteral("brandnew.txt")})); // 'A ':
+        // staged but NEVER committed — one map entry answers TWO questions: it
+        // colors the tree green AND it tells the gutter there is no HEAD blob
+        // (the next slot pins that half). No second read, no invention.
+
+        window_->openProject(repo.root);
+        QVERIFY(window_->gitIsRepo());
+        QCOMPARE(window_->gitProbeFace(), QString()); // a LIVE repository: no face
+        const auto code = [this](const QString& rel) {
+            return window_->gitStatusCodeForPath(i5Abs(window_->gitRepoRoot(), rel));
+        };
+        QCOMPARE(code(QStringLiteral("change.txt")), QStringLiteral(" M"));
+        QCOMPARE(code(QStringLiteral("untracked.txt")), QStringLiteral("??"));
+        QCOMPARE(code(QStringLiteral("ignored.log")), QStringLiteral("!!"));
+        QCOMPARE(code(QStringLiteral("brandnew.txt")), QStringLiteral("A "));
+        QCOMPARE(code(QStringLiteral("gone.txt")), QStringLiteral(" D"));
+        QCOMPARE(code(QStringLiteral("keep.txt")), QString()); // CLEAN = absent
+        QCOMPARE(code(QStringLiteral("newdir/inside.txt")), QStringLiteral("??"));
+        // THE PREFIX RULE, and the cleaned key (the trailing-slash defect,
+        // pinned from the map side): the directory's OWN entry is found by the
+        // same slash-free spelling the disk side uses, and the file inside
+        // inherits exactly what git said about the directory.
+        QCOMPARE(code(QStringLiteral("newdir")), QStringLiteral("??"));
+        QVERIFY(window_->gitStatusPaths().contains(QStringLiteral("newdir/")));
+        QCOMPARE(window_->gitStatusCount(), 6); // five files + the collapsed dir
+        QCOMPARE(window_->gitStatusSkipped(), 0); // under the cap: the face is 0
+
+        // THE TREE'S FACES, as names — the delegate paints from this table and
+        // nothing else, so pinning the table pins the tree's colors.
+        QCOMPARE(window_->gitTreeFaceForPath(i5Abs(repo.root,
+                                                   QStringLiteral("change.txt"))),
+                 QStringLiteral("modified"));
+        QCOMPARE(window_->gitTreeFaceForPath(i5Abs(repo.root,
+                                                   QStringLiteral("brandnew.txt"))),
+                 QStringLiteral("staged"));
+        QCOMPARE(window_->gitTreeFaceForPath(i5Abs(repo.root,
+                                                   QStringLiteral("untracked.txt"))),
+                 QStringLiteral("untracked"));
+        QCOMPARE(window_->gitTreeFaceForPath(i5Abs(repo.root,
+                                                   QStringLiteral("ignored.log"))),
+                 QStringLiteral("ignored"));
+        QCOMPARE(window_->gitTreeFaceForPath(i5Abs(repo.root,
+                                                   QStringLiteral("gone.txt"))),
+                 QStringLiteral("deleted"));
+        QCOMPARE(window_->gitTreeFaceForPath(i5Abs(repo.root,
+                                                   QStringLiteral("keep.txt"))),
+                 QString()); // clean gets NO color: a git face never repaints
+                             // what it does not know, and "clean" is not a badge
+
+        // BOTH SKIP FACES OF THE MAP CAP, counted AND shown (I2's law moved to
+        // the spawn side): a map that lies about its size colors a tree wrongly.
+        window_->setGitCapsForTest(IdeWindow::kGitBlobMaxBytes, 3,
+                                   IdeWindow::kGitWaitTimeoutMs);
+        QVERIFY(window_->refreshGit());
+        QCOMPARE(window_->gitStatusCount(), 3); // the cap KEPT exactly three
+        QCOMPARE(window_->gitStatusSkipped(), 3); // and COUNTED the other three…
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("3"))); // …and SHOWED
+                                                                      // them
+    }
+
+    void i5TreeColorsAreATableAndTheDelegateIsWired()
+    {
+        // TWO FACES, both observable WITHOUT pixels, and together they are the
+        // whole claim a no-vision test can make about a QTreeView: the color is
+        // DATA (a face name in, a color out — the SAME function the delegate
+        // calls, one home), and the delegate is CONNECTED to the tree's name
+        // column. The hex values are pinned so a silent retune cannot make
+        // "the colors exist" vacuous; an INVALID QColor means Qt's own palette.
+        // NO GIT NEEDED: the table and the wiring are chrome facts, not git ones.
+        QCOMPARE(window_->projectTreeDelegateName(), QStringLiteral("qmn.git.status"));
+        const struct {
+            const char* face;
+            const char* hex;
+        } table[] = {
+            {"modified", "#d7a55a"}, {"staged", "#8fbf6e"}, {"untracked", "#8fbf6e"},
+            {"deleted", "#c97070"},  {"conflicted", "#e05c5c"}, {"ignored", "#8a8f98"},
+        };
+        for (const auto& row : table) {
+            const QColor ink = IdeWindow::gitTreeColorFor(QLatin1String(row.face));
+            QVERIFY2(ink.isValid(), row.face);
+            QCOMPARE(ink.name(), QLatin1String(row.hex));
+        }
+        QVERIFY(!IdeWindow::gitTreeColorFor(QStringLiteral("clean")).isValid());
+        QVERIFY(!IdeWindow::gitTreeColorFor(QString()).isValid());
+        // THE MUTATION CONTROL, RUN AND RECORDED: comment out the ctor's
+        // setItemDelegateForColumn line and the FIRST assertion above FAILS
+        // ("qt.default") — the wiring pin has teeth. PLAN's I5 close record
+        // carries the run. (The delegate carries no Q_OBJECT on purpose, so
+        // metaObject() would report Qt's base class and pin nothing — hence the
+        // dynamic_cast face behind this door, spelled at the delegate's class.)
+        //
+        // THE RECORDED DEVIATION, pinned by its own absence: the tree's colors
+        // are APP chrome (a QTreeView is not the view widget, so CodeEditorTheme
+        // is NOT their ink authority), and git's XY code NEVER becomes label text
+        // — the delegate recolors, it does not rename.
+        QVERIFY(!IdeWindow::gitTreeColorFor(QStringLiteral("staged"))
+                     .name()
+                     .isEmpty());
+    }
+
+    // ---- the base, the marks, and the two size caps -------------------------
+
+    void i5BaseArmsAtTheTabDoorAndTheMarksAreTheViewsArithmetic()
+    {
+        // THE SPLIT, PINNED: the app hands over HEAD's TEXT (a read), and EVERY
+        // number below was computed INSIDE the view by its own diff layer — the
+        // app never asks qmn::diff (LEDGER catch #3: that seam is internal and
+        // link-only, and the gate's law is that the IDE consumes the EXPORTED
+        // surface, so the layer's third user is the view's gutter path).
+        const I5Repo repo = i5MakeRepo(
+            {{QStringLiteral("doc.txt"), QByteArray("alpha\nbeta\ngamma\ndelta\n")}});
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the base/mark legs cannot run");
+        // THREE shapes on disk at once: one modified line, one deleted line, one
+        // inserted line — the three colors the gutter paints.
+        i5WriteInRepo(repo.root, QStringLiteral("doc.txt"),
+                      "alpha\nBETA\ndelta\nepsilon\n");
+        // …plus an UNTRACKED file that EXISTS BEFORE the project door, so the
+        // status map knows it and the tree's face and the gutter's face come from
+        // the ONE read (the paired leg further down asks the same question for a
+        // file the map had never seen, and gets a different honest NAME).
+        i5WriteInRepo(repo.root, QStringLiteral("fresh.txt"), "new\n");
+        const QString doc = i5Abs(repo.root, QStringLiteral("doc.txt"));
+        window_->openProject(repo.root);
+        QVERIFY(window_->openFile(doc));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QCOMPARE(window_->gitBaseFaceForPath(doc), QString()); // "" = ARMED
+        // THE MARKS EXIST WITHOUT ANY WAIT: arming a base is an explicit ask and
+        // the view computes it SYNCHRONOUSLY (the DEBOUNCE is for keystrokes, not
+        // for the app's own door — which is why this slot needs no settle wait).
+        QVERIFY(!editor->baseMarksPending());
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+        QVERIFY2(window_->changeCount() > 0, "no marks at all over a real edit");
+        // The EXACT hunk shapes are pinned byte-for-byte in tst_codeeditor's I5
+        // table — that is their home, and restating them here would be the
+        // three-copies sin. What belongs HERE is the CONTRACT the IDE's own
+        // commands read: coordinates in range on both sides, and a kind that
+        // names itself.
+        int line = 0, span = 0, baseLine = 0, baseSpan = 0;
+        QString kind;
+        QVERIFY(window_->changeAt(0, &line, &span, &baseLine, &baseSpan, &kind));
+        QVERIFY(line >= 0 && line <= editor->lineCount());
+        QVERIFY(baseLine >= 0 && baseLine <= editor->lineCount());
+        QVERIFY(span >= 0 && baseSpan >= 0);
+        QVERIFY(kind == QLatin1String("insert") || kind == QLatin1String("delete")
+                || kind == QLatin1String("modify"));
+        QVERIFY(!window_->changeTextAt(0).isEmpty());
+        // THE OUT-OF-RANGE FACE: false, and the out parameters UNTOUCHED (the
+        // sentinels below survive the call — the only way to pin "no row" apart
+        // from "row 0 happens to be zeros").
+        line = 77; span = 77; baseLine = 77; baseSpan = 77; kind = QStringLiteral("sentinel");
+        QVERIFY(!window_->changeAt(99, &line, &span, &baseLine, &baseSpan, &kind));
+        QCOMPARE(line, 77);
+        QCOMPARE(kind, QStringLiteral("sentinel"));
+        QVERIFY(window_->gitBaseSummary().contains(QStringLiteral("git:")));
+
+        // THE COST CLAIM, PINNED WITHOUT A STOPWATCH (never a wall-clock pin —
+        // I4's bench law): typing moves the marks with ZERO new git spawns. The
+        // status map is the witness — it only ever changes at a defined moment,
+        // so an unchanged map across a typed burst proves nothing was spawned.
+        const int mapBefore = window_->gitStatusCount();
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClicks(editor, QStringLiteral("typed ")); // one burst…
+        QVERIFY(editor->baseMarksPending());                // …the debounce's
+        QVERIFY(i5MarksSettled(editor));                     // OWN face, not a
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);    // sleep
+        QCOMPARE(window_->gitStatusCount(), mapBefore);      // NOT one more spawn
+        QVERIFY(window_->changeCount() > 0);                 // and the marks moved
+
+        // THE FOUR-SENTENCES LAW, TWO OF THEM HERE: the ARMED file and an
+        // UNTRACKED one give DIFFERENT answers through the same door, and the
+        // untracked NAME comes from the status map (the file existed at the
+        // project door, so the one read saw it).
+        const QString armedSentence = window_->gitBaseSummary();
+        const QString fresh = i5Abs(repo.root, QStringLiteral("fresh.txt"));
+        QVERIFY(window_->openFile(fresh));
+        QCOMPARE(window_->gitBaseFaceForPath(fresh), QStringLiteral("untracked"));
+        QCOMPARE(window_->changeCount(), 0);
+        QCOMPARE(window_->currentEditor()->baseMarksStatus(),
+                 CodeEditor::BaseMarksStatus::NoBase);
+        const QString untrackedSentence = window_->gitBaseSummary();
+        QVERIFY(!untrackedSentence.isEmpty());
+        QVERIFY(untrackedSentence != armedSentence); // never one silence,
+                                                      // never one shrug
+        // THE PAIR, AND THE RECORDED LIMIT: a file created AFTER the last status
+        // read is not in the map — and the map is only read at a defined moment
+        // (the no-watcher law), so the app cannot answer "untracked" for it and
+        // does NOT try. What it answers is git's own live refusal, classified by
+        // git's words into "no-blob": `exists on disk, but not in 'HEAD'`. Two
+        // NAMES for two different questions, and the tree's color for such a file
+        // arrives at the next refresh — PLAN's I5 record carries that limit, and
+        // the classifier's missing half was a REAL DEFECT this drill caught (the
+        // face came back "failed", i.e. an unmapped shrug).
+        i5WriteInRepo(repo.root, QStringLiteral("after.txt"), "late\n");
+        const QString after = i5Abs(repo.root, QStringLiteral("after.txt"));
+        QVERIFY(window_->openFile(after));
+        QCOMPARE(window_->gitBaseFaceForPath(after), QStringLiteral("no-blob"));
+        QVERIFY(window_->gitStatusCodeForPath(after).isEmpty()); // the map really
+        QCOMPARE(window_->currentEditor()->baseMarksStatus(),     // never saw it
+                 CodeEditor::BaseMarksStatus::NoBase);
+        const QString noBlobSentence = window_->gitBaseSummary();
+        QVERIFY(!noBlobSentence.isEmpty());
+        QVERIFY(noBlobSentence != untrackedSentence); // TWO refusals, and the
+    }                                                 // sentences are made from
+                                                      // the NAMES, in one place
+
+    void i5NoBlobUntrackedIgnoredAndBinaryRefuseByTheirOwnNames()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the no-base face legs cannot run");
+        // FIVE no-base faces, five NAMES, and each one takes the marks with it
+        // (the car's no-stale-face law: an app that refuses a base must also
+        // remove the stripes, which is what `clearBaseText` at the arm door is
+        // for). The binary test is a NUL BYTE, not an extension guess; the
+        // ignored face exists only because the read asks `--ignored`.
+        const I5Repo repo = i5MakeRepo(
+            {{QStringLiteral("head.txt"), QByteArray("in head\n")},
+             {QStringLiteral("bin.dat"), QByteArray("ab\0cd", 5)}},
+            QStringLiteral("secret.txt\n"));
+        i5WriteInRepo(repo.root, QStringLiteral("plain-new.txt"), "x\n");
+        i5WriteInRepo(repo.root, QStringLiteral("secret.txt"), "shh\n");
+        const QString untracked = i5Abs(repo.root, QStringLiteral("plain-new.txt"));
+        const QString ignored = i5Abs(repo.root, QStringLiteral("secret.txt"));
+        const QString binary = i5Abs(repo.root, QStringLiteral("bin.dat"));
+        writeFile(QStringLiteral("outside.txt"), "x\n"); // writeFile is VOID (the
+        const QString outside = temp_->filePath(QStringLiteral("outside.txt"));
+        // THE OUTSIDE FACE: the file sits ABOVE the project's repository (the
+        // temp root is the parent of the repo dir) — the honest answer is a NAME,
+        // not an empty base and not the "no changes" that would read as clean.
+        window_->openProject(repo.root);
+        QVERIFY(window_->gitIsRepo());
+        struct Face {
+            QString path;
+            const char* face;
+        };
+        const QList<Face> legs = {
+            {untracked, "untracked"}, {ignored, "ignored"},
+            {binary, "binary"},       {outside, "outside-repo"},
+        };
+        for (const Face& leg : legs) {
+            QVERIFY2(window_->openFile(leg.path), leg.face);
+            QCOMPARE(window_->gitBaseFaceForPath(leg.path), QLatin1String(leg.face));
+            QCOMPARE(window_->changeCount(), 0);
+            QCOMPARE(window_->currentEditor()->baseMarksStatus(),
+                     CodeEditor::BaseMarksStatus::NoBase);
+            QVERIFY(!window_->gotoNextChange());
+            QVERIFY(!window_->revertNearestChange());
+            QVERIFY(!window_->gitBaseSummary().isEmpty());
+        }
+        // THE FIFTH face is the one the map CANNOT pre-answer: a path tracked,
+        // not ignored, not untracked, with NO HEAD blob — git's own refusal,
+        // classified by the words git prints (the child's locale pins are what
+        // make those words classifiable at all). A staged-new file is exactly
+        // that pair: the map says 'A ' (the tree colors it green) and HEAD says
+        // it does not exist (the gutter has no base). TWO doors, one read, two
+        // different honest answers.
+        i5WriteInRepo(repo.root, QStringLiteral("staged-new.txt"), "new\n");
+        const QString staged = i5Abs(repo.root, QStringLiteral("staged-new.txt"));
+        QVERIFY(i5SpawnGit(repo.root, {QStringLiteral("add"),
+                                       QStringLiteral("staged-new.txt")}));
+        window_->refreshGit();
+        QCOMPARE(window_->gitStatusCodeForPath(staged), QStringLiteral("A "));
+        QVERIFY(window_->openFile(staged));
+        QCOMPARE(window_->gitBaseFaceForPath(staged), QStringLiteral("no-blob"));
+        QCOMPARE(window_->changeCount(), 0);
+    }
+
+    void i5BothSizeCapsRefuseAndNameThemselvesInBothDirections()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the cap legs cannot run");
+        // THE PAIR, BOTH HALVES PINNED, because each half guards a different
+        // resource: the APP's cap is BYTES (it refuses before git's output is
+        // ever decoded into UTF-16) and the VIEW's cap is LINES (it refuses a
+        // pair it was handed). Which one speaks first is the FACT being pinned.
+        const I5Repo repo = i5MakeRepo(
+            {{QStringLiteral("small.txt"), QByteArray("one\ntwo\nthree\n")}});
+        // (a) THE APP'S BYTE CAP, MADE TO FIRE without a 4 MiB fixture: the test
+        // hands the window a 12-byte blob cap through the cap door (I4's
+        // mutation-control precedent, taken one step further — the pin makes the
+        // cap fire ON PURPOSE). The face is the NAME; the marks never exist; the
+        // shipped constant above is still what the world runs on.
+        window_->setGitCapsForTest(12, IdeWindow::kGitStatusMaxEntries,
+                                   IdeWindow::kGitWaitTimeoutMs);
+        const QString small = i5Abs(repo.root, QStringLiteral("small.txt"));
+        window_->openProject(repo.root);
+        QVERIFY(window_->openFile(small));
+        QCOMPARE(window_->gitBaseFaceForPath(small), QStringLiteral("too-large"));
+        QCOMPARE(window_->changeCount(), 0);
+        QCOMPARE(window_->currentEditor()->baseMarksStatus(),
+                 CodeEditor::BaseMarksStatus::NoBase);
+        QVERIFY(!window_->gotoNextChange());
+        QVERIFY(!window_->revertNearestChange());
+        QVERIFY(!window_->gitBaseSummary().isEmpty());
+
+        // (b) THE VIEW'S ABSOLUTE PAIR CAP, sized FROM THE CONSTANT + 1 so the pin
+        // NAMES what it tests: kBaseMaxLines+1 LINES (a newline each — the pair the
+        // view bounds is a LINE pair, and the first draft of this pin built one
+        // LONG LINE, which tested the byte cap's neighborhood instead and pinned
+        // nothing). The shipped byte cap lets 400 KB through, so the app READS the
+        // blob (base armed, face "") and the VIEW refuses the pair: the two halves
+        // of the pair guard different resources, and this half is the one that
+        // keeps a monster out of the DIFF, not out of the pipe.
+        //
+        // THE FILE IS COMMITTED FIRST, and that is not decoration: a file git has
+        // never seen has NO HEAD blob, so the arm door refuses a base and the view
+        // never gets the pair that the pin claims it refused (the first drill run
+        // proved it — the face came back "no-blob", not TooLarge).
+        window_->setGitCapsForTest(IdeWindow::kGitBlobMaxBytes,
+                                   IdeWindow::kGitStatusMaxEntries,
+                                   IdeWindow::kGitWaitTimeoutMs);
+        QByteArray huge;
+        huge.reserve((CodeEditor::kBaseMaxLines + 1) * 2 + 8);
+        for (int i = 0; i < CodeEditor::kBaseMaxLines + 1; ++i)
+            huge += "h\n"; // (the buffer's own law then adds the trailing EMPTY
+        i5WriteInRepo(repo.root, QStringLiteral("big.txt"), huge);  //  line: the
+        i5CommitAll(repo.root, QStringLiteral("the absolute-cap fixture")); // pair
+        const QString big = i5Abs(repo.root, QStringLiteral("big.txt"));      // is
+        QVERIFY(huge.size() < IdeWindow::kGitBlobMaxBytes);  // bounded by LINES on
+        QVERIFY(window_->openFile(big));                     // both sides, not by
+        QCOMPARE(window_->gitBaseFaceForPath(big), QString()); // bytes — that is
+        QCOMPARE(window_->changeCount(), 0);                   // the whole point
+        QCOMPARE(window_->currentEditor()->baseMarksStatus(),  // of the two-cap
+                 CodeEditor::BaseMarksStatus::TooLarge);       // pair
+        QVERIFY(!window_->gitBaseSummary().contains(QStringLiteral("блоков")));
+        QVERIFY(!window_->gotoNextChange());   // no marks, no jump — and the door
+        QVERIFY(!window_->revertNearestChange()); // refuses rather than working
+                                                   // off a table it never built
+
+        // (c) THE FACE THAT OUTRANKS THE OTHER, and the honesty leg of the whole
+        // car: a pair over the LIVE cap but under the ABSOLUTE one KEEPS its marks
+        // and says `Stale` (the marks still paint and the read doors still answer),
+        // and the app REFUSES to drive a MUTATION off a table it knows is old. The
+        // fixture is a COMMITTED file just past the live cap with ONE line changed
+        // on disk — committed, for the same reason as above (an unknown path has no
+        // HEAD blob and would answer "no-blob" before the pair was ever armed), and
+        // ONE changed line because the leg below reverts the block, and a whole-file
+        // block would pin the revert's EOF shape instead of the cap's face.
+        const int liveLines = CodeEditor::kBaseLiveMaxLines + 5; // pair just past
+        QByteArray mid;                                           // the LIVE cap,
+        mid.reserve(liveLines * 2 + 8);                           // and far under
+        for (int i = 0; i < liveLines; ++i)                       // the absolute
+            mid += "m\n";                                          // one (generated
+        QVERIFY(mid.size() < IdeWindow::kGitBlobMaxBytes);          // content: one
+        i5WriteInRepo(repo.root, QStringLiteral("mid.txt"), mid);     // char per
+        i5CommitAll(repo.root, QStringLiteral("the live-cap fixture")); // line —
+        QByteArray dirty = mid;                  // no seed to inherit here: the
+        dirty.replace(0, 1, "X");                // shape, not the bytes, matters)
+        i5WriteInRepo(repo.root, QStringLiteral("mid.txt"), dirty);
+        const QString midPath = i5Abs(repo.root, QStringLiteral("mid.txt"));
+        QVERIFY(window_->openFile(midPath));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QCOMPARE(window_->gitBaseFaceForPath(midPath), QString()); // the APP read
+        QCOMPARE(editor->lineCount(), liveLines + 1);              // the 400 KB
+        // (setBaseText's OWN door runs the ABSOLUTE cap, so the marks EXIST and the
+        // pair is legal — kBaseLiveMaxLines binds the per-BURST path only, which is
+        // exactly the pair's division of labor and the reason two caps exist)
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+        QCOMPARE(window_->changeCount(), 1); // ONE block: the line the fixture
+        editor->setPosition(TextPosition{0, 0}); // changed on disk, and nothing
+        QTest::keyClicks(editor, QStringLiteral("typed ")); // else — and the burst
+        QVERIFY(i5MarksSettled(editor));                     // lands on the SAME
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Stale); // line,
+        QCOMPARE(window_->changeCount(), 1); // so the hunk-merge question never
+        QVERIFY2(window_->changeCount() > 0, // arises: one block, one revert, and
+                 "the Stale face must KEEP its marks: clearing them would delete "
+                 "the very evidence the face needs");
+        QVERIFY(window_->gitBaseSummary().contains(QStringLiteral("устарели")));
+        const QString untouched = editor->toPlainText();
+        QVERIFY(!window_->revertNearestChange());    // refuse on a stale table…
+        QCOMPARE(editor->toPlainText(), untouched);  // …not one byte moved
+        // …while the view's OWN manual door recomputes anyway (the bounded escape
+        // the opening decision allowed the USER, never the app):
+        QVERIFY(editor->refreshBaseChanges());
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+        QVERIFY(window_->revertNearestChange());     // NOW the same door works:
+        QVERIFY(i5MarksSettled(editor));              // the buffer is the base
+        QCOMPARE(editor->toPlainText(), QString::fromUtf8(mid)); // again, byte for
+        QCOMPARE(editor->lineCount(), liveLines + 1);             // byte, and the
+        // THE STALE FACE IS NOT A ONE-SHOT LABEL, and this is the sharpest leg the
+        // cap pair has: the re-diff that the REVERT itself schedules hits the LIVE
+        // cap and REFUSES again, so the marks do NOT silently retire — they stay,
+        // and Stale says they no longer describe the text. Clearing them anyway
+        // would be the "no evidence" failure; recomputing them without being asked
+        // would be the app spending a 20 000-line diff the cap refused to spend
+        // (the first draft of this pin expected the marks to vanish here, and the
+        // run said 1 — the face, not the code, was wrong). The USER's bounded
+        // escape is the view's own manual door, and it is the only route that
+        // retires the marks on a pair this big — pinned as the face, not a nicety.
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Stale);
+        QVERIFY(window_->changeCount() > 0);
+        QVERIFY(window_->gitBaseSummary().contains(QStringLiteral("устарели")));
+        QVERIFY(editor->refreshBaseChanges());
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+        QCOMPARE(window_->changeCount(), 0);          // the revert and the marks
+    }                                                 // are one computation
+
+    void i5CrlfHeadBlobFoldsTheSameWayTheLoaderFoldsAndStripesNothing()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the CRLF leg cannot run");
+        // THE PAID-FOR PAIR: the loader folds CRLF/CR to LF on the way INTO the
+        // buffer, and the app folds the SAME way on the way INTO the base —
+        // otherwise every line of a Windows checkout stripes as changed. The VIEW
+        // refuses to be clever about line endings (its code-unit law, pinned
+        // byte-for-byte in tst_codeeditor, where the mutation control was the
+        // rejected `'\r'` strip); THIS fold is what keeps that refusal honest for
+        // a real user, and the pin is the pair's: HEAD really is CRLF, the buffer
+        // really is LF, and the marks are ZERO.
+        const I5Repo repo = i5MakeRepo(
+            {{QStringLiteral("crlf.txt"), QByteArray("one\r\ntwo\r\nthree\r\n")}});
+        const QString crlf = i5Abs(repo.root, QStringLiteral("crlf.txt"));
+        window_->openProject(repo.root);
+        QVERIFY(window_->openFile(crlf));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QCOMPARE(window_->gitBaseFaceForPath(crlf), QString()); // ARMED: the blob
+        QVERIFY(!editor->toPlainText().contains(QLatin1Char('\r'))); // really was
+        QCOMPARE(editor->lineCount(), 4);                     // CRLF, the loader
+        QCOMPARE(window_->changeCount(), 0);                  // folded it, and the
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live); // fold matches
+        // THE MUTATION CONTROL, RUN AND RECORDED: drop the app's
+        // `normalizeLineEndings` at the arm door and this slot FAILS (three
+        // stripes instead of zero) — PLAN's I5 close record carries the run, and
+        // the control is why the `changeCount()==0` above is not a vacuous pass.
+    }
+
+    // ---- navigation, chords, revert, re-arm ---------------------------------
+
+    void i5NavigationWalksTheBlocksCyclesAndNeverOscillates()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the navigation legs cannot run");
+        const I5Repo repo = i5MakeRepo({{QStringLiteral("nav.txt"),
+                                        QByteArray("a1\na2\na3\na4\na5\na6\na7\n"
+                                                   "a8\na9\n")}});
+        i5WriteInRepo(repo.root, QStringLiteral("nav.txt"),
+                      "a1\nB2\na3\na4\na5\nB6\na7\na8\na9\n");
+        const QString nav = i5Abs(repo.root, QStringLiteral("nav.txt"));
+        window_->openProject(repo.root);
+        QVERIFY(window_->openFile(nav));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QCOMPARE(window_->changeCount(), 2); // TWO blocks, one per changed line
+        editor->setPosition(TextPosition{0, 0});
+        // FORWARD lands at each block's START — I3's frozen jump law (a
+        // definition lands at its start; the panel and outline rows land at
+        // theirs), and this car's rows are definition-shaped. A mark that HAS
+        // buffer lines SELECTS the block (the I1 widening + the view's own
+        // revealAt: ZERO new view door).
+        QVERIFY(window_->gotoNextChange());
+        QCOMPARE(editor->position().line, 1); // "B2", 0-based
+        QVERIFY(editor->hasSelection());
+        QVERIFY(window_->gotoNextChange());
+        QCOMPARE(editor->position().line, 5); // "B6"
+        QVERIFY(window_->gotoNextChange());   // WRAP: the walk is a CYCLE (the
+        QCOMPARE(editor->position().line, 1); // Find/replace law, here as well
+        // THE FAR-EDGE LAW, PINNED (the defect this car's first drill caught):
+        // pressing forward from INSIDE a block must LEAVE it. An anchor-only
+        // test finds the block the caret already stands in, and the key
+        // OSCILLATES on it forever — so from inside block 1 the next stop is
+        // block 2, and the walk comes back to block 1 only around the other way.
+        editor->setPosition(TextPosition{1, 0}); // INSIDE block 1
+        QVERIFY(window_->gotoNextChange());
+        QVERIFY(editor->position().line != 1);
+        QVERIFY(window_->gotoPreviousChange());
+        QCOMPARE(editor->position().line, 1); // the CYCLE, not a ratchet
+        // THE BUFFER'S FRAME, PINNED AS A DIVERGENCE and NOT smoothed over: the
+        // DISK moves and is committed, the manual door re-reads the base, and the
+        // TAB is not re-read — openFile on an ALREADY-OPEN path focuses the tab
+        // (I0's one-tab law) and v1 has no file watcher. So the marks describe the
+        // BUFFER against the NEW base, and the honest face of this leg is that the
+        // buffer still holds the disk's OLD text. A gutter that reported the DISK
+        // here would be a second, contradictory story (I4's file posture is the
+        // deliberate opposite; PLAN's opening record names the pair).
+        i5WriteInRepo(repo.root, QStringLiteral("nav.txt"),
+                      "a1\na3\na4\na5\na6\na7\na8\na9\n"); // B2/B6 gone ON DISK
+        i5CommitAll(repo.root, QStringLiteral("nav committed from disk"));
+        QVERIFY(window_->refreshGit());
+        QVERIFY(window_->gitStatusCodeForPath(nav).isEmpty()); // the disk IS clean
+        QVERIFY(window_->openFile(nav));                        // …and the tab is
+        editor = window_->currentEditor();                      //   the SAME one
+        QVERIFY(editor);
+        QVERIFY(editor->toPlainText().contains(QStringLiteral("B2"))); // the buffer
+        QVERIFY2(window_->changeCount() > 0, "the marks went silent because the "
+                                            "DISK moved: they speak about the "
+                                            "buffer, and the buffer still differs");
+        // THE MARKS MOVED WITH THE BASE, not with the disk: the two blocks that
+        // were MODIFY (vs a2/a6) are now pure INSERTS (the base has no B2/B6).
+        QString kind;
+        int line = -1, span = -1, baseLine = -1, baseSpan = -1;
+        QVERIFY(window_->changeAt(0, &line, &span, &baseLine, &baseSpan, &kind));
+        QCOMPARE(kind, QStringLiteral("insert"));
+        QVERIFY(span > 0 && baseSpan == 0); // THE KINDS ARE THE COUNTS, read off
+                                            // the pair — no guesswork, and the
+                                            // view's table owns the exact shapes
+        // A DELETE MARK (span 0, an anchor that may sit at EOF) selects NOTHING
+        // and the REVEAL CLAMPS. Its own file, its own fixture — the honest way to
+        // get one is the buffer losing lines the base still has, which is the
+        // OPPOSITE direction of an edit-on-disk, and it is exactly the shape whose
+        // record the view does not clamp (the standing M5 decoration law). The
+        // view's own I5 table pins that record byte-for-byte, INCLUDING the anchor
+        // sitting at `lineCount()`; what belongs HERE is the app's half of the pair
+        // — a jump must land the caret inside the document anyway, and a span-0
+        // mark must select nothing (restating the table would be the three-copies
+        // sin).
+        const QString tailRel = QStringLiteral("tail-nav.txt");
+        i5WriteInRepo(repo.root, tailRel, "k1\nk2\nk3\nk4\n");
+        i5CommitAll(repo.root, QStringLiteral("the tail base: four lines"));
+        const QString tail = i5Abs(repo.root, tailRel);
+        QVERIFY(window_->openFile(tail));
+        CodeEditor* tailView = window_->currentEditor();
+        QVERIFY(tailView);
+        QCOMPARE(window_->changeCount(), 0); // buffer == HEAD: NO marks, and the
+        QVERIFY(!window_->gotoNextChange()); // door says false AND says why
+        const QString noMarkSentence = window_->gitBaseSummary();
+        QVERIFY(noMarkSentence.contains(QStringLiteral("изменений нет")));
+        // THE CARET'S OWN ACT: the user's editor drops the last two lines (the
+        // selection runs to the end of the document, so the buffer keeps NO
+        // trailing newline — the buffer's law, not the fixture's).
+        tailView->setSelection(TextPosition{1, 2}, TextPosition{4, 0});
+        QTest::keyClick(tailView, Qt::Key_Delete);
+        QVERIFY(i5MarksSettled(tailView));
+        QCOMPARE(tailView->toPlainText(), QStringLiteral("k1\nk2"));
+        int deleteRow = -1, dLine = -1, dSpan = -1, dBaseLine = -1, dBaseSpan = -1;
+        QString dKind;
+        for (int row = 0; row < window_->changeCount(); ++row) {
+            QString kind;
+            if (!window_->changeAt(row, &dLine, &dSpan, &dBaseLine, &dBaseSpan, &kind))
+                continue;
+            if (kind == QLatin1String("delete")) {
+                deleteRow = row;
+                break;
+            }
+        }
+        QVERIFY2(deleteRow >= 0, "no delete-kind record from a pure removal: the "
+                                 "kind is read off the counts, and a removal that "
+                                 "comes back as Modify is a wrong read");
+        QCOMPARE(dSpan, 0);            // THE PURE SHAPE, as data
+        QVERIFY(dBaseSpan > 0);
+        tailView->setPosition(TextPosition{0, 0});
+        QVERIFY(window_->gotoNextChange());
+        // THE JUMP LANDS IN RANGE whatever the record's own anchor is (the app
+        // clamps the REVEAL, never the record — I1's setSelection + the view's own
+        // revealAt, zero new view door), and a span-0 mark selects NOTHING: the
+        // caret is the anchor, there is nothing to select.
+        QVERIFY(tailView->position().line < tailView->lineCount());
+        QVERIFY(!tailView->hasSelection());
+        // THE REFUSALS ARE SENTENCES, NOT SILENCE, and they are DIFFERENT
+        // sentences: this file has a base and no marks, the next one has no base
+        // at all. Same door, same false, two truths.
+        const QString freshRel = QStringLiteral("fresh-nav.txt");
+        i5WriteInRepo(repo.root, freshRel, "n\n"); // untracked, and the map is
+        const QString fresh = i5Abs(repo.root, freshRel); // read at the project
+        QVERIFY(window_->openFile(fresh));                 // door — the honest
+        QVERIFY(!window_->gotoNextChange());               // NAME here is the
+        QVERIFY(!window_->revertNearestChange());          // blob read's answer
+        QVERIFY(window_->gitBaseSummary() != noMarkSentence);
+    }
+
+    void i5GitChordsReachTheWindowAndTheRevertHasNoChord()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the chord legs cannot run");
+        // THE CHORD-TABLE AUDIT, TWO new legs (the I2/I3/I4 precedent): the
+        // view's frozen keymap binds NO Key_J and NO Key_K EVER, so Alt+J /
+        // Alt+K reach the WINDOW while the EDITOR keeps focus and the document
+        // stays byte-identical. THE NEGATIVE CONTROL IS NOT A COMMENT this time:
+        // an unmodified `j` click MUST type, which is what makes the "the view
+        // typed nothing" claim non-vacuous (the I4 lesson, re-run whole).
+        const I5Repo repo = i5MakeRepo({{QStringLiteral("chord.txt"),
+                                         QByteArray("a1\na2\na3\n")}});
+        i5WriteInRepo(repo.root, QStringLiteral("chord.txt"), "a1\nB2\na3\n");
+        const QString chord = i5Abs(repo.root, QStringLiteral("chord.txt"));
+        window_->openProject(repo.root);
+        QVERIFY(window_->openFile(chord));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        editor->setFocus();
+        QTest::qWait(20);
+        const QString textBefore = editor->toPlainText();
+        // THE CONTROL FIRST: plain `j` DOES type (the mask is not a black hole).
+        QTest::keyClick(editor, Qt::Key_J);
+        QVERIFY(editor->toPlainText() != textBefore);
+        editor->undo();
+        QCOMPARE(editor->toPlainText(), textBefore);
+        // THE CHORDS: the caret moves, the text does NOT, the focus does not
+        // move, and the chords work from the EDITOR's focus (window-scoped).
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClick(editor, Qt::Key_J, Qt::AltModifier);
+        QCOMPARE(editor->toPlainText(), textBefore);
+        QCOMPARE(editor->position().line, 1);
+        QVERIFY(editor == window_->currentEditor());
+        QTest::keyClick(editor, Qt::Key_K, Qt::AltModifier);
+        QCOMPARE(editor->toPlainText(), textBefore);
+        // THE REGISTRY: the git four APPEND (rows 16..19) and the older rows
+        // never move (the palette's tie law is registry ORDER). THE REVERT'S
+        // MISSING CHORD IS DATA: an empty hint IS the absence.
+        window_->showCommandPalette();
+        QCOMPARE(window_->commandRowCount(), 20);
+        QCOMPARE(window_->commandShortcutAt(16), QStringLiteral("Alt+J"));
+        QCOMPARE(window_->commandShortcutAt(17), QStringLiteral("Alt+K"));
+        QCOMPARE(window_->commandShortcutAt(18), QString()); // THE REVERT HAS NO
+        QCOMPARE(window_->commandShortcutAt(19), QString());   // CHORD: a
+                                                               // destructive act
+        QVERIFY(window_->commandLabelAt(18).contains(QStringLiteral("Отменить"))); // is ASKED
+        window_->closeOverlay();                                                              // for
+        const QString stillOurs = editor->toPlainText();
+        QVERIFY(window_->runPaletteCommand(19)); // refresh: read-only by law…
+        QCOMPARE(editor->toPlainText(), stillOurs); // …so the text is UNTOUCHED
+        QVERIFY(window_->runPaletteCommand(18));   // the revert, ASKED on purpose
+        QVERIFY(editor->toPlainText() != stillOurs); // …and ONLY on purpose
+        QVERIFY(i5MarksSettled(editor));
+        QCOMPARE(window_->changeCount(), 0); // the block is back at the base
+    }
+
+    void i5RevertNearestChangeIsOneUndoGroupPerShape()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the revert legs cannot run");
+        // THE FOUR REGION SHAPES, one fixture each, because the off-by-one class
+        // this door lives in is EXACTLY the "which newline gets consumed" class:
+        // an ordinary whole-line run (the run's OWN trailing newline is consumed,
+        // which is what removes the lines instead of leaving one empty behind),
+        // a run that reaches the LAST line (there the newline BEFORE the run is
+        // the consumed one — the classic bug eats a neighbour line otherwise), a
+        // pure insertion in the buffer (baseSpan 0: the added lines go away), and
+        // a pure deletion at the END of the file (the EOF anchor: the block joins
+        // the last line's end, it does not conjure a line that is not there).
+        // ONE undo group each: the applier's frozen law, the same Ctrl+Z proof
+        // car I3's rename rode.
+        const I5Repo repo = i5MakeRepo({
+            {QStringLiteral("mid.txt"), QByteArray("l1\nl2\nl3\nl4\nl5\n")},
+            {QStringLiteral("tail.txt"), QByteArray("t1\nt2\nt3\n")},
+            {QStringLiteral("ins.txt"), QByteArray("i1\ni2\n")},
+            {QStringLiteral("eof.txt"), QByteArray("e1\ne2\ne3\n")},
+        });
+        window_->openProject(repo.root);
+        struct Shape {
+            const char* file;
+            QByteArray disk;     // what the file holds (so the marks exist)
+            int caretLine;
+            QByteArray expected; // what the revert must produce = HEAD's text
+        };
+        const QList<Shape> shapes = {
+            {"mid.txt", "l1\nX2\nX3\nl4\nl5\n", 1, "l1\nl2\nl3\nl4\nl5\n"},
+            {"tail.txt", "t1\nt2\nZZZ\n", 2, "t1\nt2\nt3\n"},
+            {"ins.txt", "i1\ni2\nadded\n", 2, "i1\ni2\n"},
+            {"eof.txt", "e1\n", 0, "e1\ne2\ne3\n"},
+        };
+        for (const Shape& shape : shapes) {
+            i5WriteInRepo(repo.root, QLatin1String(shape.file), shape.disk);
+            const QString path = i5Abs(repo.root, QLatin1String(shape.file));
+            QVERIFY(window_->openFile(path));
+            CodeEditor* editor = window_->currentEditor();
+            QVERIFY(editor);
+            QVERIFY2(window_->changeCount() > 0, shape.file);
+            editor->setPosition(TextPosition{shape.caretLine, 0});
+            const QString beforeRevert = editor->toPlainText();
+            QVERIFY2(window_->revertNearestChange(), shape.file);
+            QCOMPARE(editor->toPlainText(), QString::fromUtf8(shape.expected));
+            // ONE UNDO restores the WHOLE revert (one record, one group):
+            editor->undo();
+            QCOMPARE(editor->toPlainText(), beforeRevert);
+            window_->closeTabAt(window_->editorCount() - 1);
+        }
+        // THE NO-BASE REFUSAL, pinned twice over: false, and not one byte moved.
+        // (The Stale and in-flight refusals are pinned in the cap slot above,
+        // where the state that causes them actually EXISTS — inventing them here
+        // would pin the guard's shape instead of the state.)
+        i5WriteInRepo(repo.root, QStringLiteral("fresh2.txt"), "n\n");
+        const QString fresh = i5Abs(repo.root, QStringLiteral("fresh2.txt"));
+        QVERIFY(window_->openFile(fresh));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        editor->setPosition(TextPosition{0, 0});
+        const QString intact = editor->toPlainText();
+        QVERIFY(!window_->revertNearestChange());
+        QCOMPARE(editor->toPlainText(), intact);
+        // THE IN-FLIGHT REFUSAL, pinned at the ONE moment it is true: a typed
+        // burst has the view's own timer running, and the app refuses to revert
+        // off a table that may still be the PREVIOUS one.
+        const QString armed = i5Abs(repo.root, QStringLiteral("mid.txt"));
+        QVERIFY(window_->openFile(armed));
+        editor = window_->currentEditor();
+        QVERIFY(editor);
+        QVERIFY2(window_->changeCount() > 0, "the in-flight fixture lost its marks");
+        editor->setPosition(TextPosition{3, 0});
+        QTest::keyClicks(editor, QStringLiteral("zz")); // a burst…
+        QVERIFY(editor->baseMarksPending());            // …the timer IS live
+        const QString duringFlight = editor->toPlainText();
+        QVERIFY(!window_->revertNearestChange());       // refuse WHILE pending
+        QCOMPARE(editor->toPlainText(), duringFlight);  // nothing eaten
+        QVERIFY(i5MarksSettled(editor));                // settle…
+        QVERIFY(window_->revertNearestChange());        // …then the door works
+    }
+
+    void i5CommitIsInvisibleUntilSomeoneAsksAndTheSwitchRetiresEverything()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the re-arm legs cannot run");
+        // THE STALENESS LAW, PINNED AS A LIMIT AND NOT SMOOTHED OVER: a commit
+        // made ELSEWHERE (here by the test's own hands — the same class as a
+        // user's other terminal) changes NOTHING until the manual door or a task
+        // run asks. There is no file watcher and no polling in v1; PLAN names
+        // that limit, and this pin states it in the language of facts.
+        const I5Repo repo = i5MakeRepo(
+            {{QStringLiteral("work.txt"), QByteArray("one\ntwo\n")}});
+        i5WriteInRepo(repo.root, QStringLiteral("work.txt"), "one\nTWO\n");
+        const QString work = i5Abs(repo.root, QStringLiteral("work.txt"));
+        window_->openProject(repo.root);
+        QVERIFY(window_->openFile(work));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QCOMPARE(window_->changeCount(), 1);
+        QCOMPARE(window_->gitStatusCount(), 1);
+        i5CommitAll(repo.root, QStringLiteral("committed elsewhere"));
+        QCOMPARE(window_->changeCount(), 1);   // NOTHING noticed (no watcher,
+        QCOMPARE(window_->gitStatusCount(), 1); // by decision) — and that is honest
+        // THE MANUAL DOOR: re-probe, re-read the map, re-arm the open tabs. The
+        // base is now the NEW HEAD, so the marks RETIRE: the door's whole point.
+        QVERIFY(window_->refreshGit());
+        QCOMPARE(window_->gitStatusCount(), 0);
+        QCOMPARE(window_->changeCount(), 0);
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("git:")));
+
+        // THE PROJECT SWITCH RETIRES EVERY GIT FACE THE OLD ROOT PRODUCED (the
+        // killed-task law, moved to the repository). The tab SURVIVES (document
+        // lifetimes are the session's business), its MARKS go SILENT, and the
+        // base cache is gone — a stripe computed against another project's base
+        // is a LIE about this one, so silence is the only honest face.
+        const I5Repo other = i5MakeRepo(
+            {{QStringLiteral("other.txt"), QByteArray("fresh repo\n")}});
+        i5WriteInRepo(other.root, QStringLiteral("other.txt"), "changed again\n");
+        const QString otherFile = i5Abs(other.root, QStringLiteral("other.txt"));
+        window_->openProject(other.root);
+        QCOMPARE(window_->gitStatusCount(), 1); // the NEW root's truth only
+        QVERIFY(window_->openFile(otherFile));
+        CodeEditor* newEditor = window_->currentEditor();
+        QVERIFY(newEditor);
+        QCOMPARE(window_->changeCount(), 1); // the NEW root's marks
+        for (int i = 0; i < window_->editorCount(); ++i) {
+            CodeEditor* view = window_->editorAt(i);
+            if (!view || view == newEditor)
+                continue;
+            QCOMPARE(view->baseMarksStatus(), CodeEditor::BaseMarksStatus::NoBase);
+        }
+        // AND THE OLD PATH'S FACE IS THE NEW ROOT'S ANSWER, never the old
+        // repository's cached one. THE MECHANISM IS THE RE-ANSWER, not the erase:
+        // the switch clears the face map AND the marks, and the manual re-arm then
+        // runs for the SURVIVING tab against THIS project — whose repository does
+        // not contain that file, so the NAME is "outside-repo". (The mutation
+        // control that proves this car's switch law is the OTHER half: remove the
+        // switch's `clearBaseText` loop and the surviving tab keeps striping
+        // against a base from a repository this window no longer has — the pin
+        // below that asserts every surviving view is NoBase is what fails. PLAN's
+        // I5 record carries the run; the first control tried here, dropping the
+        // map clear alone, was VACUOUS for exactly this reason and was retired.)
+        QCOMPARE(window_->gitBaseFaceForPath(work), QStringLiteral("outside-repo"));
+        // THE SURVIVING TAB OWNS THE FACE AND SAYS IT: its file is not in THIS
+        // project, the tab is still open, and openFile (the one-tab door) focuses it
+        // without re-reading the disk — so the read door answers the refusal out
+        // loud instead of showing an empty gutter with no reason.
+        QVERIFY(window_->openFile(work));
+        QVERIFY(window_->currentEditor() != newEditor);
+        QVERIFY(!window_->gitBaseSummary().isEmpty());
+        QCOMPARE(window_->changeCount(), 0);
+    }
+
+    void i5RearmCapCountsAndShowsAndTypingCostsNoSpawn()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the re-arm cap leg cannot run");
+        // THE RE-ARM CAP (kGitRearmMaxTabs, a NAME a test can read): re-arming is
+        // ONE blob read per open tab, so an uncapped loop at one manual refresh
+        // is a stall nobody asked for. The excess is COUNTED and SHOWN. THE
+        // RECORDED LIMIT, stated rather than smoothed away: a tab past the cap
+        // keeps the base the app already had for it, so after a HEAD move its
+        // marks describe the repository as of the LAST read — the same limit as
+        // "no watcher", one notch sharper, and PLAN's I5 record carries it.
+        I5Repo repo;
+        repo.root = temp_->filePath(QStringLiteral("caprepo"));
+        i5InitRepo(repo.root);
+        const int tabs = IdeWindow::kGitRearmMaxTabs + 3; // THREE past the cap
+        QStringList names;
+        for (int i = 0; i < tabs; ++i)
+            names << QStringLiteral("t%1.txt").arg(i, 3, 10, QLatin1Char('0'));
+        for (const QString& name : names)
+            i5WriteInRepo(repo.root, name, QByteArray("base\nsecond\n"));
+        i5CommitAll(repo.root, QStringLiteral("many files"));
+        for (const QString& name : names)
+            i5WriteInRepo(repo.root, name, QByteArray("base\nDIRTY\n"));
+        window_->openProject(repo.root);
+        QCOMPARE(window_->gitStatusCount(), tabs); // the ONE project read saw all
+        for (const QString& name : names)
+            QVERIFY(window_->openFile(i5Abs(repo.root, name)));
+        QCOMPARE(window_->editorCount(), tabs);
+        // THE CAP FIRES WHERE THE CAP IS: one manual refresh re-arms 16, COUNTS
+        // the other three, and the count is IN THE FACE, not in a log.
+        QVERIFY(window_->refreshGit());
+        QCOMPARE(window_->gitRearmSkipped(), 3);
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("3")));
+        // THE COST CLAIM WITHOUT A STOPWATCH (never a wall-clock pin): typing in
+        // a tab spawns NOTHING — the status map is the witness, because only a
+        // REFRESH ever touches it.
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        editor->setPosition(TextPosition{0, 0});
+        const int mapBefore = window_->gitStatusCount();
+        QTest::keyClicks(editor, QStringLiteral("more typing "));
+        QVERIFY(i5MarksSettled(editor));
+        QCOMPARE(window_->gitStatusCount(), mapBefore); // zero further reads,
+        QVERIFY(window_->changeCount() > 0);            // marks moved anyway
+
+        // THE TWO CAPS MEET, and where they meet is where the switch's own
+        // mark-silencing EARNS ITS KEEP. A project switch re-arms at most
+        // kGitRearmMaxTabs of these 19 tabs, so the three past the cap can only be
+        // silenced by the switch's OWN `clearBaseText` loop — the re-arm's refusal
+        // path never reaches them. Drop that loop and the pin below FAILS (the
+        // past-cap tabs keep stripeing against a base from a repository this window
+        // no longer has); drop the map clear alone and nothing fails, which is why
+        // PLAN's record names THIS control and retired the other as vacuous. The
+        // RECORDED LIMIT, stated rather than smoothed: a tab the cap skipped keeps
+        // its marks until the next refresh or its own re-open, so after a HEAD move
+        // its stripes describe the repository as of the LAST read.
+        const I5Repo other = i5MakeRepo(
+            {{QStringLiteral("other.txt"), QByteArray("a different project\n")}});
+        window_->openProject(other.root);
+        QCOMPARE(window_->editorCount(), tabs); // the TABS survive a switch (the
+        for (int i = 0; i < window_->editorCount(); ++i) {  // session owns document
+            CodeEditor* view = window_->editorAt(i);        // lifetimes, not the
+            QVERIFY(view);                                  // tree: every one of
+            QCOMPARE(view->baseMarksStatus(),               // the 19 goes silent,
+                     CodeEditor::BaseMarksStatus::NoBase);  // cap-skipped ones
+            QCOMPARE(view->baseChanges().size(), 0);        // included
+        }
+        // AND THE FACE DOOR TELLS WHY for a tab the cap never re-armed: the answer
+        // is the ABSENT reading — the old entry died with the switch and the cap
+        // meant nobody wrote a new one, so the door says "no-blob" ("nothing was
+        // ever read for this path HERE"), NOT the old root's "armed" and NOT a
+        // stripe. RECORDED LIMIT, pinned rather than smoothed: a tab the cap skipped
+        // never gets the sharper "outside-repo" name that the re-armed tabs get,
+        // because naming it would be a blob read the cap refused. PLAN's record
+        // carries the pair: the cap bounds the spawns and buys both names a test
+        // can read.
+        QCOMPARE(window_->gitBaseFaceForPath(i5Abs(repo.root, names.last())),
+                 QStringLiteral("no-blob"));
+        QCOMPARE(window_->gitBaseFaceForPath(i5Abs(repo.root, names.first())),
+                 QStringLiteral("outside-repo")); // the FIRST tab WAS re-armed
+    }                                              // (inside the cap): the new
+                                                   // root answers with the sharper
+
+    void i5TaskRunIsTheThirdTriggerAndChromeNeverStealsTheStatusBar()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the task-trigger leg cannot run");
+        // TWO LAWS IN ONE SLOT because they are the same question — WHO may
+        // speak, and WHEN.
+        // (a) A FINISHED TASK re-reads the repository, because a task CAN commit:
+        // the I4 runner executes whatever the user put in their own tasks.json,
+        // `git commit` included, and a gutter that keeps comparing against a HEAD
+        // the task just moved is a LIE. Here the COMMIT IS THE TASK — the user's
+        // own config file, the window's own runner, and a scratch repository this
+        // test built (the I5 spawn law's own words). NO PATH COMPILER anywhere.
+        // (b) NONE of the git face ever posts to the status bar (I3's law,
+        // re-ridden for this car's label): the dock has its OWN label, so a git
+        // face can never steal the status bar from a run's exit code.
+        const I5Repo repo = i5MakeRepo(
+            {{QStringLiteral("run.txt"), QByteArray("one\ntwo\n")}});
+        i5WriteInRepo(repo.root, QStringLiteral("run.txt"), "one\nTWO\n");
+        const QString runFile = i5Abs(repo.root, QStringLiteral("run.txt"));
+        i4WriteTasks(repo.root, QStringLiteral(R"({"tasks":[
+            {"label":"commit","command":"@GIT@","args":["commit","-am","msg"],
+             "problemMatcher":"none","cwd":"${WORKSPACE_ROOT}"}]})")
+                          .replace(QStringLiteral("@GIT@"),
+                                   QDir::fromNativeSeparators(i5GitExe())));
+        // (the repo's OWN identity config was set by i5InitRepo, so the task's
+        // `git commit` needs no -c pair: the fixture's hands and the app's face
+        // share the SAME repository and the SAME env discipline)
+        window_->openProject(repo.root);
+        QVERIFY(window_->openFile(runFile));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QCOMPARE(window_->changeCount(), 1);
+        QVERIFY(window_->runTask(QStringLiteral("commit")));
+        QVERIFY2(waitUntil([this] { return !window_->taskRunning(); }, 30000),
+                 "the commit task never finished");
+        // THE TRIGGER PAID, no manual ask: the marks retired because the run
+        // ENDED and HEAD moved under them, and the file left the status map.
+        QVERIFY2(waitUntil([this, runFile] {
+                     return window_->changeCount() == 0
+                            && window_->gitStatusCodeForPath(runFile).isEmpty();
+                 }),
+                 "the finished run never re-read the repository: a gutter that "
+                 "keeps comparing against a HEAD the task just moved is a lie");
+        // THE CHROME LAW: the run's own testimony owns the status bar (I4's
+        // exit-code law) and the git face lives in ITS OWN label — the two never
+        // trade places, and a git refresh cannot edit the run's sentence.
+        QVERIFY(window_->statusBar()->currentMessage().contains(
+            QStringLiteral("задача")));
+        QVERIFY(!window_->gitSummary().isEmpty());
+        QVERIFY(!window_->gitSummary().contains(QStringLiteral("задача")));
+        window_->refreshGit(); // the git face speaks AGAIN, and the run's
+        QVERIFY(window_->statusBar()->currentMessage().contains( // sentence is
+            QStringLiteral("задача")));                          // still there
+    }
+
+    void i5AStuckGitIsABoundedTimeoutFaceAndNotAHang()
+    {
+        // THE ONE FACE IN THE SET NO OTHER LEG CAN PRODUCE: `timeout`. It needs a
+        // git that NEVER answers — here a scratch script on PATH that sleeps half a
+        // minute, reached by the same PATH swap the no-git leg uses (restored before
+        // any further claim, because QTEST_MAIN runs every slot in ONE process).
+        // THE WAIT IS THE CAR'S BOUND, not its cost: the measured real answers are
+        // single-digit ms (PLAN's I5 record), and this leg pins the pathological
+        // case instead — the app REFUSES with a NAME, never hangs, and takes the
+        // marks away with the refusal (the no-stale-face law again).
+        //
+        // NO REAL GIT IS NEEDED OR SPAWNED HERE, so the slot runs on a git-less host
+        // too. And the elapsed pin below is a NO-HANG bound (seventy-five times the
+        // cap the slot itself sets), NEVER a perf claim: perf numbers live in PLAN's
+        // bench record, and ctest never pins wall-clock (I4's law).
+        writeFile(QStringLiteral("stuckbin/git"),
+                  QByteArray("#!/bin/sh\n/usr/bin/sleep 30\nexit 0\n"));
+        const QString stuckBin = temp_->filePath(QStringLiteral("stuckbin"));
+        const QString script = temp_->filePath(QStringLiteral("stuckbin/git"));
+        QVERIFY(QFile::setPermissions(script, QFileDevice::ReadOwner |
+                                               QFileDevice::WriteOwner |
+                                               QFileDevice::ExeOwner));
+        // THE ABSOLUTE `/usr/bin/sleep` IS LOAD-BEARING, and the first drill run of
+        // this slot is the proof: the slot SWAPS PATH to a directory holding ONLY
+        // the fake git, so a bare `sleep` inside the script is not findable, the
+        // script exits AT ONCE with an empty answer, and the leg silently pins a
+        // DIFFERENT face than the one it claims. The shell's "sleep: command not
+        // found" lands on stderr, which the app never sees (the channels are
+        // SEPARATE — the car's own read shape hiding its own fixture's mistake).
+        // The bound pin further down is what turns that trap into a failure.
+        const QByteArray savedPath = qgetenv("PATH");
+        qputenv("PATH", QFile::encodeName(stuckBin));
+        window_->setGitCapsForTest(IdeWindow::kGitBlobMaxBytes, // THE BOUNDED WAIT,
+                                   IdeWindow::kGitStatusMaxEntries, 200); // handed
+        writeFile(QStringLiteral("loose2.txt"), "one\n");        // small on purpose
+        window_->openProject(temp_->path());                    // (see below)
+        const qint64 started = QDateTime::currentMSecsSinceEpoch();
+        QVERIFY(!window_->refreshGit());
+        const qint64 elapsed = QDateTime::currentMSecsSinceEpoch() - started;
+        QCOMPARE(window_->gitProbeFace(), QStringLiteral("timeout")); // THE NAME,
+        QVERIFY(!window_->gitIsRepo());                               // at every
+        QCOMPARE(window_->gitStatusCount(), 0);                       // door, in
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("git:"))); // prose
+        const QString loose = temp_->filePath(QStringLiteral("loose2.txt"));
+        QVERIFY(window_->openFile(loose));
+        QCOMPARE(window_->gitBaseFaceForPath(loose), QStringLiteral("timeout"));
+        QCOMPARE(window_->changeCount(), 0);
+        QCOMPARE(window_->currentEditor()->baseMarksStatus(),
+                 CodeEditor::BaseMarksStatus::NoBase);
+        QVERIFY(!window_->gotoNextChange());   // every door refuses AND names the
+        QVERIFY(!window_->revertNearestChange()); // reason: a stuck tool is a face
+        QVERIFY(elapsed < 75 * 200);           // NO HANG: the bounded wait IS the
+        QVERIFY(elapsed >= 150);               // branch this pin guards — AND it
+        qputenv("PATH", savedPath);            // WAITED its cap: a face that
+                                               // arrives at once is a fixture that
+                                               // never stuck (the trap above, kept
+                                               // from ever going vacuous)
+        // THE SECOND IMPOSTOR, and the face this car's drill ACTUALLY found: a tool
+        // on the git NAME that exits 0 answering NOTHING. Real git prints a PATH
+        // when the tree IS a repository and WORDS (exit 128) when it is not, so an
+        // empty exit-0 answer earns `failed` — never a repository verdict the app
+        // did not ask for and did not earn. THE NAME IS THE WHOLE POINT: "no-repo"
+        // here would be the car's forbidden invention, a statement about the user's
+        // tree bought with nothing. (The first version of the slot above hit exactly
+        // this face by accident and the app called the temp dir not-a-repository.)
+        writeFile(QStringLiteral("impostorbin/git"),
+                  QByteArray("#!/bin/sh\nexit 0\n"));
+        const QString impostorBin = temp_->filePath(QStringLiteral("impostorbin"));
+        QVERIFY(QFile::setPermissions(temp_->filePath(
+                                QStringLiteral("impostorbin/git")),
+                                      QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                                          QFileDevice::ExeOwner));
+        qputenv("PATH", QFile::encodeName(impostorBin));
+        window_->openProject(temp_->path()); // (void: the door itself is the
+        QCOMPARE(window_->gitProbeFace(), QStringLiteral("failed")); // the cached
+        QVERIFY(!window_->gitIsRepo());                              // answer AND
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("git:"))); // the cache
+        QVERIFY(window_->openFile(loose));
+        QCOMPARE(window_->gitBaseFaceForPath(loose), QStringLiteral("failed"));
+        QCOMPARE(window_->changeCount(), 0);
+        QCOMPARE(window_->currentEditor()->baseMarksStatus(),
+                 CodeEditor::BaseMarksStatus::NoBase);
+        QVERIFY(!window_->gotoNextChange());
+        QVERIFY(!window_->revertNearestChange());
+        qputenv("PATH", savedPath);
+        // THE CACHED REFUSALS DIE AT THE MANUAL DOOR: a git that STOPS
+        // being stuck or impostor-shaped must not stay invisible behind a cached
+        // no — the same
+        // no-stale-cache law the no-git leg pins, now asked of the other
+        // pathological face. The answer that replaces it is the ROOT's truth (this
+        // temp dir is not a repository), which is only reachable through a real
+        // re-probe: a cached answer could never produce "no-repo".
+        if (i5HaveGit()) {
+            QVERIFY(!window_->refreshGit());
+            QCOMPARE(window_->gitProbeFace(), QStringLiteral("no-repo"));
+        }
+    }
+
+    // THE MUTATION CONTROLS, RECORD — not a test, a pointer, so the runs are
+    // findable where the pins are (PLAN's I5 close record names each failure):
+    //   1 arm door without `normalizeLineEndings`  -> i5CrlfHeadBlob… FAILS (the
+    //     CRLF base stripes; the pair the fold is)
+    //   2 the ctor without setItemDelegateForColumn -> i5TreeColors… FAILS
+    //     ("qt.default": the wiring pin has teeth, and pixels were never claimed)
+    //   3 finishTask without the third trigger      -> i5TaskRun… FAILS (the
+    //     commit-as-a-task leg never sees the marks retire)
+    //   4 rearmOpenTabBases with the cap off        -> i5RearmCap… FAILS (the
+    //     counted/shown skip face goes empty)
+    //   5 headBlob without the byte cap            -> i5BothSizeCaps… FAILS, and
+    //     the failure is the LIE: the base comes back ARMED, not refused
+    //   6 refreshStatus without --ignored          -> i5StatusMap… AND
+    //     i5NoBlob/Untracked/Ignored/Binary… BOTH FAIL (git's "!!" face never
+    //     reaches the map, so the gray leg cannot exist)
+    //   7 refreshStatus without the cleaned key    -> i5StatusMap… FAILS: that is
+    //     the live defect the real-repo report caught, pinned from the map side
+    //   8 the project switch without its clearBaseText loop -> i5RearmCap… FAILS
+    //     ONLY because of the past-cap tabs: below the cap the re-arm's own
+    //     refusal path clears every tab it reaches, which is why the FIRST control
+    //     tried here (dropping the face-map clear alone) was run, found VACUOUS,
+    //     and RETIRED — and why the sharper past-cap pin exists at all.
+    //   9 resolveRepo reading an EMPTY exit-0 toplevel as "no-repo" ->
+    //     i5AStuckGit… FAILS at exactly that leg (the door answers "no-repo"
+    //     where the answer must be "failed": a repository verdict the app never
+    //     asked for and never earned)
+    //  10 gitBaseFaceForPath without the PROJECT-FACE-FIRST order -> i5AStuckGit…
+    //     FAILS at the per-path leg: the door answers the absent reading
+    //     "no-blob" (a claim about a HEAD the app never reached) instead of the
+    //     repository's own "failed".
+    // The VIEW half's controls (7 with teeth + 1 retired as vacuous) are listed
+    // at their own pins in tst_codeeditor.cpp and their run witnesses sit in
+    // PLAN's I5 close record.
 };
 
 QTEST_MAIN(TestIde) // QTEST_MAIN (widget face, the tst_glue/tst_demo

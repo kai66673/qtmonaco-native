@@ -931,6 +931,146 @@ public:
     int diffChromeGap() const; // the connector strip between the columns
     int diffChromeWidth() const; // the sum above (the gutter's diff term)
 
+    // --- GATE 4 car I5: base-vs-buffer change marks (the git gutter) ------
+    // The view is handed a BASE TEXT — a PLAIN STRING: the view knows nothing
+    // about version control, files, repositories or git — and marks where its
+    // OWN attached buffer differs from that base: a stripe per changed hunk in
+    // the gutter plus a band per hunk in the overview ruler. The compute is
+    // the SAME line-diff layer the M10 diff view already PRIVATE-links, now its
+    // THIRD user (the users so far: the diff view, M10b's inline word pass),
+    // reached through a plain-Qt door on this already-bound class. That
+    // placement is the answer to GATE 4 LEDGER catch #3, written BEFORE the
+    // design (PLAN's I5 opening): the layer is an INTERNAL seam —
+    // `qmn::diff` exports as `internal_diff`, link-only, and `LineDiff.hpp` is
+    // deliberately NOT installed (M10's recorded seam policy) — so an app that
+    // lives ONLY on the exported surface cannot ask it anything. The stub's
+    // "the layer earns a third user" read literally would push the car into
+    // either a private link (a dogfood violation) or promoting the layer to a
+    // real export (a gate-level decision with its own record, NOT an I5 side
+    // effect). The view is already a legitimate consumer, so the car takes
+    // neither and the diff face stays inside it.
+    //
+    // THE MARKS SPEAK ABOUT THE BUFFER, NEVER THE DISK: typing moves them
+    // immediately, with no save and no subprocess of any kind. This is the
+    // DELIBERATE OPPOSITE of the app's problem-matcher posture (I4: a
+    // compiler's coordinates are the truth about the FILE and never re-map);
+    // the PAIR is recorded in PLAN as two faces of the same honesty, not an
+    // inconsistency.
+    //
+    // MUTUALLY EXCLUSIVE WITH DIFF MODE ON PURPOSE: the M10 chrome already
+    // tells a change story across TWO columns, and two change stories in one
+    // gutter is a lie. setBaseText while isDiffMode() REFUSES and touches
+    // NOTHING (status DiffMode names the case that would otherwise read as a
+    // broken gutter: a base armed while diff mode is live). Entering diff mode
+    // with a base already armed does NOT drop the base — it SUPPRESSES the
+    // marks (baseChanges() empty) and they return synchronously when diff mode
+    // clears, so the base door never has a "when do they come back" race and
+    // the caller never has to re-arm.
+    //
+    // THE GEOMETRY PIN that keeps this inside the frozen surface (the
+    // Gate-1.5 additive law): a base NEVER MOVES ANYTHING. gutterWidth(),
+    // contentLeft(), foldZoneLeft() and the text's x are BYTE-IDENTICAL
+    // whether a base is armed, cleared, coarse, stale or refused — the stripe
+    // is painted INSIDE the existing frame: the fold zone's OWN left edge
+    // pixels (the zone is reserved whenever the gutter is on, and its
+    // triangles sit at its CENTER, so the left strip is free chrome), and with
+    // the gutter Off the widget's own left margin. No new zone, no new
+    // mapping/geometry primitive, no shift — the pin is a test, not a promise.
+    enum class BaseChangeKind { Insert, Delete, Modify };
+    Q_ENUM(BaseChangeKind)
+    // ONE record per diff HUNK: the marks list's size IS the hunk count, which
+    // is the number every cap face counts. Coordinates are 0-based line ranges
+    // [start, start+count): `line`/`span` on the BUFFER (modified) side,
+    // `baseLine`/`baseSpan` on the BASE side — the layer's Hunk projected
+    // verbatim, so nothing is invented and nothing is padded:
+    //   Insert   span > 0, baseSpan == 0   (the base side of the hunk is empty)
+    //   Modify   span > 0,  baseSpan > 0
+    //   Delete   span == 0, baseSpan > 0   (NO buffer line to stripe: the
+    //            record anchors at the buffer line BELOW the removal — and at
+    //            the very end of the file that line is `lineCount()`, an
+    //            out-of-range line that simply never paints, the standing
+    //            decoration law: stored marks are NOT clamped to the document)
+    // The base-side pair is what makes a REVERT face possible for a consumer:
+    // read the record, slice your own base text, apply the answer through the
+    // ALREADY-PUBLIC applyTextEdits (one undo group). The view NEVER mutates
+    // the document on its own behalf — that stays the caller's decision.
+    struct BaseChange {
+        int line = 0;
+        int span = 0;
+        int baseLine = 0;
+        int baseSpan = 0;
+        BaseChangeKind kind = BaseChangeKind::Modify;
+
+        bool operator==(const BaseChange&) const = default; // test round-trips
+    };
+    // The freshness/existence face (the no-vision law: the marks must be
+    // readable as numbers, and a refusal must be readable AT ALL). Two
+    // ORTHOGONAL axes: this one says whether marks exist and whether they
+    // describe the CURRENT text; baseChangesCoarse() says whether the compute
+    // that produced them ran out of budget. Stale marks STILL PAINT and STILL
+    // READ — the door says they no longer describe the text, and the consumer
+    // says so out loud (the I2 skip-honesty law: counted and shown, never
+    // silently coarser, and here never silently stale either).
+    enum class BaseMarksStatus {
+        NoBase,   // no base armed: no marks, nothing painted, in silence
+        Live,     // baseChanges() describes the CURRENT buffer text
+        Stale,    // a recompute was REFUSED (over kBaseLiveMaxLines): the marks
+                  // are the last computed ones and the file is too big to
+                  // re-diff per keystroke burst; refreshBaseChanges() is the
+                  // manual door that recomputes anyway
+        TooLarge, // the pair is over kBaseMaxLines: NO marks exist at all (the
+                  // compute refused up front) and no door will produce them
+        DiffMode  // a base was armed but diff mode owns the change story here
+    };
+    Q_ENUM(BaseMarksStatus)
+    // The base is a STRING door, not a document and not a VCS concept: the
+    // caller (the IDE, over its own git subprocess) supplies the text; the
+    // view splits it on the buffer's OWN line law — see the .cpp: '\n'
+    // separators VERBATIM, no trailing-field drop and no '\r' handling, because
+    // the core keeps a trailing '\n' line and a '\r' as line content (measured,
+    // not assumed). Setting a base computes once, SYNCHRONOUSLY, up to
+    // kBaseMaxLines; every later mutation restarts a debounce (the M10 seam's
+    // shape) capped at the much lower kBaseLiveMaxLines. clearBaseText() drops
+    // the base and the marks in silence (an armed base is a caller's ask;
+    // removing it is not a refusal). An EMPTY base is still a base: the base's
+    // own line count is 1 (its single empty line), so a non-empty buffer reads
+    // as one Modify hunk, not a pure Insert — a consumer's "this file is new"
+    // face is NO BASE, not an empty base (the app's untracked-file rule).
+    void setBaseText(const QString& baseText);
+    void clearBaseText();
+    bool hasBaseText() const { return baseArmed_; }
+    BaseMarksStatus baseMarksStatus() const;
+    QVector<BaseChange> baseChanges() const { return baseChanges_; }
+    // The layer's `budgetExhausted` face riding OUT as the gutter's own face:
+    // a coarse stripe never poses as exact — the marks are VALID but the
+    // region they cover is one coarse block instead of exact hunks.
+    bool baseChangesCoarse() const { return baseCoarse_; }
+    // The debounce face: a re-diff is IN FLIGHT, so baseChanges() may still
+    // describe the PREVIOUS text (the M10 seam's coalescing, not a new
+    // mechanism). A consumer reads it before printing a face; a test waits on
+    // it instead of sleeping a magic number of milliseconds — which also makes
+    // the burst-coalescing itself observable, and therefore pinnable.
+    bool baseMarksPending() const { return baseRecomputeTimer_.isActive(); }
+    // The manual door (the app calls it at open / tab switch / save / a
+    // refresh ask): recompute even above the LIVE cap, bounded only by the
+    // absolute one. Returns false and names itself when nothing was computed
+    // (NoBase / TooLarge / DiffMode); true means the marks are Live again.
+    bool refreshBaseChanges();
+    // The caps, as class constants a test can NAME (I4's law) — and chosen
+    // FROM A MEASUREMENT taken before the design, not guessed (PLAN's I5
+    // opening record; the bench is /tmp/opencode/bench_gutter_diff.cpp, its
+    // log in the close record): identical inputs 0.014 / 0.108 / 0.863 /
+    // 3.1 ms at 1k / 10k / 50k / 200k lines (the prefix/suffix trim makes a
+    // no-change re-diff cheap), a REAL scattered-edit gutter shape 0.17-3.9 ms
+    // at 1k, 1.2-5.9 ms at 10k, 12-18.6 ms at 50k, 75-93 ms at 200k, the
+    // compute dominated by line interning at ~0.25-0.46 µs/line.
+    static constexpr int kBaseLiveMaxLines = 20000; // the DEBOUNCED live
+        // re-diff stays in the single-digit-ms class at or under this; above
+        // it the per-keystroke path REFUSES and the marks go Stale
+    static constexpr int kBaseMaxLines = 200000;    // a ONE-SHOT compute (the
+        // set door / the manual door) still stops here (~90 ms measured); past
+        // it the pair refuses in the loudest face it can carry
+
     // The ONE view-line map (M13): visible slots are numbered
     // [0, visibleLineTotal()) top-to-bottom; a hidden (folded-away) model
     // line has visible index -1. Paint, caret navigation, hit-testing,
@@ -1933,6 +2073,48 @@ private:
     void prepareDiffWrapWindow(int firstSlot, int lastSlot);
     // Guard the external original pointer: destroyed() -> clear the mode.
     void watchDiffOriginal(CodeDocument* doc);
+
+    // --- GATE 4 car I5: base-vs-buffer marks (public contract above) -----
+    // The state machine the doors speak. baseArmed_ is the ONLY "is there a
+    // base" authority — an EMPTY base string is still a base (every buffer
+    // line is then an Insert: the door means what it says). The two refusal
+    // faces are mutually exclusive with a live mark list BY CONSTRUCTION:
+    // TooLarge CLEARS the list (nothing was ever computed, so there is
+    // nothing to show), Stale KEEPS it (the last computed marks still paint
+    // and still read — flagged, never silently). baseMarksStatus() is DERIVED
+    // from these three bools, never stored: one source of truth, no face can
+    // drift from the state.
+    bool baseArmed_ = false;
+    QStringList baseLines_;    // the armed base, split ONCE at the door
+    QVector<BaseChange> baseChanges_; // the projected hunks, sorted by `line`
+    bool baseCoarse_ = false;  // the layer's budgetExhausted face
+    bool baseStale_ = false;   // the live-cap refusal face
+    bool baseTooLarge_ = false; // the absolute-cap refusal face
+    QTimer baseRecomputeTimer_; // the edit debounce (the M10 seam's shape)
+    static constexpr int kBaseDebounceMs = 250; // the gutter is chrome, not
+        // the caret: a longer settle than the diff view's 120 ms is invisible
+        // and halves the worst-case re-diff rate on a big file
+    // Split a base string on the buffer's OWN line law: '\n' separators, ONE
+    // trailing '\r' per line dropped (a CRLF blob compares content-vs-content
+    // instead of every-line-differs — pinned, because the opposite choice
+    // makes a Windows checkout look 100 % modified).
+    static QStringList splitBaseLines(const QString& baseText);
+    // The compute: hunks -> records, plus the cap faces. Synchronous; only
+    // refreshBaseChanges() may pass allowLiveCapBreach = true.
+    void recomputeBaseMarks(bool allowLiveCapBreach = false);
+    void scheduleBaseRecompute();
+    // The stripe's x-frame (paint + probe share it; NO public geometry door
+    // is added — see the contract's GEOMETRY PIN). Width never reaches the
+    // fold triangle at the zone's center.
+    int baseStripeLeft() const;
+    int baseStripeWidth() const;
+    // The paint pass (called from paintEvent just BEFORE the gutter pass, so
+    // the numbers, icons and fold triangles always sit over the stripes).
+    void paintBaseStripes(QPainter& p, int firstSlot, int lastSlot) const;
+    // The fold triangle's half-extent — ONE definition, read by the gutter
+    // paint AND by the stripe's width budget (the two must not drift: a stripe
+    // may never cross a triangle).
+    double foldTriangleHalfExtent() const;
 
     // --- M10 machine 3: the two-column chrome (paint + interaction) ------
     // The ORIGINAL side enters the widget through the gutter: gutterWidth()

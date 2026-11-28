@@ -100,6 +100,19 @@ public:
         // Opaque like the bands; glyphs paint over them.
         DiffAddedWord,        // inserted-word wash (modified column)
         DiffDeletedWord,      // deleted-word wash (original column)
+        // Car I5 (PLAN §GATE 4 / car I5): the BASE-CHANGE marks — the gutter
+        // stripe + overview-ruler band of a buffer-vs-base hunk, one ink per
+        // kind (BaseChangeKind). Named for the VIEW's concept (a base text),
+        // not for git: the view knows nothing about repositories, and the app
+        // that owns the subprocess maps its own status vocabulary onto these
+        // three. The ink is a ROLE, never a constant in the paint path (the
+        // Breakpoint comment's "fixed red until M24 routed it" is the
+        // counter-example); gutter + ruler share one role per kind, the M5/M24
+        // convention. Opaque: they sit over the gutter ground and under the
+        // numbers/icons/triangles.
+        BaseChangeAdded,      // stripe/band of a pure-insert hunk
+        BaseChangeModified,   // stripe/band of a replace hunk
+        BaseChangeDeleted,    // hairline of a pure-delete hunk (no line to stripe)
     };
     Q_ENUM(Role)
 

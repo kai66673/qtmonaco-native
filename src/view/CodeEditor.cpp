@@ -165,6 +165,22 @@ bool posLess(const TextPosition& a, const TextPosition& b)
     return a.line != b.line ? a.line < b.line : a.col < b.col;
 }
 
+// Car I5 (the git gutter): ONE kind -> ink mapping, shared by the gutter
+// stripe and the overview-ruler band (the M5/M24 convention: a marker layer
+// paints the same role in both places — Breakpoint and the Diagnostic* inks
+// do exactly this). The three inks are theme roles, NEVER constants in the
+// paint path: the Breakpoint comment's "fixed red until M24 routed it" is the
+// counter-example this car does not repeat (PLAN's I5 opening, surface (3)).
+Role roleForBaseChange(CodeEditor::BaseChangeKind kind)
+{
+    switch (kind) {
+    case CodeEditor::BaseChangeKind::Insert: return Role::BaseChangeAdded;
+    case CodeEditor::BaseChangeKind::Delete: return Role::BaseChangeDeleted;
+    case CodeEditor::BaseChangeKind::Modify: break;
+    }
+    return Role::BaseChangeModified;
+}
+
 // M2 grapheme/word boundary helpers. QTextBoundaryFinder is ICU-backed on
 // both of our build targets (Arch's Qt links ICU 78; PySide6's Qt bundles
 // ICU) — measured here: ZWJ family sequences, regional-indicator flags,
@@ -444,6 +460,13 @@ void CodeEditor::initCommon()
         // frame's fold state; the recompute replaces the stale rows_).
         if (diff_)
             scheduleDiffRecompute();
+        // Car I5: the base marks ride the SAME seam and the SAME burst
+        // coalescing. The marks are BUFFER truth (they move the moment the
+        // text moves — no save, no subprocess), so this half fires for a
+        // FOREIGN edit too: every view of a shared document re-diffs its own
+        // armed base (the base is per-VIEW state, like the diff state itself).
+        if (baseArmed_)
+            scheduleBaseRecompute();
         // M22: every mutation invalidates the fold-hover region (the PLAN
         // invalidation rule; the observer fires for EVERY primitive edit,
         // so this single hook covers typing, paste, undo replay, DnD and
@@ -597,6 +620,17 @@ void CodeEditor::initCommon()
     connect(&diffRecomputeTimer_, &QTimer::timeout, this, [this] {
         if (diff_)
             recomputeDiff();
+    });
+
+    // Car I5: the SAME seam shape for the base marks (one single-shot per
+    // mutation burst, re-checked at fire time — diff mode may have started or
+    // the base cleared in between). The fire-time cap decision lives in
+    // recomputeBaseMarks: past kBaseLiveMaxLines the live path REFUSES and the
+    // marks go Stale (the door says so), which is what keeps a per-keystroke
+    // burst on a 100k-line file off the UI thread's critical path.
+    baseRecomputeTimer_.setSingleShot(true);
+    connect(&baseRecomputeTimer_, &QTimer::timeout, this, [this] {
+        recomputeBaseMarks(/*allowLiveCapBreach=*/false);
     });
 
     // M13: seed the fold-map caches before the first paint/edit (empty
@@ -2739,6 +2773,13 @@ void CodeEditor::clearDiffDocuments()
                    // gated only on its DIFF half), so the v1.6.1 map
                    // restores for free — the M25 knob-off precedent.
     updateScrollBarRange(); // clamps vScroll_ into the restored space
+    // Car I5: the suppressed marks come back the SAME way they left — a
+    // synchronous compute, so the read door is consistent the moment this door
+    // returns (no debounce window in which baseChanges() would lie). The cap
+    // that refused the LIVE path does not bind here: leaving diff mode is an
+    // explicit moment, the same class as the manual refresh door.
+    if (baseArmed_)
+        recomputeBaseMarks(/*allowLiveCapBreach=*/true);
     update();
 }
 
@@ -3781,6 +3822,10 @@ void CodeEditor::beginDiffMode(const QString& language)
                                        // usually already the same id
     }
     recomputeDiff();
+    // Car I5: the base marks step out while the two-column chrome owns the
+    // change story (the base itself stays ARMED — see the hpp contract). One
+    // call, and recomputeBaseMarks() does the clearing itself on this face.
+    recomputeBaseMarks();
     setVScroll(0); // entering diff mode always starts at the document top
     updateScrollBarRange();
     update();
@@ -3888,6 +3933,282 @@ void CodeEditor::runDiffInlinePass()
         sp.orig = std::move(w.originalSpans);
         d.inlineSpans.insert(r, std::move(sp));
     }
+}
+
+// --- GATE 4 car I5: base-vs-buffer marks (the git gutter) ----------------
+// Public contract: view/CodeEditor.hpp, plus PLAN's I5 opening record (the
+// ledger catch: `qmn::diff` is an internal link-only seam — `LineDiff.hpp` is
+// NOT installed — so the app that owns the git subprocess cannot ask the layer
+// anything; the VIEW is its third legitimate consumer, reached through this
+// plain-Qt string door). The layer's hunks project into BaseChange records;
+// the hunks arrive ASCENDING in both sequences (LineDiff.hpp's invariant), so
+// the projected list is already sorted by `line` and the paint walks it with
+// one forward cursor.
+QStringList CodeEditor::splitBaseLines(const QString& baseText)
+{
+    // The BUFFER's line law, MEASURED before the code was written (the probe:
+    // TextBuffer counts a trailing '\n' as the start of a final EMPTY line —
+    // "a\nb\n" is THREE lines — and keeps a '\r' as line CONTENT, normalizing
+    // nothing). QString::split('\n') is that law field-for-field, so the split
+    // is VERBATIM: dropping a trailing empty field, or a trailing '\r', would
+    // invent a Delete/Modify mark the file does not have. Consequence, pinned in
+    // tst_codeeditor: a CRLF base against a CRLF buffer compares
+    // content-vs-content by itself, while a CRLF base against an LF buffer is a
+    // REAL difference the gutter shows — the pair, not a normalization, is the
+    // feature here (the core's code-unit law already refuses to be clever about
+    // line endings, and the base door follows the same rule).
+    return baseText.split(QLatin1Char('\n'));
+}
+
+void CodeEditor::setBaseText(const QString& baseText)
+{
+    if (diff_) {
+        // The refusal (the contract's mutual-exclusion rule): NOTHING is
+        // touched — an already-armed base stays armed with its marks suppressed
+        // (status DiffMode names exactly that case, the one that would
+        // otherwise read as a broken gutter), and a refusal must never erase
+        // state or pose as a success. The caller checks isDiffMode() before
+        // asking; the text it handed over is simply not armed.
+        Q_UNUSED(baseText);
+        return;
+    }
+    baseArmed_ = true;
+    baseLines_ = splitBaseLines(baseText);
+    baseStale_ = false;
+    baseRecomputeTimer_.stop();
+    // The SET door is an explicit ask: it computes once, synchronously, up to
+    // the ABSOLUTE cap (kBaseMaxLines) rather than the per-burst live one.
+    recomputeBaseMarks(/*allowLiveCapBreach=*/true);
+}
+
+void CodeEditor::clearBaseText()
+{
+    baseRecomputeTimer_.stop();
+    baseArmed_ = false;
+    baseLines_.clear();
+    baseChanges_.clear();
+    baseCoarse_ = false;
+    baseStale_ = false;
+    baseTooLarge_ = false;
+    update();
+}
+
+CodeEditor::BaseMarksStatus CodeEditor::baseMarksStatus() const
+{
+    // DERIVED from the state, never stored (the private block's one-source
+    // rule): the order below IS the precedence — no base beats everything,
+    // then the diff-mode suppression face, then the two refusals.
+    if (!baseArmed_)
+        return BaseMarksStatus::NoBase;
+    if (diff_)
+        return BaseMarksStatus::DiffMode;
+    if (baseTooLarge_)
+        return BaseMarksStatus::TooLarge;
+    if (baseStale_)
+        return BaseMarksStatus::Stale;
+    return BaseMarksStatus::Live;
+}
+
+bool CodeEditor::refreshBaseChanges()
+{
+    if (!baseArmed_ || diff_)
+        return false; // NoBase / DiffMode: the door has nothing to recompute
+    baseRecomputeTimer_.stop();
+    recomputeBaseMarks(/*allowLiveCapBreach=*/true);
+    return !baseTooLarge_; // a compute above the LIVE cap is still a compute
+}
+
+void CodeEditor::recomputeBaseMarks(bool allowLiveCapBreach)
+{
+    if (!baseArmed_) {
+        baseChanges_.clear();
+        baseCoarse_ = baseStale_ = baseTooLarge_ = false;
+        return;
+    }
+    if (diff_) {
+        // The suppression face: an armed base SURVIVES the diff session (its
+        // lines stay), its MARKS do not — the two-column chrome owns the change
+        // story, and a stripe under it would be a second, contradictory story.
+        // clearDiffDocuments() re-arms the marks (a synchronous recompute, so
+        // the read door never has a "when do they come back" race).
+        baseChanges_.clear();
+        baseCoarse_ = baseStale_ = false;
+        baseTooLarge_ = false;
+        return;
+    }
+    const int bufLines = std::max(1, buffer_.lineCount());
+    const int pair = std::max(bufLines, int(baseLines_.size()));
+    if (pair > kBaseMaxLines) {
+        // The absolute refusal: NOTHING is computed, so nothing paints and
+        // nothing reads — the marks list stays empty rather than keeping a
+        // story from a smaller file. TooLarge is the face; refreshBaseChanges()
+        // says so out loud too (returns false).
+        baseChanges_.clear();
+        baseCoarse_ = false;
+        baseStale_ = false;
+        baseTooLarge_ = true;
+        update();
+        return;
+    }
+    baseTooLarge_ = false;
+    if (!allowLiveCapBreach && pair > kBaseLiveMaxLines) {
+        // The live path REFUSES. The marks STAY: they still paint and still
+        // read, and Stale is the door that says they no longer describe the
+        // text. Clearing them silently here would delete the very evidence the
+        // face needs; the marks being stale is louder than a blank gutter.
+        // No repaint: the paint inputs did not change.
+        baseStale_ = true;
+        return;
+    }
+    const qmn::diff::LineDiff::Result res =
+        qmn::diff::LineDiff::compute(baseLines_, collectBufferLines(buffer_));
+    baseChanges_.clear();
+    baseChanges_.reserve(res.hunks.size());
+    for (const qmn::diff::LineDiff::Hunk& h : res.hunks) {
+        BaseChange c;
+        c.line = h.modifiedLine;
+        c.span = h.modifiedCount;
+        c.baseLine = h.originalLine;
+        c.baseSpan = h.originalCount;
+        // The kind is READ OFF THE COUNTS, never guessed (the diff layer's own
+        // vocabulary: a 0 count on one side is what makes a hunk pure).
+        c.kind = h.originalCount == 0 ? BaseChangeKind::Insert
+               : h.modifiedCount == 0 ? BaseChangeKind::Delete
+                                      : BaseChangeKind::Modify;
+        baseChanges_ << c;
+    }
+    baseCoarse_ = res.budgetExhausted; // the layer's face rides out as ours
+    baseStale_ = false;
+    update();
+}
+
+void CodeEditor::scheduleBaseRecompute()
+{
+    // The M10 seam's shape: every primitive mutation restarts ONE single-shot,
+    // so a typing burst coalesces into a single re-diff. The fire-time gate is
+    // re-checked in the timer (diff mode may have started in between, and the
+    // base may have been cleared).
+    baseRecomputeTimer_.start(kBaseDebounceMs);
+}
+
+int CodeEditor::baseStripeLeft() const
+{
+    // Gutter OFF: there is no gutter to stripe, so the mark lives in the
+    // widget's OWN left margin — and the GEOMETRY PIN still holds, because the
+    // stripe never reserves pixels for itself anywhere.
+    if (gutterWidth() == 0)
+        return 0;
+    // Gutter ON: the fold zone's own left edge pixels. The zone is reserved
+    // whenever the gutter is on (foldZoneWidth()), its triangles sit at its
+    // CENTER, so the zone's left strip is free chrome — no new zone, no shift,
+    // and the stripe sits exactly where a change marker reads best: hugging the
+    // text side of the gutter, past the numbers.
+    return foldZoneLeft();
+}
+
+int CodeEditor::baseStripeWidth() const
+{
+    const int want = qMax(3, qRound(cellWidth_ * 0.5));
+    if (gutterWidth() == 0)
+        return qMax(1, qMin(want, padding_)); // the widget's OWN margin is the
+                                              // budget: the text column starts
+                                              // at padding_ when there is no
+                                              // gutter, and the stripe may
+                                              // never reach the text
+    const int fz = foldZoneWidth();
+    if (fz <= 0)
+        return 0; // nothing inside the frame to hug (gutter Off handled above)
+    // The stripe must never reach the fold triangle at the zone's center: the
+    // zone's left half up to the triangle's extent is the budget, and both
+    // numbers come from ONE helper (foldTriangleHalfExtent) so the two paint
+    // sites cannot drift (the m7 no-duplicate-math rule).
+    const int room = fz / 2 - qRound(foldTriangleHalfExtent()) - 1;
+    return qMax(1, qMin(want, room));
+}
+
+void CodeEditor::paintBaseStripes(QPainter& p, int firstSlot, int lastSlot) const
+{
+    // The suppression gate in one line: no base, or diff mode owns the change
+    // story here (the status door's DiffMode is the face for the same fact).
+    if (!baseArmed_ || diff_ || baseChanges_.isEmpty())
+        return;
+    const int sw = baseStripeWidth();
+    if (sw <= 0)
+        return;
+    const int sx = baseStripeLeft();
+    const int lh = lineHeight_;
+    const int docLines = buffer_.lineCount();
+    p.save();
+    p.setPen(Qt::NoPen);
+    // TWO forward cursors over the ONE sorted mark list, because the two kinds
+    // anchor differently: a stripe (span > 0) owns the line range
+    // [line, line+span); a Delete mark (span == 0) anchors AT one line.
+    // Painting PER VISIBLE SLOT (the same space the gutter pass walks) is what
+    // makes the frame rules free: fold-hidden lines have no slot at all (their
+    // stripes hide with the fold, M13's law), a wrapped line's SLOT RUN paints
+    // as one stitched bar (M25), and the window culls the rest for free.
+    int stripeIdx = 0;
+    int deleteIdx = 0;
+    for (int slot = firstSlot; slot <= lastSlot && stripeIdx < baseChanges_.size(); ++slot) {
+        const int line = modelLineForVisibleIndex(slot);
+        while (stripeIdx < baseChanges_.size()
+               && baseChanges_[stripeIdx].line + baseChanges_[stripeIdx].span <= line)
+            ++stripeIdx; // wholly above this line (span 0 never satisfies it:
+                         // deletes ride the second cursor)
+        if (stripeIdx >= baseChanges_.size())
+            break;
+        const BaseChange& m = baseChanges_[stripeIdx];
+        if (m.span <= 0 || line < m.line || line >= m.line + m.span)
+            continue; // not this slot's line (the cursor is still the right one)
+        const QColor ink = theme_->ink(roleForBaseChange(m.kind));
+        if (!ink.isValid())
+            continue;
+        p.setBrush(ink);
+        p.fillRect(QRect(sx, padding_ + slot * lh - vScroll_, sw, lh), ink);
+    }
+    // Delete hairlines: no buffer line to stripe, so the mark is a THIN bar at
+    // the anchor line's TOP edge — the removal's shadow, not a fake line.
+    for (int slot = firstSlot; slot <= lastSlot && deleteIdx < baseChanges_.size(); ++slot) {
+        const int line = modelLineForVisibleIndex(slot);
+        while (deleteIdx < baseChanges_.size() && baseChanges_[deleteIdx].line < line)
+            ++deleteIdx; // wholly above (stripes are skipped by this cursor:
+                         // only an exact line match paints, so a stripe mark
+                         // at this line is simply not a delete)
+        if (deleteIdx >= baseChanges_.size())
+            break;
+        const BaseChange& m = baseChanges_[deleteIdx];
+        if (m.span != 0 || m.line != line || m.line >= docLines)
+            continue;
+        const QColor ink = theme_->ink(Role::BaseChangeDeleted);
+        if (!ink.isValid())
+            continue;
+        p.setBrush(ink);
+        p.fillRect(QRect(sx, padding_ + slot * lh - vScroll_, sw, 2), ink);
+    }
+    // The EOF delete pair (the decoration law made visible): a removal at the
+    // very END of the file anchors at `lineCount()`, an out-of-range line with
+    // NO slot, so the mark hangs at the BOTTOM edge of the LAST line instead.
+    // The RECORD's line number stays truthful either way — marks are never
+    // clamped to the document (the standing M5 law).
+    for (const BaseChange& m : baseChanges_) {
+        if (m.span != 0 || m.line != docLines)
+            continue;
+        const int lastLine = docLines - 1;
+        if (lastLine < 0)
+            break;
+        int endSlot = visibleIndexOfModelLine(lastLine);
+        if (endSlot < 0)
+            break;
+        endSlot += softWrapEnabled_ ? qMax(0, lineSlotCount(lastLine) - 1) : 0;
+        if (endSlot < firstSlot || endSlot > lastSlot)
+            break; // outside the painted window: culled, not missing
+        const QColor ink = theme_->ink(Role::BaseChangeDeleted);
+        if (!ink.isValid())
+            continue;
+        p.setBrush(ink);
+        p.fillRect(QRect(sx, padding_ + (endSlot + 1) * lh - vScroll_ - 2, sw, 2), ink);
+    }
+    p.restore();
 }
 
 int CodeEditor::diffVisibleIndexOfModLine(int line) const
@@ -5317,6 +5638,14 @@ int CodeEditor::foldZoneLeft() const
         return contentLeft() - fz; // v1, verbatim
     const int bpPad = breakpointLines_.isEmpty() ? 0 : 2 * gutterInnerPad();
     return padding_ + bpPad;
+}
+
+double CodeEditor::foldTriangleHalfExtent() const
+{
+    // M13's fixed triangle size (the gutter paint's ▾/▸ half-extent). Named so
+    // the car-I5 stripe budget can honor it: the fold zone's left strip is
+    // free chrome only up to the triangle, and the two sites may not drift.
+    return std::max(2.5, cellWidth_ * 0.38);
 }
 
 QVector<CodeEditor::FoldRange> CodeEditor::foldableRanges()
@@ -6822,6 +7151,16 @@ void CodeEditor::paintEvent(QPaintEvent*)
     // original column's canvas while diff mode lives.
     drawDiffChromeUnder(p);
 
+    // Car I5: the base-change stripes, painted BEFORE the gutter pass so the
+    // numbers, severity icons and fold triangles always ride on top of them
+    // (they share no pixels by construction — the stripe lives in the fold
+    // zone's own left strip, or in the widget's left margin when the gutter is
+    // Off). It rides AFTER the whole-line washes above, so a stripe stays
+    // visible across a current-line or highlighted-line band. No frame math is
+    // read here beyond the two stripe doors: the GEOMETRY PIN (a base moves
+    // nothing) is a tst_codeeditor slot, not a promise.
+    paintBaseStripes(p, firstSlot, lastSlot);
+
     // M5 layer 1: the gutter - line numbers, breakpoint dots (in their
     // reserved slot) and diagnostic severity icons (in the digit's right
     // padding, so LSP diagnostics never change the gutter layout). Painted
@@ -6843,7 +7182,7 @@ void CodeEditor::paintEvent(QPaintEvent*)
         // M13 fold-triangle geometry (fixed for the frame: the zone never
         // shifts, so neither does the icon, the numbers or the triangles):
         const int foldCx = foldLeft + fz / 2; // zone center x
-        const double fr = std::max(2.5, cellWidth_ * 0.38); // triangle half-extent
+        const double fr = foldTriangleHalfExtent(); // triangle half-extent
         // M22: the hover region — one translucent band over the strip cells
         // of the hovered fold's rows. The anchor is the MODEL row range
         // resolved on hover, so this slot-space mapping keeps it glued to
@@ -7270,13 +7609,50 @@ void CodeEditor::paintOverviewRuler(QPainter& p) const
     // inks (M24: all four ride theme roles — FindMatch/Breakpoint/
     // Diagnostic*). Huge sets are stride-subsampled to a few stripes per
     // strip pixel — the paint never walks the whole vector.
+    const auto strideFor = [h](int n) { return n > 4 * h ? n / (4 * h) + 1 : 1; };
+    // Car I5: the base-change bands come FIRST among the marker layers,
+    // because they are the WIDEST marks (whole hunks) — the small state inks
+    // (breakpoint dot, severity, find match) must paint OVER them, never under
+    // them. The same three theme roles drive both places (the M5/M24
+    // convention: one marker layer, one ink, gutter + ruler). The fold law is
+    // the ruler's own: a mark on a fold-HIDDEN line has no row in the slot
+    // space, so its band is not drawn — the fold hides its stripes too.
+    if (baseArmed_ && !diff_ && !baseChanges_.isEmpty()) {
+        const auto bandRange = [&](int fromLine, int toLine, const QColor& c) {
+            const int slot = visibleIndexOfModelLine(fromLine);
+            if (slot < 0)
+                return; // the fold-hides-stripes law (the band() above, same rule)
+            int end = slot + (softWrapEnabled_ ? lineSlotCount(fromLine) - 1 : 0);
+            if (toLine > fromLine) {
+                const int endSlot = visibleIndexOfModelLine(toLine);
+                if (endSlot >= 0) // a fold-hidden END shrinks the band to its
+                                  // visible top rather than lying about the range
+                    end = endSlot + (softWrapEnabled_ ? lineSlotCount(toLine) - 1 : 0);
+            }
+            const int y0 = rulerY(padding_ + slot * lineHeight_);
+            const int y1 = rulerY(padding_ + (end + 1) * lineHeight_);
+            p.fillRect(QRect(g.left() + 3, y0, kOverviewRulerWidth - 6, qMax(2, y1 - y0)), c);
+        };
+        for (int i = 0; i < baseChanges_.size(); i += strideFor(baseChanges_.size())) {
+            const BaseChange& m = baseChanges_[i];
+            const QColor ink = theme_->ink(roleForBaseChange(m.kind));
+            if (!ink.isValid())
+                continue;
+            if (m.span > 0)
+                bandRange(m.line, m.line + m.span - 1, ink);
+            else
+                band(m.line, ink); // a Delete owns no buffer range: the anchor
+                                   // line's band is the mark (minThick 2 keeps
+                                   // it visible; the gutter paints the same
+                                   // mark as a HAIRLINE, not a fake stripe)
+        }
+    }
     if (highlightEnd_ >= highlightStart_ && highlightStart_ >= 0) {
         const int y0 = rulerY(padding_ + highlightStart_ * lineHeight_);
         const int y1 = rulerY(padding_ + (highlightEnd_ + 1) * lineHeight_);
         p.fillRect(QRect(g.left() + 3, y0, kOverviewRulerWidth - 6, qMax(2, y1 - y0)),
                    theme_->ink(Role::OverviewHighlightedBand)); // cool blue: passes every probe predicate
     }
-    const auto strideFor = [h](int n) { return n > 4 * h ? n / (4 * h) + 1 : 1; };
     for (int i = 0; i < breakpointLines_.size(); i += strideFor(breakpointLines_.size()))
         band(breakpointLines_[i], theme_->ink(Role::Breakpoint));
     for (int i = 0; i < diagnostics_.size(); i += strideFor(diagnostics_.size()))

@@ -24,6 +24,8 @@
 // glue/search header itself.
 
 #include <QDockWidget> // car I3: the outline dock (a real widget member)
+#include <QColor>     // car I5: the tree's status ink is a TABLE (the door reads
+                      // it, the delegate paints with it — no paint-time guess)
 #include <QElapsedTimer> // car I4: the run's own clock (a value member — the
                          // elapsed face is a door, and wall-clock NEVER rides
                          // a test pin)
@@ -31,6 +33,8 @@
                       // vectors (a plain QtCore type; NO protocol/lsp type
                       // crosses this header — the I0 fwd-decl law rides)
 #include <QMainWindow>
+#include <QHash>    // car I5: the per-path base face table (path -> the no-base
+                    // NAME) — the app's own truth, read by a door
 #include <QPair>
 #include <QStringList>
 #include <QVector>
@@ -68,6 +72,11 @@ struct FileMatch;
 } // namespace qmn::search
 
 namespace qmn::app {
+
+class GitFace; // car I5: the read-only git face (a unique_ptr member — the
+               // header never sees QProcess, a git type or a diff type; the
+               // window's own doors below are tst_ide's whole channel, the
+               // I0 fwd-decl law riding a fourth time)
 
 class IdeWindow : public QMainWindow {
     Q_OBJECT
@@ -175,6 +184,12 @@ public:
     void typeTaskPickerQuery(const QString& text);
     int commandRowCount() const;
     QString commandLabelAt(int row) const; // out-of-range: empty
+    // car I5: the registry's DISPLAY hint as data (the I2 door set widened by
+    // ONE read door — app-side, no view surface). Pinning it is what makes
+    // "the revert has NO chord" a FACT a test can assert instead of a comment:
+    // an empty string IS the absence. "" also means "this row never had a
+    // chord", which is exactly the claim the I5 slot makes.
+    QString commandShortcutAt(int row) const; // out-of-range: empty
     bool runPaletteCommand(int row);       // close-then-run; false =
                                            // the row never ran
 
@@ -442,6 +457,157 @@ public:
     int problemFeedCount() const;              // the run's whole problem count
                                                // (panel rows may be capped)
 
+    // ---- car I5: the git gutter (the base, the marks, the tree's status) ----
+    // DESIGN A (PLAN's I5 opening record): the APP reads git — three READ-ONLY
+    // subprocess calls returning plain strings, no libgit2 — and the VIEW
+    // computes and paints the marks from the BASE TEXT it is handed
+    // (`CodeEditor::setBaseText`, the frozen-surface widening this car earned).
+    // The window owns exactly THREE things and nothing else: which path gets
+    // which base (with the loud NAME of every no-base face), the project tree's
+    // status color, and the two app-side commands over the view's READ doors
+    // (navigation, revert). NO new view door: navigation rides the I1
+    // `setSelection` widening + the view's own `revealAt`, and the revert rides
+    // the ALREADY-PUBLIC `applyTextEdits`.
+    // THE SPAWN LAWS, every cost measured at the opening (rev-parse 1.9-2.3 ms,
+    // status --porcelain 3.7-5.0 ms, show 2.7-4.3 ms, git 2.56.1): a read lands
+    // ONLY at a defined moment (project open, file open, the manual door, after
+    // a TASK RUNS — a task can commit, which is why that trigger exists), NEVER
+    // per keystroke (typing moves the marks INSIDE the view from the cached base,
+    // zero spawns), and the face NEVER mutates a repository: every call is a
+    // read, and `GIT_OPTIONAL_LOCKS=0` keeps even git's index cache alone.
+    static constexpr int kGitRearmMaxTabs = 16; // the re-arm cap, a NAME a test
+                                                // can pin (I4's cap law): more
+                                                // spawns at one manual refresh
+                                                // is a stall, so the excess is
+                                                // COUNTED AND SHOWN, not dropped
+    // THE READ CAPS, named by the WINDOW and handed to the face at construction
+    // (`GitFace::setLimits`) — one home for the numbers, because the window owns
+    // the WHEN and the HOW MUCH (the I4 cap law moved to the spawn side). A
+    // refusal by a cap is a NAME + a counted, shown skip, never a silent drop.
+    static constexpr int kGitBlobMaxBytes = 4 * 1024 * 1024; // a HEAD blob read
+                                                             // bigger than this
+                                                             // REFUSES (the
+                                                             // "too-large" face)
+                                                             // and the marks
+                                                             // never exist for
+                                                             // that file; the cap
+                                                             // protects the
+                                                             // UTF-16 copy, not
+                                                             // the pipe — the
+                                                             // opening bench read
+                                                             // a real 17.3 MB /
+                                                             // 530 368-line
+                                                             // tracked blob in
+                                                             // 13 ms, so the
+                                                             // byte limit is
+                                                             // about memory and
+                                                             // the view's own
+                                                             // kBaseMaxLines is
+                                                             // the pair's OTHER
+                                                             // half (both faces
+                                                             // pinned in tst_ide)
+    static constexpr int kGitStatusMaxEntries = 20000; // one status read's map;
+                                                       // over -> counted + shown
+    static constexpr int kGitWaitTimeoutMs = 5000; // every git read's bound: a
+                                                   // stall is the "timeout" face,
+                                                   // never a hung UI (measured
+                                                   // reads are 2-5 ms, so ~1000x
+                                                   // headroom — the bench's
+                                                   // numbers, never a pinned
+                                                   // wall-clock)
+    // THE CAP DOOR FOR THE TEST ONLY (I4's `kProblemMaxRows` mutation-control
+    // precedent): a pin NAMES the cap and makes it fire without a 4 MiB fixture.
+    // Not a feature; it re-hands the numbers the ctor handed.
+    void setGitCapsForTest(int blobMaxBytes, int statusMaxEntries, int waitTimeoutMs);
+    // The repository truth. The probe is CACHED and the manual door re-resolves
+    // it — no file watcher, NO POLLING (PLAN carries that limit by NAME: a commit
+    // or a branch switch made in ANOTHER terminal leaves the base STALE until
+    // someone asks).
+    bool gitIsRepo() const;
+    QString gitRepoRoot() const;      // "" = no repository for this project
+    QString gitProbeFace() const;     // "" | "no-project" | "no-git" | "no-repo"
+    // THE STATUS MAP, as DATA: one project-level read, the tree's color source
+    // and the source of the untracked/ignored no-base faces.
+    int gitStatusCount() const;
+    int gitStatusSkipped() const;     // the map cap's honest face (I2's law)
+    int gitRearmSkipped() const;      // the RE-ARM cap's honest face: tabs whose
+                                      // base was NOT re-read at the last refresh
+                                      // (kGitRearmMaxTabs), counted and shown in
+                                      // gitSummary — never dropped in silence
+    // THE MAP'S OWN KEYS, in git's order, repo-relative — the DATA face of "what
+    // did the one status read actually say" (the CLI's report door rides it, and
+    // a pin can walk the map without knowing the fixture's spelling by heart).
+    QStringList gitStatusPaths() const;
+    QString gitStatusCodeForPath(const QString& path) const; // git's XY pair;
+                                                             // "" = not listed
+    // THE TREE FACE for a path — the thing its name column is colored BY:
+    // "" = no color (clean, or not listed), else "modified" | "staged" |
+    // "untracked" | "ignored" | "conflicted" | "deleted". THE DELEGATE AND THE
+    // TEST READ THE SAME PAIR: the color is a TABLE, never a paint-time guess,
+    // and the tree stays Qt's own (a QStyledItemDelegate recolors the base's
+    // text; zero view API, and NO invented badge text — a file called "M .txt"
+    // keeps its name whole, the recorded deviation from VS Code's suffix labels).
+    QString gitTreeFaceForPath(const QString& path) const;
+    // The delegate IS wired (a DATA face, no pixels): the class name Qt reports
+    // for the tree's column-0 delegate. A pin can therefore prove the color path
+    // is CONNECTED — which is the whole claim a no-vision test can make about a
+    // QTreeView — without ever grabbing an image.
+    QString projectTreeDelegateName() const;
+    static QColor gitTreeColorFor(const QString& treeFace); // invalid = Qt's own
+                                                            // palette (the tree's
+                                                            // colors are APP
+                                                            // chrome: a QTreeView
+                                                            // is not the view
+                                                            // widget, so
+                                                            // CodeEditorTheme is
+                                                            // NOT its ink
+                                                            // authority — the
+                                                            // recorded deviation)
+    // The per-path BASE truth: "" = a base IS armed for this path, else the
+    // git-side NAME that says why there is none (the full no-base face set:
+    // "no-project" | "no-git" | "no-repo" | "outside-repo" | "no-blob" |
+    // "untracked" | "ignored" | "binary" | "too-large" | "timeout" | "failed").
+    QString gitBaseFaceForPath(const QString& path) const; // "" = a base IS armed
+    // THE CURRENT TAB's gutter face, made of BOTH truths: the git side (no base,
+    // and why) and the VIEW's side (how many marks, and whether they are coarse /
+    // stale / refused-for-size / in-flight). This is the sentence a user reads to
+    // answer "why is there no gutter here" without guessing (PLAN's opening law).
+    // COMPUTED ON ASK, never cached: the marks are the view's live derived state
+    // and a cached sentence about them would be a second truth to keep honest.
+    QString gitBaseSummary() const;
+    // THE MANUAL DOOR — the staleness answer, the ONLY answer in v1 (palette
+    // command + this door): re-probe, re-read the status map, and re-read the
+    // base of every open tab (up to kGitRearmMaxTabs — the excess is the
+    // summary's counted face). True = the status read succeeded.
+    bool refreshGit();
+    // THE MARKS AS NUMBERS (the no-vision law): the CURRENT editor's table, read
+    // through the view's own doors — the app never re-derives a diff.
+    int changeCount() const;
+    bool changeAt(int row, int* line, int* span, int* baseLine, int* baseSpan,
+                  QString* kind) const; // the NUMERIC row face: kind is
+                                        // "insert" | "delete" | "modify"; false =
+                                        // row out of range (the out parameters
+                                        // are untouched then)
+    QString changeTextAt(int row) const; // the same row as a sentence (the list
+                                         // the status face prints)
+    // Navigation (Alt+J / Alt+K — the view binds NO Key_J and NO Key_K, EVER, so
+    // the chords are mask-FREE and the tripwire leg pins that): the caret and the
+    // reveal ride the I1 widening and the view's own revealAt. WRAPPING is the
+    // law (the walk is a cycle, like every other editor's); no base and no marks
+    // are a false + a LOUD gitBaseSummary(), never silence.
+    bool gotoNextChange();
+    bool gotoPreviousChange();
+    // THE REVERT — the app's command over the ALREADY-PUBLIC `applyTextEdits`:
+    // ONE edit record, so the applier's frozen ONE-undo-group law is what a
+    // single Ctrl+Z proves. The block nearest the caret (the caret's own block
+    // first, then the next one at/after it, wrapping). NO CHORD: a destructive
+    // act in v1 has a door + a palette command and is SAID, never discovered by
+    // a mistype (PLAN's opening decision).
+    bool revertNearestChange();
+    // The project-level git face: the repo (or the probe refusal), the status
+    // counts with the map cap's skip truth, and the re-arm cap's skip truth.
+    QString gitSummary() const { return gitSummaryText_; }
+
 protected:
     // car I4: a running task DIES at window close (the honest face of the
     // runner's law — no orphan child outliving the pane that printed it).
@@ -594,6 +760,61 @@ private:
     void clearProblemFeed(const QString& why); // rows + every tagged feed
     void registerTaskCommands(); // the registry APPEND (the palette tie law)
     void rankTaskPicker(const QString& needle);
+
+    void registerGitCommands();  // car I5: the registry APPEND (the palette's tie
+                                 // law rides — an append never disturbs the
+                                 // frozen rows; the REVERT is in this list and
+                                 // has NO chord, by the opening decision)
+    QString currentTabPath() const; // the tab row's path currency (tabData), the
+                                    // channel every per-path git face reads
+
+    // car I5 internals. THE GIT FACE IS A SEPARATE OBJECT BEHIND A FWD-DECL
+    // (the I0 law, a fourth time): tst_ide never includes GitFace.hpp, never
+    // names QProcess, and never sees a git record — every git fact reaches the
+    // test through the window's own read doors. The DIFF arithmetic is not here
+    // at all: the marks are the VIEW's, computed from the base string, and the
+    // app reads them through baseChanges() (ledger catch #3's answer — the app
+    // never asks qmn::diff, an internal link-only seam it could not link without
+    // breaking the "exported surface only" law).
+    void armGitBaseForPath(CodeEditor* editor, const QString& path); // the ONE
+                                                // arm site: the tab door and the
+                                                // re-arm loop both funnel here,
+                                                // so a face can never be armed
+                                                // one way and read another
+    int rearmOpenTabBases();                    // returns the SKIPPED-tab count
+    bool stepChange(bool forward);              // the ONE walk site BOTH
+                                                // navigation doors share (a
+                                                // second copy of the cycle law
+                                                // is how wrap and no-marks would
+                                                // drift apart)
+    void rebuildGitSummary();                   // the project-level face text
+                                                // (repo / probe refusal / status
+                                                // counts + both skip truths)
+    void refreshGitChrome();                    // the dock label's face + a
+                                                // repaint ask for the tree
+    static QString treeFaceForCode(const QString& xy); // git's XY -> the tree
+                                                       // face NAME (one table,
+                                                       // the delegate reads it too)
+    static QString gitFaceSentence(const QString& faceName); // NAME -> the
+                                             // sentence the user reads (ONE home,
+                                             // so the test pins names and the UI
+                                             // phrasing never leaks into a pin)
+    QString baseFaceForPath(const QString& path) const; // the CACHED face NAME
+                                                        // (a read, never a spawn)
+
+    // car I5 state. git_ is a plain unique_ptr (NO Qt parent): the member dies
+    // in ~IdeWindow's member phase, i.e. BEFORE the Qt-parented children (the
+    // tree, its delegate) go away in the QObject base dtor — the delegate holds
+    // a raw window pointer and must never outlive the object it asks.
+    std::unique_ptr<GitFace> git_;
+    QLabel* gitSummaryLabel_ = nullptr; // the project dock's LOUD face (the
+                                        // outline label's precedent — the SHARED
+                                        // status bar is never a dock's home, the
+                                        // tst_ide pin car I3 froze)
+    QHash<QString, QString> gitBaseFaceByPath_; // path -> the no-base NAME (an
+                                                // EMPTY value = a base IS armed)
+    QString gitSummaryText_;            // the project-level face (the door above)
+    int gitRearmSkipped_ = 0;           // the re-arm cap's counted face
 
     // car I4 state. The runner's process is Qt-parented (the window owns it)
     // and killed by hand in the dtor/closeEvent BEFORE the widgets go away.

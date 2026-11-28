@@ -79,6 +79,14 @@ const struct {
     // this theme (marker/connector), deeper than its marker sibling.
     {Role::DiffAddedWord, QColor(0x8F, 0xB9, 0x23)},     // #8FB923 olive-bright
     {Role::DiffDeletedWord, QColor(0x2E, 0x5A, 0x80)},   // #2E5A80 steel-deep
+    // Car I5 base-change marks (the git gutter): the universal green/blue/red
+    // change vocabulary, at stripe strength — a narrow gutter bar and a ruler
+    // band, so these are more saturated than the diff-mode WASHES (a wash is
+    // a ground, a stripe is a mark). Mid tones: legible on this dark ground
+    // without shouting over the Breakpoint red dot that may share a line.
+    {Role::BaseChangeAdded, QColor(0x4E, 0x9A, 0x5F)},    // #4E9A5F green
+    {Role::BaseChangeModified, QColor(0x46, 0x7E, 0xB4)}, // #467EB4 blue
+    {Role::BaseChangeDeleted, QColor(0xB4, 0x52, 0x52)},  // #B45252 red
 };
 // warm/red state-ink family darkens for legibility on white grounds.
 const struct {
@@ -125,6 +133,12 @@ const struct {
     // the LIGHT delete CHROME stays the steel-blue family).
     {Role::DiffAddedWord, QColor(0x8F, 0xD8, 0x8F)},     // #8FD88F green
     {Role::DiffDeletedWord, QColor(0xF0, 0xA8, 0xA8)},   // #F0A8A8 red
+    // Car I5 base-change marks: the same three-role family on a white ground
+    // (deeper than the light diff WASHES, which are pale grounds — a stripe is
+    // a mark and must survive a light theme's washes under it).
+    {Role::BaseChangeAdded, QColor(0x3F, 0x8A, 0x52)},    // #3F8A52 green
+    {Role::BaseChangeModified, QColor(0x30, 0x6C, 0xA6)}, // #306CA6 blue
+    {Role::BaseChangeDeleted, QColor(0xB0, 0x40, 0x40)},  // #B04040 red
 };
 
 // Byte-for-byte the table HighlightEngine::colorFor ships (see the
@@ -248,6 +262,12 @@ QColor CodeEditorTheme::ink(Role role) const
     // M10b inline word washes: the brighter-word kin of the two bands.
     case Role::DiffAddedWord: return QColor(120, 180, 70);
     case Role::DiffDeletedWord: return QColor(100, 140, 190);
+    // Car I5 base-change marks: mid-luminance constants of the same family
+    // discipline as FoldMarkers/Breakpoint (they must read on a light AND a
+    // dark ground, because the DEFAULT fallback has no ground of its own).
+    case Role::BaseChangeAdded: return QColor(96, 170, 96);
+    case Role::BaseChangeModified: return QColor(96, 150, 210);
+    case Role::BaseChangeDeleted: return QColor(206, 100, 100);
     }
     return QColor(); // unreachable: the enum is closed
 }

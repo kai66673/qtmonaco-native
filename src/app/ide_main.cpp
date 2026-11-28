@@ -13,6 +13,8 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDir> // car I5: the git report resolves git's repo-relative map onto
+                // the disk (the same join the window's own doors do)
 #include <QFileInfo>
 #include <QTimer>
 
@@ -68,6 +70,13 @@ int main(int argc, char* argv[])
     parser.addOption({QStringLiteral("task-default"),
                       QStringLiteral("Run the \"default\": true task instead of "
                                      "naming one (same I4 face as Ctrl+Shift+B)")});
+    parser.addOption({QStringLiteral("git-report"),
+                      QStringLiteral("Print the project's git face and the change "
+                                     "marks of the files git itself names (car I5). "
+                                     "READ-ONLY by construction: the report spawns "
+                                     "git's read commands and nothing else, and it "
+                                     "is the LIVE RITUAL's face — a real repo's real "
+                                     "numbers, never a ctest entry.")});
     parser.process(app);
 
     const QStringList positionals = parser.positionalArguments();
@@ -139,6 +148,88 @@ int main(int argc, char* argv[])
             QApplication::quit();
         });
         poll->start();
+    }
+
+    // ---- car I5: the git report (the LIVE RITUAL's CLI door) --------------
+    // READ-ONLY BY CONSTRUCTION: the report only ever asks the window's own
+    // doors, and every git call behind them is a read. The door exists because a
+    // live ritual needs a FACE — what a REAL repository produces: which faces the
+    // untracked/ignored pair takes, which blobs the size cap refuses, how many
+    // hunks a real edit yields — printed where a human can read them. NEVER a
+    // ctest entry: git's own bytes are a version-stable contract (the reason the
+    // deterministic faketask/fakeserver/dapfake class is not needed for THIS
+    // spawn), while a real repo's CONTENT is exactly what must stay out of CI.
+    // THE EXIT CODE: 0 = the report RAN (a reported face — "this is not a
+    // repository", "this blob is over the cap" — is the TRUTH, not a failure);
+    // 1 = the ask was impossible (no project directory to ask about).
+    if (parser.isSet(QStringLiteral("git-report"))) {
+        if (positionals.isEmpty()) {
+            fprintf(stderr, "qmn-ide-demo: --git-report needs a project directory "
+                            "(the same one positional as the project door)\n");
+            return 1;
+        }
+        // THE CAPS OF THE REPORT ITSELF, named, with the excess PRINTED (the
+        // skip-honesty law I2 froze, riding the ritual face too): a report that
+        // silently truncates is a report that lies about the repository's size.
+        constexpr int kReportListMax = 50;  // status rows printed
+        constexpr int kReportFileMax = 12;  // files opened for the mark table
+        constexpr int kReportRowsMax = 8;   // mark rows printed per file
+        fprintf(stderr, "%s\n", window.gitSummary().toLocal8Bit().constData());
+        const QStringList listed = window.gitStatusPaths();
+        int printed = 0;
+        for (const QString& rel : listed) {
+            if (printed >= kReportListMax)
+                break;
+            const QString abs =
+                QDir(window.gitRepoRoot()).absoluteFilePath(rel); // the map's frame
+            const QColor ink = qmn::app::IdeWindow::gitTreeColorFor(
+                window.gitTreeFaceForPath(abs));
+            fprintf(stderr, "  статус: «%s» XY='%s' лицо='%s' ink=%s\n",
+                    rel.toLocal8Bit().constData(),
+                    window.gitStatusCodeForPath(abs).toLocal8Bit().constData(),
+                    window.gitTreeFaceForPath(abs).toLocal8Bit().constData(),
+                    ink.isValid() ? ink.name().toLocal8Bit().constData() : "по умолчанию");
+            ++printed;
+        }
+        if (listed.size() > printed)
+            fprintf(stderr, "  (строк статуса пропущено: %lld)\n",
+                    static_cast<long long>(listed.size() - printed));
+        int opened = 0;
+        for (const QString& rel : listed) {
+            if (opened >= kReportFileMax)
+                break;
+            const QString abs = QDir(window.gitRepoRoot()).absoluteFilePath(rel);
+            if (!QFileInfo(abs).isFile())
+                continue; // a COLLAPSED directory entry (git's -u normal form):
+                          // there is no file to open, and saying so is the face
+            if (!window.openFile(abs)) {
+                fprintf(stderr, "  файл «%s»: не открыт\n", rel.toLocal8Bit().constData());
+                continue;
+            }
+            ++opened;
+            fprintf(stderr, "  файл «%s»: лицо-база='%s' · %s\n",
+                    rel.toLocal8Bit().constData(),
+                    window.gitBaseFaceForPath(abs).toLocal8Bit().constData(),
+                    window.gitBaseSummary().toLocal8Bit().constData());
+            const int changes = window.changeCount();
+            for (int row = 0; row < qMin(changes, kReportRowsMax); ++row) {
+                int line = 0, span = 0, baseLine = 0, baseSpan = 0;
+                QString kind;
+                if (!window.changeAt(row, &line, &span, &baseLine, &baseSpan, &kind))
+                    break; // the out-of-range face: the row is NOT guessed
+                fprintf(stderr, "    #%d %s буфер:%d+%d базовая:%d+%d · %s\n",
+                        row, kind.toLocal8Bit().constData(), line, span, baseLine,
+                        baseSpan, window.changeTextAt(row).toLocal8Bit().constData());
+            }
+            if (changes > kReportRowsMax)
+                fprintf(stderr, "    (строк разметки пропущено: %d)\n",
+                        changes - kReportRowsMax);
+        }
+        if (listed.size() > opened)
+            fprintf(stderr, "  (файлов открыто для разметки: %d, записей статуса: "
+                            "%lld — капка репорта %d)\n",
+                    opened, static_cast<long long>(listed.size()), kReportFileMax);
+        return 0;
     }
 
     const QString exitAfterMs = parser.value(QStringLiteral("exit-after-ms"));

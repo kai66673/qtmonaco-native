@@ -52,6 +52,68 @@ inline QDebug operator<<(QDebug dbg, const qmn::view::TextPosition& p)
     return dbg.nospace() << '{' << p.line << ", " << p.col << '}';
 }
 
+// GATE 4 car I5 (the git gutter): the same courtesy for the derived mark
+// records, so a failed baseChanges() pin prints the whole projected table.
+inline QDebug operator<<(QDebug dbg, const qmn::view::CodeEditor::BaseChange& m)
+{
+    return dbg.nospace() << '{' << m.line << "+" << m.span << " vs base "
+                         << m.baseLine << "+" << m.baseSpan << ", kind "
+                         << int(m.kind) << '}';
+}
+
+// Car I5 probe helpers. The marks paint an EXACT theme-role ink (an opaque
+// fillRect, no blending, no pen), so the probes compare EXACT colors instead
+// of hue families: the algebra stays exclusive by construction, and the exact
+// comparison pins the theme-routing claim from the paint side (the ink the
+// pixel shows IS the ink the theme object reports).
+struct InkRun {
+    int lo = -1;  // first x carrying the ink (-1 = absent)
+    int hi = -1;  // last x carrying the ink
+    int count = 0;
+};
+
+static InkRun inkRunOnRow(const QImage& img, const QColor& c, int y, int x0, int x1)
+{
+    InkRun r;
+    for (int x = qMax(0, x0); x < qMin(img.width(), x1); ++x)
+        if (img.pixelColor(x, y) == c) {
+            if (r.lo < 0)
+                r.lo = x;
+            r.hi = x;
+            ++r.count;
+        }
+    return r;
+}
+
+static int countExact(const QImage& img, const QColor& c, int x0, int x1, int y0, int y1)
+{
+    int n = 0;
+    for (int y = qMax(0, y0); y < qMin(img.height(), y1); ++y)
+        for (int x = qMax(0, x0); x < qMin(img.width(), x1); ++x)
+            if (img.pixelColor(x, y) == c)
+                ++n;
+    return n;
+}
+
+// Car I5's geometry pin: a snapshot of every number a base is NOT allowed to
+// move, compared field by field so a failure names the field (the frozen-
+// surface law: the stripe is painted INSIDE the existing frame).
+struct GutterFrame {
+    int gutter, contentLeft, foldLeft, foldWidth, x0, x3, hitLine, hitCol;
+};
+
+static void pinFramesEqual(const GutterFrame& moved, const GutterFrame& settled)
+{
+    QCOMPARE(moved.gutter, settled.gutter);
+    QCOMPARE(moved.contentLeft, settled.contentLeft);
+    QCOMPARE(moved.foldLeft, settled.foldLeft);
+    QCOMPARE(moved.foldWidth, settled.foldWidth);
+    QCOMPARE(moved.x0, settled.x0);
+    QCOMPARE(moved.x3, settled.x3);
+    QCOMPARE(moved.hitLine, settled.hitLine);
+    QCOMPARE(moved.hitCol, settled.hitCol);
+}
+
 class TestCodeEditor : public QObject {
     Q_OBJECT
 private slots:
@@ -267,6 +329,24 @@ private slots:
     void decorationsRoundTripUpdateRemove();
     void gutterShiftsTextGeometryAndHitTest();
     void diagnosticUnderlinePaintsSeverityInk();
+
+    // GATE 4 car I5: base-vs-buffer change marks (the git gutter). The marks
+    // are DERIVED state (no setter takes a stripe), so the pins are the record
+    // arithmetic, the refusal faces, the two named caps, the paint as NUMBERS
+    // (exact theme-role pixels — no vision here), and the law that a base moves
+    // no geometry. PLAN's I5 opening record is the contract.
+    void baseMarksProjectHunksWithTheirKinds();
+    void baseMarksFollowTheBuffersOwnLineLaw();
+    void baseMarksNeverMoveGutterOrTextGeometry();
+    void baseMarksFaceTheTwoCapsAndTheManualDoor();
+    void baseMarksFollowTypingAndNeverAskForASave();
+    void diffModeSuppressesBaseMarksAndClearingRestoresThem();
+    void baseStripePaintsInsideTheFoldZoneLeftStrip();
+    void baseStripeHidesWithFoldsAndGrowsWithWrapRuns();
+    void eofDeleteMarkHangsAtTheLastLinesBottomEdge();
+    void overviewRulerBaseBandPaintProbe();
+    void themeRoleOverrideMovesTheBaseMarkInk();
+    void eachViewOfOneDocumentCarriesItsOwnBaseMarks();
 
     // Find & replace (M6, Phase D4). DoD: match ranges as model ranges
     // (numeric assertions incl. surrogate safety); replace-all is ONE
@@ -6169,6 +6249,612 @@ void TestCodeEditor::decorationsRoundTripUpdateRemove()
     editor->setDiagnostics({d0, d1});
     editor->setLineNumbersMode(CodeEditor::LineNumbersMode::Relative);
     QVERIFY(!editor->grab().toImage().isNull());
+}
+
+// --- GATE 4 car I5: base-vs-buffer change marks (the git gutter) ----------
+// The contract is the hpp block + PLAN's I5 opening record. The marks are
+// DERIVED state: there is no setter that hands the view a stripe, so every pin
+// here is either the projected table, a refusal face, or paint as NUMBERS.
+
+void TestCodeEditor::baseMarksProjectHunksWithTheirKinds()
+{
+    // The numbers below are the layer's OWN output (probed at
+    // /tmp/opencode/probe_i5.cpp before the pins were written — never guessed).
+    // Every mutation drives the compute through the MANUAL door: that is the
+    // synchronous face of the same machine, it keeps the table pins exact and
+    // instant, and the automatic debounce path gets its own slot below
+    // (baseMarksFollowTypingAndNeverAskForASave) rather than a sleep here.
+    const auto recompute = [&] { QVERIFY(editor->refreshBaseChanges()); };
+
+    editor->setPlainText(QStringLiteral("a\nb\nc\nd"));
+    QCOMPARE(editor->hasBaseText(), false);
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::NoBase);
+    QVERIFY(editor->baseChanges().isEmpty()); // the silence face: no base, no marks
+
+    editor->setBaseText(QStringLiteral("a\nb\nc\nd"));
+    QCOMPARE(editor->hasBaseText(), true);
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+    QVERIFY(editor->baseChanges().isEmpty()); // identical pair: zero hunks
+    QCOMPARE(editor->baseChangesCoarse(), false);
+
+    // Modify: one hunk, one record, both sides named.
+    editor->setPlainText(QStringLiteral("a\nB\nc\nd"));
+    recompute();
+    QCOMPARE(editor->baseChanges(), (QVector<CodeEditor::BaseChange>{
+        {1, 1, 1, 1, CodeEditor::BaseChangeKind::Modify}}));
+
+    // Pure insert: the base side of the hunk is EMPTY (span/baseSpan is the
+    // layer's count projected, not an invention of the view).
+    editor->setBaseText(QStringLiteral("a\nb"));
+    editor->setPlainText(QStringLiteral("a\nx\ny\nb"));
+    recompute();
+    QCOMPARE(editor->baseChanges(), (QVector<CodeEditor::BaseChange>{
+        {1, 2, 1, 0, CodeEditor::BaseChangeKind::Insert}}));
+
+    // Pure delete: NO buffer line to stripe — span 0, and the record still
+    // carries the base side so a consumer can REVERT the block.
+    editor->setBaseText(QStringLiteral("a\nx\ny\nb"));
+    editor->setPlainText(QStringLiteral("a\nb"));
+    recompute();
+    QCOMPARE(editor->baseChanges(), (QVector<CodeEditor::BaseChange>{
+        {1, 0, 1, 2, CodeEditor::BaseChangeKind::Delete}}));
+
+    // Two hunks far apart: the list is ASCENDING (the layer's invariant, and
+    // the paint's forward cursors read it — an unsorted list would be a bug).
+    editor->setBaseText(QStringLiteral("a\nb\nc\nd\ne"));
+    editor->setPlainText(QStringLiteral("A\nb\nc\nd\nE"));
+    recompute();
+    QCOMPARE(editor->baseChanges(), (QVector<CodeEditor::BaseChange>{
+        {0, 1, 0, 1, CodeEditor::BaseChangeKind::Modify},
+        {4, 1, 4, 1, CodeEditor::BaseChangeKind::Modify}}));
+
+    // TOUCHING edits are ONE hunk (the layer's maximal-block law): the marks
+    // list's size IS the hunk count, which is what every cap face counts.
+    editor->setBaseText(QStringLiteral("a\nb\nc\nd"));
+    editor->setPlainText(QStringLiteral("A\nB\nc\nd"));
+    recompute();
+    QCOMPARE(editor->baseChanges().size(), 1);
+    QCOMPARE(editor->baseChanges()[0].span, 2);
+
+    // A multi-line replace stays one record (no per-line inflation).
+    editor->setBaseText(QStringLiteral("a\nb\nc\nd\ne"));
+    editor->setPlainText(QStringLiteral("a\nX\nY\nZ\ne"));
+    recompute();
+    QCOMPARE(editor->baseChanges(), (QVector<CodeEditor::BaseChange>{
+        {1, 3, 1, 3, CodeEditor::BaseChangeKind::Modify}}));
+
+    // The clear door: the base AND the marks go, in silence (removing a base
+    // the caller armed is not a refusal).
+    editor->clearBaseText();
+    QCOMPARE(editor->hasBaseText(), false);
+    QVERIFY(editor->baseChanges().isEmpty());
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::NoBase);
+    QCOMPARE(editor->refreshBaseChanges(), false); // nothing to recompute
+    QCOMPARE(editor->toPlainText(), QStringLiteral("a\nX\nY\nZ\ne"));
+    // The view NEVER mutates on its own behalf (the revert decision is the
+    // caller's, and it rides the already-public applyTextEdits).
+}
+
+void TestCodeEditor::baseMarksFollowTheBuffersOwnLineLaw()
+{
+    // The split law was MEASURED first (the probe: TextBuffer counts a trailing
+    // '\n' as a final EMPTY line and keeps '\r' as line CONTENT), and
+    // QString::split('\n') is that law field-for-field. The pair below is the
+    // difference between a mark and no mark — an invented drop or an invented
+    // '\r' strip would stripe a file that never changed. (Same manual-door
+    // shape as the slot above; the set door itself computes synchronously, so
+    // only the mutations after it need the explicit recompute.)
+    const auto recompute = [&] { QVERIFY(editor->refreshBaseChanges()); };
+
+    editor->setPlainText(QStringLiteral("a\nb\n")); // THREE buffer lines
+    editor->setBaseText(QStringLiteral("a\nb\n"));
+    QVERIFY2(editor->baseChanges().isEmpty(), "the trailing-newline pair must match");
+
+    // The base keeps its final empty line, the buffer dropped it: ONE delete,
+    // anchored out of range (line == lineCount) — the EOF hairline face.
+    editor->setBaseText(QStringLiteral("a\nb\n"));
+    editor->setPlainText(QStringLiteral("a\nb"));
+    recompute();
+    QCOMPARE(editor->baseChanges(), (QVector<CodeEditor::BaseChange>{
+        {2, 0, 2, 1, CodeEditor::BaseChangeKind::Delete}}));
+
+    // ...and the mirror (the file GAINED a trailing newline): one insert hunk.
+    editor->setBaseText(QStringLiteral("a\nb"));
+    editor->setPlainText(QStringLiteral("a\nb\n"));
+    recompute();
+    QCOMPARE(editor->baseChanges(), (QVector<CodeEditor::BaseChange>{
+        {2, 1, 2, 0, CodeEditor::BaseChangeKind::Insert}}));
+
+    // CRLF vs CRLF matches content-vs-content on its own — NO normalization,
+    // because the buffer holds the '\r' too. Stripping the base's '\r' would
+    // make every line of a Windows checkout read as modified.
+    editor->setPlainText(QStringLiteral("a\r\nb\r\n"));
+    editor->setBaseText(QStringLiteral("a\r\nb\r\n"));
+    QVERIFY2(editor->baseChanges().isEmpty(), "CRLF pair must match without stripping");
+
+    // CRLF base vs LF buffer is a REAL difference the gutter shows: the core's
+    // code-unit law refuses to be clever about line endings, and the base door
+    // follows the same rule (recorded, not smoothed over).
+    editor->setPlainText(QStringLiteral("a\nb"));
+    editor->setBaseText(QStringLiteral("a\r\nb"));
+    recompute();
+    QCOMPARE(editor->baseChanges(), (QVector<CodeEditor::BaseChange>{
+        {0, 1, 0, 1, CodeEditor::BaseChangeKind::Modify}}));
+
+    // An EMPTY base is still a base (its own line count is 1), so a non-empty
+    // buffer reads as one Modify hunk, NOT a pure insert. A consumer's "this
+    // file is new" face is NO BASE (the app's untracked rule), not "" — and an
+    // empty pair matches itself.
+    editor->setPlainText(QString());
+    editor->setBaseText(QString());
+    QVERIFY(editor->baseChanges().isEmpty());
+    editor->setPlainText(QStringLiteral("a\nb"));
+    recompute();
+    QCOMPARE(editor->baseChanges(), (QVector<CodeEditor::BaseChange>{
+        {0, 2, 0, 1, CodeEditor::BaseChangeKind::Modify}}));
+}
+
+void TestCodeEditor::baseMarksNeverMoveGutterOrTextGeometry()
+{
+    // THE geometry pin of the car (the frozen-surface law): a base NEVER moves
+    // anything, in any of its faces — armed, cleared, with or without the
+    // breakpoint slot armed, in every gutter mode. The stripe is painted inside
+    // the frame that already exists, which is the whole point of the placement.
+    editor->setPlainText(QStringLiteral("alpha\nbeta\ngamma\ndelta"));
+    const int lh = editor->lineHeight();
+
+    const auto frameOf = [&](CodeEditor::LineNumbersMode mode) {
+        editor->setLineNumbersMode(mode);
+        const int pad = editor->padding();
+        return GutterFrame{editor->gutterWidth(), editor->contentLeft(),
+                           editor->foldZoneLeft(), editor->foldZoneWidth(),
+                           qRound(editor->xForCol(0, 0)), qRound(editor->xForCol(2, 3)),
+                           editor->positionAt(QPoint(pad + 2, pad + 2 * lh + lh / 2)).line,
+                           editor->positionAt(QPoint(editor->contentLeft()
+                                                         + qRound(2.5 * editor->cellWidth()),
+                                                     pad + 2 * lh + lh / 2)).col};
+    };
+    using Mode = CodeEditor::LineNumbersMode;
+    for (auto mode : {Mode::On, Mode::Relative, Mode::Interval, Mode::Off}) {
+        const GutterFrame before = frameOf(mode);
+        editor->setBaseText(QStringLiteral("ALPHA\nbeta\nGAMMA\ndelta\nextra"));
+        pinFramesEqual(frameOf(mode), before); // armed: nothing moved
+        editor->clearBaseText();
+        pinFramesEqual(frameOf(mode), before); // cleared: nothing moved back either
+    }
+
+    // The breakpoint slot is the counter-example: a caller asking for a glyph
+    // slot DOES move the frame (the M5 reserved-slot law), and the base armed
+    // on top of it then moves nothing again.
+    const GutterFrame bare = frameOf(Mode::On);
+    editor->setBreakpointLines({1});
+    const GutterFrame bps = frameOf(Mode::On);
+    QVERIFY(bps.gutter > bare.gutter);
+    editor->setBaseText(QStringLiteral("ALPHA\nbeta\nGAMMA\ndelta\nextra"));
+    pinFramesEqual(frameOf(Mode::On), bps);
+    editor->clearBaseText();
+    editor->setBreakpointLines({});
+    pinFramesEqual(frameOf(Mode::On), bare);
+}
+
+void TestCodeEditor::baseMarksFaceTheTwoCapsAndTheManualDoor()
+{
+    // The caps are CLASS CONSTANTS a test can NAME (I4's law), and their values
+    // come from the measurement run at the OPENING (PLAN's I5 record): the live
+    // path stops where a re-diff stops being single-digit ms; the one-shot door
+    // stops where ~90 ms is still an acceptable price for an explicit ask.
+    QCOMPARE(CodeEditor::kBaseLiveMaxLines, 20000);
+    QCOMPARE(CodeEditor::kBaseMaxLines, 200000);
+
+    const auto doc = [](int lines) {
+        QStringList list;
+        list.reserve(lines);
+        for (int i = 0; i < lines; ++i)
+            list << QStringLiteral("line%1").arg(i);
+        return list.join(QLatin1Char('\n')); // exactly `lines` buffer lines
+    };
+
+    // ONE line over the LIVE cap: the SET door computes (an explicit ask rides
+    // the absolute cap), the marks are Live, and the FIRST mutation refuses.
+    const int over = CodeEditor::kBaseLiveMaxLines + 1;
+    editor->setPlainText(doc(over));
+    editor->setBaseText(doc(over).replace(QStringLiteral("line0"), QStringLiteral("CHANGED")));
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+    QCOMPARE(editor->baseChanges().size(), 1);
+    QCOMPARE(editor->lineCount(), over);
+
+    // The live path refuses (the pair is over the live cap): the marks SURVIVE
+    // — they are the evidence the face talks about — and Stale says they no
+    // longer describe the text. The file is never silently re-diffed per burst.
+    editor->applyTextEdits({{500, 0, 500, 5, QStringLiteral("EDITED")}});
+    QTRY_VERIFY_WITH_TIMEOUT(!editor->baseMarksPending(), 4000);
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Stale);
+    QCOMPARE(editor->baseChanges().size(), 1); // the last computed marks stay
+
+    // The manual door recomputes anyway and says so (true == Live again).
+    QVERIFY(editor->refreshBaseChanges());
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+    QCOMPARE(editor->baseChanges().size(), 2); // both edits now accounted for
+
+    // OVER the absolute cap: nothing is computed, nothing reads, and the door
+    // refuses out loud (false) instead of pretending.
+    const int huge = CodeEditor::kBaseMaxLines + 1;
+    editor->setPlainText(doc(huge));
+    editor->setBaseText(doc(huge));
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::TooLarge);
+    QVERIFY(editor->baseChanges().isEmpty());
+    QCOMPARE(editor->refreshBaseChanges(), false);
+    QCOMPARE(editor->baseChangesCoarse(), false); // a refusal is not a coarse mark
+
+    // The refusal is NOT sticky, and the face tracks the PAIR, not one side:
+    // shrink the buffer and the pair is STILL over the absolute cap (the armed
+    // base is the huge half), so TooLarge keeps its precedence over Stale — a
+    // face naming the smaller number would lie about what the compute costs.
+    editor->setPlainText(doc(over));
+    QTRY_VERIFY_WITH_TIMEOUT(!editor->baseMarksPending(), 4000);
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::TooLarge);
+    QVERIFY(editor->baseChanges().isEmpty());
+
+    // Re-set the base at the smaller size: the set door is an explicit ask, it
+    // computes again, and the refusal left no residue behind.
+    editor->setBaseText(doc(over).replace(QStringLiteral("line7"), QStringLiteral("CHANGED")));
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+    QCOMPARE(editor->baseChanges().size(), 1);
+    QCOMPARE(editor->baseChanges()[0].line, 7);
+}
+
+void TestCodeEditor::baseMarksFollowTypingAndNeverAskForASave()
+{
+    // THE posture of the car: the gutter speaks about the BUFFER. Typing moves
+    // the marks; no save, no subprocess, no document mutation of any kind
+    // (the deliberate opposite of I4's problem-matcher posture, PLAN's pair).
+    editor->setPlainText(QStringLiteral("alpha\nbeta\ngamma"));
+    editor->setBaseText(QStringLiteral("alpha\nbeta\ngamma"));
+    QVERIFY(editor->baseChanges().isEmpty());
+    editor->setFocus();
+    QTest::qWait(20);
+
+    // One keystroke on line 1 changes the BUFFER (the document stays dirty and
+    // unsaved — there is no save door in the view at all). setPlainText parked
+    // the caret at (0,0); Down moves it to the line the base will call changed.
+    QTest::keyClick(editor, Qt::Key_Down);
+    QTest::keyClick(editor, Qt::Key_B); // an unmodified click types a lowercase
+    // 'b' on this platform (a Shift-modified one does too, offscreen: the
+    // platform maps the text, not the modifier) — the pin follows the KEY, not
+    // the intent, which is the same discipline the frozen keymap pins use.
+    QVERIFY2(editor->toPlainText().startsWith(QStringLiteral("alpha\nbbeta")),
+             qPrintable(editor->toPlainText()));
+
+    // The seam is ARMED (the burst coalesces — the M10 shape, and now an
+    // observable face of it), and inside the window nothing has moved yet.
+    QVERIFY(editor->baseMarksPending());
+    QTest::qWait(60);
+    QVERIFY(editor->baseChanges().isEmpty());
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+
+    // After the debounce the mark is there, and the text is still what the user
+    // typed (the compute NEVER writes to the document).
+    const QString typed = editor->toPlainText();
+    QTRY_VERIFY_WITH_TIMEOUT(!editor->baseMarksPending(), 4000);
+    QCOMPARE(editor->baseChanges().size(), 1);
+    QCOMPARE(editor->baseChanges()[0].line, 1); // the line the keystroke hit
+    QCOMPARE(editor->baseChanges()[0].kind, CodeEditor::BaseChangeKind::Modify);
+    QCOMPARE(editor->toPlainText(), typed);
+
+    // Undo moves the marks too (the observer is the whole mutation seam:
+    // typing, paste, undo replay and setPlainText alike).
+    QTest::keyClick(editor, Qt::Key_Z, Qt::ControlModifier);
+    QTRY_VERIFY_WITH_TIMEOUT(!editor->baseMarksPending(), 4000);
+    QVERIFY(editor->baseChanges().isEmpty());
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+}
+
+void TestCodeEditor::diffModeSuppressesBaseMarksAndClearingRestoresThem()
+{
+    // Two change stories in one gutter is a lie, so the M10 chrome wins while
+    // it lives — but the BASE stays armed and the marks come back synchronously
+    // when it leaves (no re-arm, no debounce race in the read door).
+    editor->setPlainText(QStringLiteral("a\nB\nc"));
+    editor->setBaseText(QStringLiteral("a\nb\nc"));
+    QCOMPARE(editor->baseChanges().size(), 1);
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+
+    editor->setDiffDocuments(QStringLiteral("orig"), QStringLiteral("a\nB\nc"), QString());
+    QVERIFY(editor->isDiffMode());
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::DiffMode);
+    QVERIFY2(editor->baseChanges().isEmpty(), "diff mode owns the change story");
+    QCOMPARE(editor->hasBaseText(), true); // SUPPRESSED, not dropped
+
+    // The set door refuses while diff mode lives, and touches NOTHING: the
+    // armed base survives the refusal, the new text is simply not armed.
+    editor->setBaseText(QStringLiteral("totally\ndifferent"));
+    QCOMPARE(editor->hasBaseText(), true);
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::DiffMode);
+
+    editor->clearDiffDocuments();
+    QVERIFY(!editor->isDiffMode());
+    QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+    QCOMPARE(editor->baseChanges().size(), 1); // the same mark, no re-arm asked
+    QCOMPARE(editor->baseChanges()[0], (CodeEditor::BaseChange{1, 1, 1, 1,
+                                                               CodeEditor::BaseChangeKind::Modify}));
+}
+
+void TestCodeEditor::baseStripePaintsInsideTheFoldZoneLeftStrip()
+{
+    // The stripe's place (paint as numbers, no vision): inside the fold zone's
+    // OWN left strip — never a new zone, never over the numbers, and never
+    // reaching the triangle at the zone's center.
+    editor->setPlainText(QStringLiteral("a\nB\nc\nD\ne")); // two separate hunks
+    editor->setBaseText(QStringLiteral("a\nb\nc\nd\ne"));
+    QCOMPARE(editor->baseChanges().size(), 2);
+
+    using Role = qmn::view::CodeEditorTheme::Role;
+    auto* th = editor->theme(); // (this car: no Theme alias needed)
+    const QColor mod = th->ink(Role::BaseChangeModified);
+    QVERIFY(mod.isValid());
+    const QImage img = editor->grab().toImage();
+    const int lh = editor->lineHeight();
+    const int pad = editor->padding();
+    const int gl = editor->foldZoneLeft();
+    const int fz = editor->foldZoneWidth();
+    QVERIFY(fz > 0); // the zone is reserved whenever the gutter is on
+    const auto rowMid = [&](int line) { return pad + line * lh + lh / 2; };
+
+    // Changed line 1: one contiguous run, starting exactly at the zone's left
+    // edge, ending strictly left of the zone's center (the triangle's home).
+    const InkRun run1 = inkRunOnRow(img, mod, rowMid(1), 0, editor->contentLeft());
+    QVERIFY2(run1.count > 0, "no stripe painted on a changed line");
+    QCOMPARE(run1.lo, gl);
+    QVERIFY2(run1.hi < gl + fz / 2, "the stripe reaches the fold triangle's center");
+    QCOMPARE(run1.count, run1.hi - run1.lo + 1); // contiguous: one bar, not debris
+    const int sw = run1.count;
+
+    // The stripe covers the line's FULL row height — and only that row.
+    QCOMPARE(countExact(img, mod, gl, gl + sw, pad + 1 * lh, pad + 2 * lh), sw * lh);
+    // The unchanged neighbours carry NOTHING of this ink (negative controls).
+    QCOMPARE(countExact(img, mod, 0, editor->contentLeft(), pad + 0 * lh, pad + 1 * lh), 0);
+    QCOMPARE(countExact(img, mod, 0, editor->contentLeft(), pad + 2 * lh, pad + 3 * lh), 0);
+    // The second hunk paints its own bar, same width, one row lower down.
+    QCOMPARE(countExact(img, mod, gl, gl + sw, pad + 3 * lh, pad + 4 * lh), sw * lh);
+    // And the numbers are NOT painted over: the digit ink of line 1 is still
+    // there somewhere left of the stripe.
+    const int digitInk = countExact(img, th->ink(Role::GutterDigits),
+                                    0, gl, pad + 1 * lh, pad + 2 * lh);
+    QVERIFY2(digitInk > 0, "the stripe painted over the line numbers");
+
+    editor->clearBaseText();
+    const QImage cleared = editor->grab().toImage();
+    QCOMPARE(countExact(cleared, mod, 0, editor->contentLeft(), 0, editor->height()), 0);
+}
+
+void TestCodeEditor::baseStripeHidesWithFoldsAndGrowsWithWrapRuns()
+{
+    // The stripe rides the ONE view-line map, so the standing frame laws come
+    // along for free: a fold hides its stripes (M13), a wrapped line's stripe
+    // covers its whole SLOT RUN (M25). Both pinned as pixel COUNTS.
+    editor->setPlainText(QStringLiteral("root\n  a\n  B\n  c\ntail"));
+    editor->setBaseText(QStringLiteral("root\n  a\n  b\n  c\ntail"));
+    QCOMPARE(editor->baseChanges().size(), 1);
+    QCOMPARE(editor->baseChanges()[0].line, 2);
+
+    using Role = qmn::view::CodeEditorTheme::Role;
+    const QColor mod = editor->theme()->ink(Role::BaseChangeModified);
+    const int lh = editor->lineHeight();
+    const int pad = editor->padding();
+    const int sw = editor->foldZoneWidth() > 0
+                       ? qMin(editor->foldZoneWidth() / 2,
+                              inkRunOnRow(editor->grab().toImage(), mod, pad + 2 * lh + lh / 2,
+                                          0, editor->contentLeft()).count)
+                       : 0;
+    QVERIFY(sw > 0);
+    const auto stripeArea = [&] { return countExact(editor->grab().toImage(), mod,
+                                                   editor->foldZoneLeft(),
+                                                   editor->foldZoneLeft() + sw,
+                                                   0, editor->height()); };
+    const int unfolded = stripeArea();
+    QCOMPARE(unfolded, sw * lh);
+
+    // Fold the block away: line 2 has no slot, so its stripe is GONE (not
+    // drawn at the fold's header, not squeezed somewhere else).
+    QVERIFY(editor->foldLine(0));
+    QVERIFY(editor->isFolded(0));
+    QCOMPARE(stripeArea(), 0);
+    editor->unfoldLine(0);
+    QCOMPARE(stripeArea(), unfolded);
+
+    // Soft wrap: the changed line now owns a SLOT RUN and the bar spans all of
+    // it (the M25 law — one stripe per model line, painted one slot at a time).
+    // A 200-char line wraps to several slots at this widget's width (no resize:
+    // a 60px-wide editor would collapse the frame and say nothing about wrap).
+    editor->options()->setSoftWrapEnabled(true);
+    // The line must have BREAK OPPORTUNITIES: M25's discipline lets an
+    // oversized token with no break site OVERFLOW its row rather than split it
+    // (the frozen wrap law), so a 200-char unbroken word would wrap to exactly
+    // one slot and teach nothing. Twenty words of ~10 chars each is the shape a
+    // real source line has.
+    QStringList words;
+    for (int i = 0; i < 20; ++i)
+        words << QStringLiteral("word%1pad").arg(i, 3, 10, QLatin1Char('0'));
+    const QString longLine = words.join(QLatin1Char(' '));
+    editor->setPlainText(QStringLiteral("root\n") + longLine + QStringLiteral("\ntail"));
+    editor->setBaseText(QStringLiteral("root\n")
+                        + QStringLiteral("CHANGED ") + longLine.mid(7)
+                        + QStringLiteral("\ntail"));
+    QCOMPARE(editor->baseChanges().size(), 1);
+    QCOMPARE(editor->baseChanges()[0].line, 1);
+    // (no visibleLineTotal() check here: with wrap ON the total is
+    // PROVISIONAL until the rows are measured — M25's honest-total discipline —
+    // so the paint is the measurement, and the bar's own height is the proof)
+    const int per = sw * lh; // one slot row of stripe
+    const int wrapped = countExact(editor->grab().toImage(), mod, editor->foldZoneLeft(),
+                                   editor->foldZoneLeft() + sw, 0, editor->height());
+    QVERIFY2(wrapped >= 2 * per, qPrintable(QStringLiteral(
+        "wrapped=%1 per=%2 vt=%3 lines=%4 sw=%5")
+            .arg(wrapped).arg(per).arg(editor->visibleLineTotal())
+            .arg(editor->lineCount()).arg(sw)));
+    QCOMPARE(wrapped % per, 0); // whole slot rows only (no half-row debris)
+    QVERIFY(wrapped / per >= 2);
+    editor->options()->setSoftWrapEnabled(false);
+}
+
+void TestCodeEditor::eofDeleteMarkHangsAtTheLastLinesBottomEdge()
+{
+    // The out-of-range anchor made visible: a removal at the very END of the
+    // file anchors at lineCount(), a line with NO slot, so the mark hangs at
+    // the BOTTOM edge of the last line. The record stays truthful either way
+    // (marks are never clamped — the standing M5 decoration law).
+    editor->setPlainText(QStringLiteral("a"));
+    editor->setBaseText(QStringLiteral("a\nx\ny"));
+    QCOMPARE(editor->baseChanges(), (QVector<CodeEditor::BaseChange>{
+        {1, 0, 1, 2, CodeEditor::BaseChangeKind::Delete}}));
+    QCOMPARE(editor->baseChanges()[0].line, editor->lineCount()); // out of range
+
+    using Role = qmn::view::CodeEditorTheme::Role;
+    const QColor del = editor->theme()->ink(Role::BaseChangeDeleted);
+    const QImage img = editor->grab().toImage();
+    const int lh = editor->lineHeight();
+    const int pad = editor->padding();
+    const int gl = editor->foldZoneLeft();
+    const InkRun run = inkRunOnRow(img, del, pad + lh - 1, 0, editor->contentLeft());
+    QVERIFY2(run.count > 0, "the EOF delete mark did not paint");
+    QCOMPARE(run.lo, gl);
+    // A HAIRLINE, not a fake stripe: 2px tall at the last row's bottom edge,
+    // and nothing above it.
+    QCOMPARE(countExact(img, del, run.lo, run.hi + 1, pad, pad + lh - 2), 0);
+    QCOMPARE(countExact(img, del, run.lo, run.hi + 1, pad + lh - 2, pad + lh),
+             run.count * 2);
+}
+
+void TestCodeEditor::overviewRulerBaseBandPaintProbe()
+{
+    // The ruler gets the same three inks as the gutter (one marker layer, one
+    // ink — the M5/M24 convention), and it paints them FIRST among the marker
+    // layers so the small state marks stay readable over a wide hunk band.
+    //
+    // MEASURED, and recorded because it is a trap: the ruler's OWN viewport
+    // fill (OverviewViewportFill, alpha 26) is drawn LAST and covers the whole
+    // strip whenever the document fits the window — it blends every marker ink
+    // on the strip, which is why the pre-existing ruler probe uses hue
+    // predicates. This probe compares EXACT colors (the theme-routing claim),
+    // so it runs on a document that scrolls, where the frame does not blanket
+    // the band.
+    QStringList bufferDoc, baseDoc;
+    for (int i = 0; i < 300; ++i) {
+        bufferDoc << (i == 150 ? QStringLiteral("CHANGED")
+                               : QStringLiteral("line%1").arg(i));
+        baseDoc << QStringLiteral("line%1").arg(i);
+    }
+    editor->setPlainText(bufferDoc.join(QLatin1Char('\n')));
+    editor->setBaseText(baseDoc.join(QLatin1Char('\n')));
+    QCOMPARE(editor->baseChanges().size(), 1);
+    QCOMPARE(editor->baseChanges()[0].line, 150);
+
+    using Role = qmn::view::CodeEditorTheme::Role;
+    auto* th = editor->theme(); // the theme object is the ink authority
+    const QColor mod = th->ink(Role::BaseChangeModified);
+    const int w = editor->width();
+    const int h = editor->height();
+    const int xs = w - CodeEditor::kOverviewRulerWidth;
+
+    // Negative control: with no base armed the strip carries none of this ink
+    // (and the same window is what the armed leg counts — same chrome, one
+    // variable).
+    editor->clearBaseText();
+    QCOMPARE(countExact(editor->grab().toImage(), mod, xs, w, 0, h), 0);
+
+    editor->setBaseText(baseDoc.join(QLatin1Char('\n')));
+    const QImage img = editor->grab().toImage();
+    // The band sits at the hunk's MAPPED place (the ruler's M7 ratio over slot
+    // space), not anywhere in the strip.
+    const int total = 2 * editor->padding() + editor->visibleLineTotal() * editor->lineHeight();
+    const auto rulerY = [&](int docPx) { return int(qint64(docPx) * h / total); };
+    const int y0 = rulerY(editor->padding() + 150 * editor->lineHeight());
+    const int y1 = rulerY(editor->padding() + 151 * editor->lineHeight());
+    const int litStrip = countExact(img, mod, xs, w, 0, h);
+    QVERIFY2(litStrip >= 2, "no base band in the overview ruler");
+    QCOMPARE(litStrip, countExact(img, mod, xs, w, y0 - 1, y1 + 1));
+
+    // A band the size of the mapped row, in the strip's own inset (g.left()+3,
+    // width-6): the marks do not smear the strip edge to edge.
+    const int bandWidth = CodeEditor::kOverviewRulerWidth - 6;
+    QCOMPARE(litStrip, bandWidth * qMax(2, y1 - y0));
+
+    // Diff mode suppresses the bands exactly like the stripes (one gate, one
+    // story: the two-column chrome owns the changes while it lives).
+    editor->setDiffDocuments(QStringLiteral("x"), editor->toPlainText(), QString());
+    QCOMPARE(countExact(editor->grab().toImage(), mod, xs, w, 0, h), 0);
+    editor->clearDiffDocuments();
+    QVERIFY(countExact(editor->grab().toImage(), mod, xs, w, 0, h) >= 2);
+}
+
+void TestCodeEditor::themeRoleOverrideMovesTheBaseMarkInk()
+{
+    // The M24 anti-hardcoding pin, per kind: the painted ink IS the role's ink,
+    // so a consumer (or a preset) can retheme the git gutter without touching
+    // the paint path. The Breakpoint role's old "fixed red" is the
+    // counter-example this car does not repeat. The pin runs in the GUTTER,
+    // where nothing composites over the stripe (the ruler's viewport fill would
+    // blend the exact-color comparison — the ruler slot records that fact).
+    editor->setPlainText(QStringLiteral("a\nB\nc\nd\ne"));
+    editor->setBaseText(QStringLiteral("a\nb\nc\nd\ne"));
+    QCOMPARE(editor->baseChanges().size(), 1);
+
+    using Role = qmn::view::CodeEditorTheme::Role;
+    auto* th = editor->theme();
+    const QColor before = th->ink(Role::BaseChangeModified);
+    const QColor swapped(17, 231, 133);
+    th->setColor(Role::BaseChangeModified, swapped);
+    QCOMPARE(th->kind(), qmn::view::CodeEditorTheme::Preset::Custom);
+
+    const int gl = editor->foldZoneLeft();
+    const int band0 = editor->padding() + 1 * editor->lineHeight();
+    const int band1 = band0 + editor->lineHeight();
+    const QImage img = editor->grab().toImage();
+    const int litNew = countExact(img, swapped, gl, gl + 16, band0, band1);
+    QVERIFY2(litNew >= 16, "the override did not move the stripe's ink");
+    QCOMPARE(countExact(img, before, gl, gl + 16, band0, band1), 0);
+
+    // Unsetting hands the role back to its fallback (and the stripe follows).
+    th->setColor(Role::BaseChangeModified, QColor());
+    QCOMPARE(th->ink(Role::BaseChangeModified), before);
+    QVERIFY(countExact(editor->grab().toImage(), before, gl, gl + 16, band0, band1) >= 16);
+}
+
+void TestCodeEditor::eachViewOfOneDocumentCarriesItsOwnBaseMarks()
+{
+    // Car D's rule applies to this family too: the base is PER-VIEW state
+    // (like the diff state), while the marks are BUFFER truth — so a mutation
+    // authored by the view that has no base STILL moves the marks of the view
+    // that does. No view gets a stripe it never asked for.
+    qmn::view::CodeDocument doc; // consumer-owned: it must OUTLIVE both views
+    CodeEditor owner(&doc);
+    CodeEditor joined(&doc); // attach order: owner first, then this
+    owner.setPlainText(QStringLiteral("a\nb\nc"));
+    owner.setBaseText(QStringLiteral("a\nb\nc"));
+    QVERIFY(owner.baseChanges().isEmpty());
+    QCOMPARE(joined.hasBaseText(), false);
+    QCOMPARE(joined.baseMarksStatus(), CodeEditor::BaseMarksStatus::NoBase);
+    QVERIFY(joined.baseChanges().isEmpty());
+
+    // The JOINED view authors the edit; the OWNER's marks follow the buffer.
+    joined.applyTextEdits({{1, 1, 1, 1, QStringLiteral("Z")}});
+    QTRY_VERIFY_WITH_TIMEOUT(!owner.baseMarksPending() && !joined.baseMarksPending(), 4000);
+    QCOMPARE(owner.baseChanges().size(), 1);
+    QCOMPARE(owner.baseChanges()[0].kind, CodeEditor::BaseChangeKind::Modify);
+    QCOMPARE(joined.baseChanges().size(), 0); // it never armed a base
+    QCOMPARE(owner.toPlainText(), joined.toPlainText()); // one document
+
+    // Arming the second view is its own ask, and its marks are its own.
+    joined.setBaseText(joined.toPlainText()); // ITS OWN pair: base == buffer
+    QCOMPARE(joined.baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+    QVERIFY(joined.baseChanges().isEmpty());   // its pair matches itself
+    QCOMPARE(owner.baseChanges().size(), 1);   // the OWNER's pair still differs
+    // (one document, two marks stories: the base is per-view state, exactly
+    // like the diff state, while the marks each view computes are buffer truth)
+    // The base is a STRING per view: arming one view never re-arms the other.
+    joined.clearBaseText();
+    QCOMPARE(joined.hasBaseText(), false);
+    QCOMPARE(owner.hasBaseText(), true);
 }
 
 void TestCodeEditor::gutterShiftsTextGeometryAndHitTest()
@@ -13093,5 +13779,32 @@ void TestCodeEditor::storedWorkspaceConfigurationStaysOpaqueAndSignalsOnce()
     QCOMPARE(changed.size(), 3);
 }
 
+// THE MUTATION CONTROLS RUN FOR THIS CAR'S VIEW LEGS — a pointer, so the runs
+// are findable where the pins are (each failure below is witnessed in PLAN's I5
+// close record; a control that does NOT fail is recorded as VACUOUS, never
+// quietly dropped):
+//   1 `gutterWidth()` grows by 6 when a base is armed -> baseMarksNeverMove…
+//     FAILS with four separate reports (the pin checks the four reads
+//     separately, and every one of them moves: gutter 48 vs 42 at the first pin
+//     round and 64 vs 58 at the second): the "a base never moves anything" law
+//     has teeth, and it is a test
+//   2 `baseStripeLeft()` = gutterWidth() + 4 (the stripe crossing into the
+//     numbers) -> baseStripePaintsInsideTheFoldZoneLeftStrip FAILS: the probe
+//     looks INSIDE the fold zone's strip and finds no ink there
+//   3 the live-cap branch made inert -> baseMarksFaceTheTwoCaps… FAILS at the
+//     Stale leg (the face never arrives; the marks would be silently current)
+//   4 the absolute pair cap made inert -> the same slot FAILS at the TooLarge
+//     leg (the pair would be silently diffed, ~90 ms per burst)
+//   5 the kind collapsed to Modify -> baseMarksProjectHunksWithTheirKinds FAILS
+//     at index 0 (kind 2 where kind 0/Insert is the layer's own reading)
+//   6 the role map's Modify fallback moved to BaseChangeAdded ->
+//     themeRoleOverrideMovesTheBaseMarkInk FAILS ("the override did not move the
+//     stripe's ink"): the colors are THEME-ROUTED, not painted by a literal
+//   7 the overview ruler's base band suppressed -> overviewRulerBaseBandPaintProbe
+//     FAILS ("no base band in the overview ruler")
+//   …and ONE control RETIRED AS VACUOUS: remapping ONLY `Insert` to
+//     BaseChangeModified — the ink pin rides a MODIFY hunk, so nothing observed
+//     changed. It is listed here because an unreported vacuous control is worse
+//     than the gap it was meant to close; run 6 above is its replacement.
 QTEST_MAIN(TestCodeEditor)
 #include "tst_codeeditor.moc"

@@ -140,6 +140,69 @@ def run_checks() -> int:
     opt.setSoftWrapEnabled(False)
     assert wrap_hits == [True, False], wrap_hits
 
+    # --- car I5: the change gutter (the wheel's DERIVED view record) ---------
+    # THE RISKY CROSSINGS, pinned here because the codegen log only proves the
+    # generator EMITTED them: a QList<nested record> OUT (`baseChanges`), a
+    # nested enum as a RECORD FIELD (`BaseChange.kind`), a nested enum as a
+    # RETURN type (`baseMarksStatus`), and the record's fields as plain Python
+    # attributes. PINNED REALITY (the 1.19.0 wheel run, 2026-11-29): the record
+    # comes back as a Python list of `qmn.CodeEditor.BaseChange` objects whose
+    # line/span/baseLine/baseSpan read as ints and whose `kind` compares against
+    # `qmn.CodeEditor.BaseChangeKind.*` - the smart-enum the generator puts in
+    # the OWNING class, with no TU of its own. A FRESH editor, so nothing here
+    # disturbs the document/signal legs above.
+    gut = qmn.CodeEditor()
+    MarkKind = qmn.CodeEditor.BaseChangeKind
+    Marks = qmn.CodeEditor.BaseMarksStatus
+    assert hasattr(qmn.CodeEditor, "BaseChange")  # the record type is on the class
+    assert gut.baseMarksStatus() == Marks.NoBase  # no base armed = silence, and
+    assert gut.baseChanges() == []                # an EMPTY LIST, never None
+    assert gut.baseChangesCoarse() is False
+    assert gut.baseMarksPending() is False
+    assert gut.refreshBaseChanges() is False      # the manual door with NO base
+    gut.setPlainText("alpha\nbravo\ncharlie\ndelta\n")
+    gut.setBaseText("alpha\nbravo\nCHANGED\ncharlie\ndelta\n")
+    # The compute is SYNCHRONOUS at the arm door (only edits are debounced), so
+    # the marks read here and now - and this pair is the record's own geometry:
+    # a pure DELETE carries span 0 on the buffer side and anchors at the buffer
+    # line BELOW the removal, while the base side carries the removed line.
+    assert gut.baseMarksStatus() == Marks.Live
+    assert gut.baseMarksPending() is False
+    rows = [(c.line, c.span, c.baseLine, c.baseSpan, c.kind) for c in gut.baseChanges()]
+    assert rows == [(2, 0, 2, 1, MarkKind.Delete)], rows
+    # The status face is an int-reading enum with FIVE members, and the record's
+    # kind is the same shape - both directions of the nested-enum crossing.
+    assert Marks.NoBase < Marks.Live < Marks.Stale < Marks.TooLarge < Marks.DiffMode
+    assert MarkKind.Insert < MarkKind.Delete < MarkKind.Modify
+    # The DEBOUNCE face, out of C++ and into Python: an edit restarts it, and
+    # while it is in flight the marks are the PREVIOUS table with the status
+    # still Live - which is exactly why the app refuses to revert on a pending
+    # table, and why `baseMarksPending()` became a public door.
+    gut.setPlainText("alpha\nbravo\ncharlie\ndelta\nEXTRA\n")
+    assert gut.baseMarksPending() is True
+    assert len(gut.baseChanges()) == 1  # still the OLD table, and Live
+    assert gut.baseMarksStatus() == Marks.Live
+    assert gut.refreshBaseChanges() is True  # the manual door recomputes NOW
+    assert gut.baseMarksPending() is False
+    rows = [(c.line, c.span, c.baseLine, c.baseSpan, c.kind) for c in gut.baseChanges()]
+    assert rows == [(2, 0, 2, 1, MarkKind.Delete),
+                    (4, 1, 5, 0, MarkKind.Insert)], rows
+    # THE MUTUAL-EXCLUSION LAW WITH DIFF MODE, read through the wheel: a base
+    # armed BEFORE diff mode starts is SUPPRESSED, not dropped, and `setBaseText`
+    # inside diff mode touches NOTHING (status DiffMode is the refusal's face).
+    gut.setBaseText("alpha\nbravo\nX\ncharlie\ndelta\n")
+    gut.setDiffDocuments("alpha\nbravo\nP\ndelta\n", "alpha\nbravo\nQ\ndelta\n", "")
+    assert gut.isDiffMode() is True
+    assert gut.baseMarksStatus() == Marks.DiffMode and gut.baseChanges() == []
+    gut.setBaseText("alpha\nbravo\nZ\ncharlie\ndelta\n")  # the refused ask
+    assert gut.baseMarksStatus() == Marks.DiffMode and gut.baseChanges() == []
+    gut.clearDiffDocuments()
+    assert gut.isDiffMode() is False
+    assert gut.baseMarksStatus() == Marks.Live  # back, synchronously, no re-arm
+    assert len(gut.baseChanges()) == 1, gut.baseChanges()
+    assert gut.clearBaseText() is None
+    assert gut.baseMarksStatus() == Marks.NoBase and gut.baseChanges() == []
+
     copies = loaded_libs("libQt6Core.so")
     print(f"qmn module: {qmn.__file__}")
     print(f"signals:    {seen}")

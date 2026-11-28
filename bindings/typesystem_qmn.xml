@@ -86,6 +86,20 @@
                  binds as __eq__. -->
             <value-type name="CompletionItem"/>
             <value-type name="HoverRange"/>
+            <!-- CAR I5 (the git gutter, 2026-11-28): the change-mark record the
+                 gutter paints and the read doors report — the list element of
+                 baseChanges(), the same value shape as the records above, and
+                 its `kind` field is a nested enum class exactly like Diagnostic's
+                 `severity`. THE WHEEL CROSSING IS TAKEN HERE, not deferred: the
+                 record is born on an ALREADY-BOUND class with plain Qt types, the
+                 view's own change story is exactly what a Python user driving the
+                 editor wants to read, and `qmn.Monaco`'s parity surface has always
+                 carried the editor's decoration records. Two nested enums ride with
+                 it (no extra TU since Shiboken 6.8 emits smart enums inside the
+                 owning class's TU). -->
+            <value-type name="BaseChange"/>
+            <enum-type name="BaseChangeKind"/>
+            <enum-type name="BaseMarksStatus"/>
             <enum-type name="TokenKind"/>
             <enum-type name="Severity"/>
             <enum-type name="RevealMode"/>

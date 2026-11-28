@@ -31,7 +31,13 @@ target_link_libraries(qmn-demo PRIVATE qmn_demo_app)
 # glue or search type itself (the SearchSession/SearchQuery uses all
 # live in IdeWindow.cpp).
 qt_add_library(qmn_ide_app STATIC
-    IdeWindow.cpp)
+    IdeWindow.cpp
+    GitFace.cpp    # car I5: the read-only git face (its own TU: QProcess and the
+                   # git records stay out of IdeWindow.hpp, and the header carries
+                   # a fwd-decl — so tst_ide compiles against the window's doors
+                   # alone and never names a git type. Qt6 Core only, like the
+                   # search/fuzzy layers, though this one is APP code, not a lib)
+    GitFace.hpp)
 target_link_libraries(qmn_ide_app PUBLIC qmn_view)
 target_link_libraries(qmn_ide_app PRIVATE qmn_glue qmn_search qmn_fuzzy)
 
