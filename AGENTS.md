@@ -589,8 +589,10 @@ steps PROBE-OK on clangd 23.1.5) →
   decision; the frozen-surface/additive + wrappability + skip-honesty laws ride
   UNCHANGED** → Grapheme segmentation
   is OWNER-EXCLUDED from this gate (its own future train — the README
-  not-implemented record stays). The full design record is the PLAN.md
-  "GATE 3" section — read it (and the "GATE 2" records it consumes)
+  not-implemented record stays). The full design record is the
+  **`PLAN-archive.md`** "GATE 3" section — read it (and the "GATE 2" records
+  it consumes, also in `PLAN-archive.md` since the 2026-11-30 split; GATE 4's
+  records LIVE in `PLAN.md`)
   before starting a car. Never start work for a later gate while an
   earlier one is open.
 - The frozen surface widens **only additively** (Gate 1.5 precedent): no new
@@ -1455,7 +1457,11 @@ wall-clock).
 ## Reference points
 
 - Layering + roadmap + perf targets: `README.md`. Phased plan with DoD and
-  risks (gate definitions, parity mapping, decided divergences): `PLAN.md`.
+  risks (gate definitions, parity mapping, decided divergences): `PLAN.md`
+  (the working record — GATE 4 and every gate opened after it) and
+  `PLAN-archive.md` (GATE 1/1.5/2/3 records, moved WHOLE — nothing edited —
+  at the 2026-11-30 compaction split; the md5 table of the moved segments is
+  in that file's header and its split commit).
 - What shipped per milestone (through v1.5.0): `CHANGELOG.md`.
 - Vendored tree-sitter pins + query provenance + the json scm deviation:
   `third_party/tree-sitter/VENDORED.md`.
