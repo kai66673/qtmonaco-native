@@ -12,11 +12,18 @@ no car I7 is opened**. Cars I0+I1 CLOSED at 1.15.0, car I2 at 1.16.0, car I3 at
 1.17.0, car I4 at 1.18.0, car I5 at 1.19.0, car I6 at 1.20.0: the ORDERED train
 I0…I6 is COMPLETE as ordered and the LEDGER has NO open entry (its five catches all
 closed — `setSelection`, `startList`/`fileListed`, the `qmn::diff` promotion,
-`baseMarksPending`, the wheel's diff-link shape). **NO TRAIN IS OPEN: the next train
-is the owner's to name**, and the records already carry its seeds (symbol quick-open
-behind `LspHub::requestWorkspaceSymbol`, the per-producer diagnostics replace the
-LspHub/tasks coexistence limit needs, the grapheme train, a blame train that would
-stand on the exported `qmn::diff`, and GATE 3's still-deferred S2/Py) — gates and the frozen surface
+`baseMarksPending`, the wheel's diff-link shape). **GATE 5 IS OPEN — the owner
+NAMED the train USE on 2026-11-29 and its opening record (2026-11-30) is the
+"USE train" section of `PLAN.md`: ordered cars U0 inlay display-mode + paint
+policy → U1 virtual space → U2 settings (app file + `.qmn/settings.json`, with
+LEDGER catch #6: THE IDE HAS NO SAVE FACE AND EVERY TAB OPENS DIRTY) → U3 the
+diff TAB (blame and the diff panel are owner-LIFTED exclusions at this opening)
+→ U4 blame per-tab mode. Read that opening record before any USE work; GATE 1–3
+records now live in `PLAN-archive.md` (moved WHOLE at the 2026-11-30 split)** —
+the seeds not taken into USE stay carried by the records (symbol quick-open behind
+`LspHub::requestWorkspaceSymbol`, per-producer diagnostics behind the LspHub/tasks
+coexistence limit, the grapheme train — still owner-excluded, and GATE 3's
+still-deferred S2/Py).
 
 - Gate 1 (editor v1) froze the public API at tag `v1.0`; Gate 1.5 (usability
   train M20–M24) closed 2026-11-12 at tag `v1.5.0`; **GATE 2 CLOSED

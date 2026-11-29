@@ -19,16 +19,15 @@ GATE 1 froze the editor API at tag `v1.0`; GATE 1.5 closed at `v1.5.0`;
 GATE 2 closed at `v1.9.0`/`v1.9.1`; GATE 3 closed at `v1.14.0…v1.20.0`
 (S2/Py DEFERRED by owner decision); GATE 4 — the IDE dogfood train —
 CLOSED 2026-11-29 at tag `v1.20.0` with the LEDGER's five catches all
-CLOSED and NO open entry. **NO TRAIN IS OPEN: the next gate (the owner
-has named the train USE) opens only when its opening record is written
-into this file, and that writing is preceded by THIS compaction pass.**
-Deferred / owner-excluded seeds the opening record will read: symbol
-quick-open behind `LspHub::requestWorkspaceSymbol`, per-producer
-diagnostics (the LspHub/tasks coexistence limit), the grapheme train
-(still owner-excluded per gate), a blame train standing on the exported
-`qmn::diff` (exclusion now LIFTED — see the USE opening), GATE 3's
-S2/Py, and the inlay-hint fixes (paint-policy + display mode). The
-gate history below is read top-down: GATE 1 → 1.5 → 2 → 3 → 4.
+CLOSED and NO open entry. **GATE 5 — the USE train — OPENED 2026-11-30:
+its opening record is the "GATE 5" section below, written the same day as
+this compaction split, after the §measurements it consumes were taken**
+(the owner named the train USE on 2026-11-29). Deferred / owner-excluded
+seeds NOT taken into USE (they stay carried): symbol quick-open behind
+`LspHub::requestWorkspaceSymbol`, per-producer diagnostics (the LspHub/tasks
+coexistence limit), the grapheme train (still owner-excluded), GATE 3's
+S2/Py. The gate history below reads top-down: GATE 4 (here, frozen) and
+GATE 5 (here, OPEN); GATE 1 → 1.5 → 2 → 3 live in `PLAN-archive.md`.
 
 ## Product model — two gates + interlude (decided 2026-11-09; 1.5 added 2026-11-12)
 
@@ -2947,7 +2946,252 @@ call is made by the codegen log, never by intent.
    explicitly carried; a hole found and not written down is worse than
    the hole.
 
+# GATE 5 — the USE train (opened 2026-11-30, owner decision)
+
+**OPENING RECORD, written before the first line of code** (the law every gate
+here obeyed; GATE 4's close froze the ledger with NO open entry, and this
+opening already earned its first catch — see the LEDGER section — so the rule
+"catches are written before any workaround" started paying on day one).
+
+**WHAT THE OWNER NAMED:** the train is **USE**. Four feature asks plus two
+fixes, all dogfooded exactly where GATE 4 left the surface — `qmn-ide-demo`
+living ONLY on the exported/public doors:
+
+1. a **diff view in a separate tab**, triggered by a user action;
+2. **blame as a mode toggle** (per-tab — owner answer);
+3. **project settings** overriding app settings, applied to all open editors;
+4. a **project session** — open editors + dock layout restored at open;
+5. fix: **inlay hints overlay text** (the reported symptom);
+6. fix: **no display setting for inlay hints** (off / always / while Ctrl held).
+
+**TWO OWNER EXCLUSIONS LIFTED at this opening** (owner answer, 2026-11-29):
+blame — excluded at GATE 4 I5/I6 ("a blame train would stand on the exported
+`qmn::diff`"; the export shipped at I6 machine J1, now this train stands on it);
+and I6's recorded decline of an app-side two-column diff panel (p.(d)) — the
+diff TAB is exactly that panel, now accepted. The grapheme train STAYS excluded
+(no answer lifted it); no terminal; ctest stays TEN entries (a car that adds a
+support binary adds no ctest entry — the I4/I5/I6 precedent).
+
+**CONSTANTS (never in question, inherited whole from GATE 4):** the frozen
+surface widens only additively; every new public door speaks Shiboken-wrappable
+plain Qt types; a leg that cannot run prints as a skip, never a pass; ctest is
+the far-side oracle where a far side exists (fakeserver/dapfake/faketask class;
+clangd and live adapters NEVER in ctest; the GIT SPAWN LAW rides blame whole —
+ctest spawns git only over a scratch repo the slot builds, NEVER this repo and
+NEVER a user tree); no vision — every face pinned by state/numbers; caps and
+thresholds are NAMED class constants a test can name, chosen FROM the opening
+measurement (this section carries the measurements), NEVER borrowed; every skip
+face COUNTED AND SHOWN; wall-clock is a run class, never a budget; a live ritual
+is never a ctest entry; the opening record of each car is written before that
+car's first line of code; car boundaries only, never mid-car surgery.
+
+**RECORD PLACEMENT (new gate-level law, decided at this opening):** GATE 1/1.5/2/3
+live in `PLAN-archive.md` (moved WHOLE at the 2026-11-30 split, md5 table at the
+archive header); GATE 4 is CLOSED and its text is FROZEN — the record of a closed
+gate is never edited (the one exception is a WRONG FACT inside a close record —
+the ctest-count fix at the GATE 4 close is the precedent — and the fix rides a
+commit, never a silent rewrite). New laws ride NEW openings. If PLAN.md outgrows
+~500 KB again, the same split move repeats for the oldest closed gate.
+
+## THE LEDGER rule continues (GATE 4's five catches all closed; this gate starts at #6)
+
+The rule is unchanged: when the app living only on the exported surface needs a
+door that does not exist, the HOLE is written here before any workaround, and it
+closes additively in a car — never by a trick that hides the hole.
+
+- **CATCH #6 (found by the USE opening probes, 2026-11-30): THE IDE HAS NO SAVE
+  FACE, AND EVERY TAB OPENS DIRTY.** Measured, not feared: 12/12 real tabs of this
+  repository report `isModified() == true` right after `openFile`; the chain is
+  `IdeWindow::addEditorTab` → `CodeEditor::setPlainText` → the replace bracket
+  closes through `CodeDocument::emitEditTrio`, which sets `modified_ = true` and
+  emits `modificationChanged(true)`; `markSaved()` (already PUBLIC on
+  `CodeDocument`) is called by NOTHING in `src/app/` (grep empty), and there is no
+  save chord, no palette row, no `saveFile` door anywhere in the IDE. Why it
+  BLOCKS this train: the diff tab's "unsaved (disk↔view)" face would be TRUE
+  forever, and the session's dirty flag is meaningless. Resolution rides **U2**
+  (the session car — the car whose face cannot exist without it): call
+  `markSaved()` right after the load, add the save door + a palette row (chord:
+  an opening question at U2, the mask audit decides). BEFORE the fix, tst_ide
+  pins the defect honestly (all-open-dirty as a named face); AFTER, the same slot
+  flips to all-open-clean, and the flip is the tripwire.
+
+## Measurements this opening consumes (probe witnesses; the scratch tools live in
+`/tmp/opencode/`, are NEVER committed, and the gate's law says these numbers —
+not memory, not a borrowed default — pick the caps)
+
+**Inlay (live clangd 23.1.5 through `LspHub`, real repo files; logs
+`use-inlay-1/2/3/5.log`):** all hint kinds: 314–1 050 hints, 93% of anchors ON
+TEXT, 0% at EOL; the "paint only at whitespace/EOL" policy paints **0 of 1 050
+(0.0%)**; gap-left placement: 0 too (mean gap 1.04 cells, mean label 6.8–13.2).
+clangd 23.1.5 FACE (measured, load-bearing): NO CLI inlay flags (`--help`: none),
+`initializeOptions.InlayHints` via `initializeTemplate` changes NOTHING (the
+314-with-same-mix BEFORE witness is logged) — the ONLY kind lever is the project
+`.clangd` file (`InlayHints:` block: `Enabled/ParameterNames/DeducedTypes/
+Designators/BlockEnd/DefaultArguments/TypeNameLimit`). With the subset config
+(`ParameterNames/Designators/DefaultArguments` off): **60 hints, 0 on-text
+anchors, 26.3% of ink over code (was 82.5%), policy paints 38 of 60 (63.3%)**;
+22 type-trail hints at 1-cell whitespace runs STAY unpainted — the skipped-counter
+face prints. Hub laws read back: `kInlayHintRangeLines=2000`,
+`kMaxLspInlayHints=500`, `kHintRefreshMs=300`. Ctrl face (log
+`probe_ctrl_offscreen.log`): a bare Ctrl press REACHES an ordinary widget's
+`keyPressEvent` (`Key_Control` is unclaimed in the view's table); offscreen
+`queryKeyboardModifiers()` LIES after release (stale `ControlModifier`) — the view
+keeps its OWN counter and resets on focus-out; autoRepeat repeats presses; a bare
+Ctrl fires NO window chord; detect by KEY, not by `modifiers()==ControlModifier`.
+
+**Blame (live ritual over this repo, `use-blame-1/2/3.log`; 118 commits, 263 tracked
+files):** `git blame --porcelain` 5.4–6.2 ms (119 lines) → 63–70 ms (CodeEditor.cpp
+10 951) → 81–88 ms (13 811) → 195–220 ms (530 369; wire 46.8 MB / 1 060 746 lines);
+`--line-porcelain` ≈50× worse at scale (11–23 s at 530k; 250 ms at 11k; 328 ms at
+13.8k); `-M -C -C` up to 250× (125 s at 530k, and even 1.4 s on a 119-line header —
+it searches the tree) → **the blame face NEVER asks `-M -C -C`**; eight files in a
+row: 514 ms, 64 ms/file. These curves, not a guess, set U4's caps as named constants.
+
+**Session (`use-session-1/2.log`, real `IdeWindow` offscreen, 12 tabs of this repo):**
+`QMainWindow::saveState()` = **184 bytes raw / 248 base64** for the four docks; the
+full 12-tab payload (paths+caret+dirty+docks) = **1 446 bytes compact**; one file
+write ≈ **13 µs** (300 writes = 3.9 ms) — the argument is tree-noise, not cost.
+Churn faces: 26 typed chars = 26 `cursorMoved` + 26 `textChanged`; 100 Left presses
+= 100 `cursorMoved`; closing 10 tabs = 1.6 ms. HONEST ABSENCE found: `documentUri()`
+is EMPTY on a plain IDE tab (the hub mints a uri only for a claimed language) — the
+path home is the tab bar's own `tabData(i)` (the same value `openFile` matches for
+the one-tab-per-path law), so the session file stores THAT path.
+
+**Disk face for the diff tab (log `use-cost-1.log`):** working-tree read with the
+loader's newline fold: 262 files / 15.9 MiB in 89.9 ms; p50 = 35 µs, p95 = 655 µs,
+max = 17.9 ms (3.8 MiB); `setPlainText` over the ten largest 20–1 076 µs;
+`LineDiff::compute` on 120k-line pairs 5–10 ms (arithmetic is NOT the cost — the
+delivery is, car I6's finding again); the view's arm door on the same pairs 23–32 ms;
+`document()->lineText()` ≈0.1–0.2 µs/line. A re-read AT THE ASK is sub-millisecond —
+so the "unsaved" face follows I5's trigger discipline: read on demand, NO watcher,
+NO polling (the no-watcher decision is NOT silently revisited).
+
+## Train ordering (DECIDED at this opening, owner-confirmed shape; re-order allowed
+only at a car boundary, never mid-car)
+
+**U0 → U1 → U2 → U3 → U4**, closing version rhythm per the single/pair-close
+precedents (each close bumps the TWO package literals + the wheel half + pydemo's
+fourth — the full close ritual GATE 4 froze):
+
+- **U0 — inlay display mode + the paint policy** (the two fixes, one car; bumps
+  package to 1.21.0). View: `CodeEditorOptions` grows the 15th knob, an
+  `InlayHintsMode{Off,Always,WhileCtrl}` enum + its 15th signal — WHEEL NOTE
+  pinned up front: `CodeEditorOptions` is NOT bound today, so this knob crosses
+  only if the three copies grow (a `<value-type CodeEditorOptions>` + an
+  `<enum-type>`; the predict-TU-names-then-confirm-against-the-generator-list
+  ritual is mandatory — the 1.6.1/1.7.0/1.19.0 drift trio). Paint POLICY hides
+  hints, it NEVER calls `setInlayHints({})` (single-writer/fed-bit law: LspHub
+  and DapHub own the door). Anchor policy: paint at EOL or where a whitespace
+  run fits the label; everything else is SKIPPED with a COUNTED, SHOWN face.
+  Ctrl face: the view owns it (owner answer), per the probe laws above.
+  Opening questions U0 must answer before code: the skipped-counter face wording;
+  whether `.clangd` RECOMMENDATION lives (the owner's standing answer: the IDE
+  RECOMMENDS, never writes silently; the full choice — what is recommended, where
+  the face lives — was explicitly deferred by the owner to THIS car's opening);
+  and the knob's wheel crossing yes/no (numbers above feed it).
+- **U1 — virtual space** (the hint-overlap root, its own machine; cost measured
+  FIRST at its opening: 268 of 314 hints fit without a shift, 14.6% would shift,
+  max asked 10 cells; the frozen-surface law binds hard here — any layout change
+  must ride the existing mapping math, and the geometry-law-as-test discipline
+  from I5 (`gutterWidth`/`contentLeft`/`foldZoneLeft` byte-identical armed vs not)
+  is the template). DEFERRABLE by the owner at U1's opening with recorded
+  consequence: hints inside a line stay ABSENT, not overlapping — a named,
+  measured state (0-paint truth included).
+- **U2 — settings: app file + `.qmn/settings.json`** (the third close, minor +1
+  again — the rhythm is one MINOR per shipping car, the GATE 3/4 precedent). The
+  chain (owner answer): view defaults → app-level file in STANDARD paths, whose
+  ABSENCE IS NOT AN ERROR → `.qmn/settings.json` per project; the precedence table
+  is DATA in the record before code; `src/app/EditorSettings.hpp` (15 fields +
+  the drift tripwire) is the basis; project settings apply to ALL open editors AND
+  to editors opened later (law: applied-options state lives per document, the
+  view's language/properties precedent). tst_ide MUST swap/restore
+  `XDG_CONFIG_HOME` like car I5 swaps PATH — the swap-and-restore-before-any-further-claim
+  law, negative control included. Depends on catch #6's save face only for the
+  settings-dirty story, not for the feature; the save face itself lands at U2.
+- **U3 — the diff TAB** (three faces, owner answer: unsaved disk↔view;
+  uncommitted disk↔HEAD; uncommitted view↔HEAD; the tab is READ-ONLY, the M19 lock
+  rides). App grows a NEW disk-reader face (measured above) + a re-read rule (at
+  the ask, same trigger discipline as git). The view's M10 diff-mode doors already
+  exist — ZERO new view API expected; no new chord (F7/Shift+F7 are view-bound and
+  diff-gated already; the trigger is a user action at the tree/palette, the
+  chord-mask audit rides anyway). THE PRECEDENCE TABLE — diff mode ↔ base marks ↔
+  blame marks — MUST be NAMED IN THIS CAR'S OPENING before code (I5's
+  diff-suppresses-marks-and-clearing-restores law is the base row; blame adds the
+  third row; the owner's per-tab blame decides the interaction shape).
+- **U4 — blame as a per-tab MODE** (last car; the exclusion lift lands here).
+  App side: `GitFace` grows its blame call — `--porcelain` wire ONLY (the measured
+  curves; `--line-porcelain` and `-M -C -C` refused BY POLICY, recorded with the
+  numbers); every blame refusal wears a `blame-` NAME (the I5/I6 vocabulary law:
+  the pairing's refusals were `rename-`-prefixed for exactly this reason); caps
+  are named class constants picked from the curves; the spawn law rides ctest
+  whole (scratch repos only; pathological faces from fake tools on PATH). View
+  side: the view NEVER spawns and stays VCS-blind — blame arrives as TEXT/labels
+  handed by the app (the `setBaseText` shape); which door carries per-line labels
+  is U4's opening question (additive-only binds the answer; the M5 decoration
+  family and the I5 record shapes are the candidate homes). Chord: mask audit
+  decides (the view's frozen table binds no `Key_L` — the Alt+J/Alt+K precedent).
+  A blame train standing on `qmn::diff`: GATE 4 wrote that a future blame train
+  would stand on the exported layer — this is that lift; whether blame's own
+  label math spends `qmn::diff` arithmetic is U4's opening, NOT this record's.
+
+## Laws this gate inherits explicitly (so no car re-derives them)
+
+- **`.clangd` law (from the measured clangd-23 face):** the IDE NEVER writes into
+  the user's tree silently; it may RECOMMEND, loudly, and the recommendation can
+  be refused; WITHOUT a subset config the paint-policy face honestly prints
+  "paintable 0%" as the TRUTH, not as a refusal (the `--git-report` posture: exit
+  the ask honestly, never fake a pass).
+- **Session git-noise law:** `.qmn/session.json` would itself show as git noise —
+  the answer is the STATUS FACE KNOWS ITS OWN FILE AND DOES NOT PAINT IT (plus the
+  write debounce waited on through its OWN face — catch #4's law: an interval is a
+  cost policy, `kSessionWriteDebounceMs` PRIVATE ON PURPOSE, never a magic number
+  a test chases), NEVER gitignore magic.
+- **Blame spawn gate:** the per-tab face gates the spawn (blame re-arms at tab
+  switch ONLY when the mode is on for that tab — car I5's "typing costs no spawn"
+  law extended: a mode OFF costs nothing; U4's negative control proves one spawn
+  per switch when on, zero when off).
+- **Three-copies law** (bindings) and the **two-plus-one-plus-one version literals**
+  ride every wheel-shipping close, unchanged.
+- **Wheel honest-absence pair** rides U0: if the knob does NOT cross, the parity
+  test pins its absence BY NAME (the I5/I6 shape), and the shelf literal stays
+  1.2.0 (a view knob is not glue).
+
+## GATE 5 risks (the short list; each car's own record grows its risks)
+
+1. The knob crossing at U0 touches `CodeEditorOptions` — a NEW bound class: the
+   drift trio (typesystem/CMake/`--codegen` CLI) is where three past incidents
+   lived; mitigation is the predict-then-confirm ritual + a codegen audit read
+   BOTH ways (C17/C18 controls are the templates).
+2. Blame × base-marks × diff-mode interaction at U3/U4 — three features each
+   derived from a "base"; mitigation: the precedence table named BEFORE code, and
+   the I5 geometry-law-as-test extended to the blame face.
+3. Session restore touching focus/outline ordering — the I3 "session open lands
+   BEFORE addTab" order law is a TRIPWIRE at U2, not a suggestion.
+4. catch #6 fix flips a pinned defect face — the flip itself must be a named
+   slot pair (before/after), never a silent edit of the old pin.
+5. Live-clangd legs stay rituals — U0's subset numbers ride the wheel-free C++
+   side; ctest never gains a clangd dependency (the law rides unchanged).
+
+## NOT in this gate (recorded at the opening, so nothing is implied)
+
+Grapheme segmentation (owner-excluded from this gate — its own future train);
+a terminal (owner decision, unchanged); symbol quick-open behind
+`LspHub::requestWorkspaceSymbol` (the seed STAYS carried, still no consumer ask);
+per-producer diagnostics (the LspHub/tasks coexistence limit — no USE face asked
+for it; the seed stays); GATE 3's S2/Py (still DEFERRED — not lifted here);
+wheel crossing for `qmn::search`/`qmn::fuzzy` (no Python consumer asked);
+`qmn.Monaco` shim changes beyond what a crossing forces (the honest-absence pair
+rides every new surface).
+
+---
+
 ## Top risks
+
+> NOTE (2026-11-30): this is the ORIGINAL pre-Gate-1 risk list, kept verbatim as
+> history; its items were retired one by one by the gates that closed since —
+> risks #1/#4/#5/#6/#8 are closed facts now, and each closed gate carries its own
+> risks section (GATE 1–3 in `PLAN-archive.md`, GATE 4 and GATE 5 here). Read the
+> GATE 5 risks section above for what is actually live.
 
 1. **Qt drift + host toolchain mismatch** — Arch's system Qt rolls forward
    while PySide6 lags and ships its own. Always build against the venv's
