@@ -5032,9 +5032,12 @@ REPAIRED 1.15.0 wheel (callable through the wheel, produced the
 expected selection); pydemo's fourth literal + its headless smoke
 green at both wheels. **I3 CLOSED at 1.17.0, I4 at 1.18.0 and I5 at
 1.19.0 (each car's own record below) — the ORDERED train I0…I5 is now
-COMPLETE as ordered, and whether GATE 4 closes or grows a car I6 is the
-OWNER'S question, asked at the I5 close: no car is open until it is
-answered.**
+COMPLETE as ordered. The OWNER ANSWERED that question at the very next session
+(2026-11-29): **GATE 4 does NOT close yet — car I6 is OPENED as the diff-export
+car**, the car that answers catch #3 at its own level (the layer's promotion to a
+real export is a GATE-level decision, and the gate made it). Ordering stays
+DECIDED (see the train line): I6 is the last car of the gate unless the owner
+opens another.**
 
 **WHY (the owner's words, paraphrased):** a showcase that mirrors
 itself proves the surface is SELF-consistent; it does not prove the
@@ -5110,7 +5113,8 @@ I0+I1 are planned to land and close as ONE version (1.15.0 target —
 the two cars are one shape: an app skeleton + the lib it consumes;
 revisit at close if I1 slips).
 
-## Train ordering (DECIDED 2026-11-28): I0 → I1 → I2 → I3 → I4 → I5
+## Train ordering (DECIDED 2026-11-28): I0 → I1 → I2 → I3 → I4 → I5; I6 OPENED at
+the I5-close answer (2026-11-29, owner decision)
 
 ### Car I0 — `qmn-ide-demo` skeleton: project folder, tree, tabs
 
@@ -6820,25 +6824,161 @@ the car's own TEST asked for a fourth door (ledger catch #4):**
   pointer) rebuilt the test binary after the fifth run, and `ninja: no work to do`
   between that rebuild and the run proves the run faced the tree this close ships.
 
-### Car I6 — NOT CHOSEN
+### Car I6 — diff-export (OPENED 2026-11-29, owner answer at the I5 close)
 
-The ordering question is the OWNER'S, asked at this close: no car is open until
-  it is answered. Nothing is decided about I6. What the ledger already
-  carries, in the order the catches surfaced: the `qmn::diff` EXPORT face (the only
-  still-open API HOLE, catch #3), the symbol quick-open that needs
-  `requestWorkspaceSymbol` (carried since I3), the per-producer diagnostics
-  replace (I4's recorded coexistence limit), other toolchain matchers (I4), and
-  the git follow-ups this car NAMED but did not take (a watcher or a poll,
-  rename detection, a staged-vs-HEAD base, blame). To that list car I5 adds two
-  WHEEL carries, neither an API hole: `qmn::search` and `qmn::fuzzy` still cross
-  NO wheel because no Python consumer has asked (and I5's crossing is now the
-  worked example of what asking costs — typesystem + TU list + the Python pins +
-  three controls with teeth), and the `BaseChange` record's write side (an app
-  that hand-pushes a base and reads hunks from Python) has NO door for a second
-  document, because the attach ctor stays `remove="all"` — the car-D lifetime
-  question the bindings note already carries. Read the ledger before proposing a
-  car, and ASK before designing one.
+THE OWNER'S ANSWER TO THE I5-CLOSE QUESTION: the gate grows ONE more car, and it
+answers the ledger's ONLY still-open API hole at the level the ledger named it —
+**`qmn::diff` crosses from internal, link-only to a real export**, with a real
+app-side consumer and a real Python consumer behind it. CATCH #3 THUS MOVES FROM
+"OPEN AND NAMED" TO "OPENED, THE CAR IS HERE": the promotion is a GATE-level
+decision and the gate made it; the car's job is to execute it in the `qmn::search`
+/ `qmn::fuzzy` shape and to CLOSE the catch with its own record.
 
+**THE OPENING AUDIT (ran BEFORE any design, as always). The facts:**
+- The layer's shipped arithmetic is ALREADY sufficient for the consumer this car
+  names: `LineDiff::Result` carries maximal hunks (`originalLine/Count`,
+  `modifiedLine/Count`) and the alignment rows; **the line-level edit distance is
+  derivable, not a new face — `D = Σ(originalCount + modifiedCount)` over the
+  hunks is exactly insertions + deletions**, and the minimality law ("the edit
+  count is minimal when `budgetExhausted == false`") is pinned in `tst_diff`
+  against a naive LCS DP. Git's rename ratio `1 − D / max(n_old, n_new)` is
+  therefore pure app-side arithmetic over ALREADY-SHIPPED records. **NO new kernel
+  and NO new face in `src/diff/` unless a consumer of THIS car asks for it** — a
+  similarity SCORE door is app-side policy (threshold + caps + refusals are ours),
+  not the layer's business.
+- The seam today: `src/diff/CMakeLists.txt` sets `EXPORT_NAME internal_diff`, the
+  headers are NOT installed, and the only consumer is `qmn_view` (PRIVATE link;
+  `#include "diff/LineDiff.hpp"` lives INSIDE `CodeEditor.cpp`, never in a public
+  view header). Promotion shape = the `qmn::search` precedent verbatim: `EXPORT_NAME
+  diff` + `install(FILES LineDiff.hpp WordDiff.hpp …)`; the export set stays the
+  SINGLE `qmnTargets` + `qmnConfig.cmake` (only the glue shelf has its own Config),
+  and `qmn_view`'s `$<INSTALL_INTERFACE:qmn::internal_diff>` line re-names to
+  `qmn::diff`. `tst_diff` ALREADY is a ctest entry ⇒ **ctest stays TEN**.
+- The layer has THREE compute sites inside the view today (M10 diff mode, M10b
+  inline word wash, I5 base marks) — all keep working through the same link; the
+  promotion changes PACKAGING, not callers.
+
+**A NEW LEDGER CATCH THE OPENING AUDIT FOUND — catch #5, OPENED at the OPENING
+(before any code, which is exactly what the ledger rule is for): the PYTHON
+crossing has NO link home for the extension.** The `_qmn` extension links
+`qmn_view`/`qmn_glue`; since 1.19.0 `qmn_view` PRIVATE-links the diff layer, and
+CMake DROPS a PRIVATE archive from a STATIC export, so at wheel-import a Shiboken
+wrapper for `LineDiff::compute` would meet `undefined symbol: …LineDiff7computeEP…`
+— the 1.7.0 drift class again, this time on the LINK side rather than the TU-list
+side. `pyproject.toml` compiles the project from source, so the fix is a wheel-build
+link entry; the honest ORDER is a codegen + import PROBE FIRST (machine J3's first
+leg), so the crossing's shape is read off the generator before anyone writes a
+wrapper by hand.
+
+**OWNER DECISIONS AT THE OPENING (asked before a line of code, the gate's ritual):**
+- (a) **The consumer is rename-aware arming, and its visual face is ONE thing**:
+  a renamed file's gutter. The tree stays EXACTLY as I5 shipped it (red `D` +
+  green `??` pair, the recorded divergence NOT touched), `GitStatusDelegate` and
+  the ink table `gitTreeColorFor` are NOT edited, and NO new tree face appears.
+  What changes: for a deleted/added PAIR that the app's similarity arithmetic
+  calls a rename, the app reads `git show HEAD:<OLD path>` (STILL the same three
+  calls — no fourth git call is invented) and arms the open tab's base from the
+  OLD blob, so the view paints marks instead of the `no-blob` refusal face. THE
+  LAYERING LAW OF I5 RIDES UNTOUCHED: the view learns NOTHING about renames — its
+  marks are still VCS-blind, the word "rename" never enters a view type, and the
+  arming stays a plain string handed through `setBaseText`.
+- (b) **The wheel crossing IS TAKEN, and its consumer-ask is named**: raw
+  `qmn.LineDiff` / `qmn.WordDiff` for Python code that wants hunks WITHOUT a
+  widget (`Monaco.open_diffs` already exists and is the VIEW's two-column mode —
+  it was never an answer to "give me hunks"). THE BIGGEST CROSSING YET: two
+  owner classes + SIX nested records (`Hunk`, `Row`, `Result`, `Token`, `Span`,
+  `Result`) = EIGHT new bound types, all plain-Qt-typed, none a QObject. THE SHIM
+  GETS NOTHING — qtmonaco's audited face carries NO diff arithmetic, so an
+  invented `Monaco.diff_lines` would be the fake parity hook the parity test
+  exists to refuse; the honest-absence PAIR (shim absent, raw present) is pinned
+  BOTH ways, exactly as I5's `set_base_text` pair was.
+- (c) **blame STAYS OUT** (the I5 owner-exclusion not lifted): this car's record
+  writes that the exported layer is the PREPARATION a future blame train would
+  stand on (provenance by composing hunks across successive blob pairs), and stops
+  there — no history reads, no annotation surface, no blame face.
+- (d) NO watcher/poll (I5's cost decision not revisited), NO staged-vs-HEAD base
+  door, NO app-side diff panel (the view's diff mode owns two-column UI).
+
+**MACHINES:**
+- **J1 — the promotion (packaging, not arithmetic).** `EXPORT_NAME diff` +
+  installed headers; `qmn_view`'s INSTALL_INTERFACE line re-named; the packaging
+  smoke's target audit reads the installed `qmnTargets` BOTH ways — `qmn::diff`
+  PRESENT, `qmn::internal_diff` GONE (the promotion's own face); an external
+  `examples/consumer` leg (a THIRD smoke TU) drives `LineDiff::compute` + a
+  `WordDiff::compute` span over the INSTALLED package and pins the `D = Σ counts`
+  identity against the expected hunks (the derivation the app will lean on, pinned
+  OUTSIDE this repository). `tst_diff` rides unchanged plus the D-identity leg.
+- **J2 — the app-side rename arithmetic + arming.** `GitFace` keeps its THREE
+  calls and adds NO fourth: the status map's `D`-rows and the untracked/added rows
+  are the CANDIDATES, and the app's pairing runs the layer over blob pairs it has
+  already read. EVERY LIMIT IS A NAMED CLASS CONSTANT A TEST CAN NAME (the I4/I5
+  posture): a minimum-similarity threshold (the VALUE is a J2 opening question to
+  the owner — the project does not silently adopt a borrowed default), a
+  candidates-per-refresh cap, a pair-size cap reusing the existing blob-bytes cap
+  (the `binary` face refuses BEFORE any compute — `headBlob`'s NUL-bytes test at
+  GitFace.cpp:408 is the gatekeeper, so a binary pair never reaches the layer), and
+  an ambiguous-candidate refusal (two plausible old paths for one new path = NO
+  rename face, said by NAME; a rename the app is not sure about stays the honest
+  I5 divergence). The arm door: `openFile`/tab arming consults the rename pair map
+  BEFORE answering `no-blob`, and `gitBaseFaceForPath` for a renamed path answers
+  the ARMED face ("" = a base IS armed) while `gitBaseSummary()` carries the
+  from-path truth — the sentence stays made in ONE place. Pins in `tst_ide` over
+  the scratch-repo law (git spawned only at a test-built `QTemporaryDir`): a real
+  `git mv` + an edit ⇒ the gutter marks arrive, the old path's `no-blob` pair
+  stays visible in the tree, an over-cap or binary pair refuses BY NAME, an
+  ambiguous pair refuses, and the view's type set is grepped for the VCS-blindness
+  law. Mutation controls with teeth, named in the pointer blocks as I5's are.
+- **J3 — the wheel crossing.** FIRST LEG = the codegen+import PROBE (catch #5's
+  shape read off the generator before any hand-written line): the THREE copies all
+  grow for once (typesystem entries for the EIGHT types, `bindings/CMakeLists.txt`
+  HEADERS + `_generated` TU names, AND `build_in_container.sh --codegen`'s header
+  list — the first car since G3 to touch the third copy, and the audit reads it
+  BOTH ways: the expected TU names PRESENT, the rejected set DELTA-EXPECTED — the
+  plain-Qt statics CROSS, and any record the log says is REJECTED becomes an
+  honest absence WITH A REASON, never a silent hole); the extension's link gains
+  the diff library (the catch-#5 fix, proven by an IMPORT that resolves, not by an
+  assertion); smoke pins from Python: `LineDiff.compute(a, b).hunks` as a list of
+  records with the four ints, the same `D = Σ` identity recomputed IN PYTHON as an
+  independent witness, `budgetExhausted` as a bool, `WordDiff.compute` spans +
+  `changedTokens`, and `tokenize` as a returned list; THREE controls with teeth
+  (flip an expected hunk boundary; INJECT a name on the shim so the honest-absence
+  loop shouts; typo a raw door so the presence loop shouts), each followed by the
+  UNMUTATED copy going green; the parity test's honest-absence PAIR for
+  `qmn.Monaco` (NO `diff_lines`/`diff_words`/any invented snake_case) pinned both
+  ways. THE RUNNER LAW rides (a check FILE with no `__main__` guard is NOT a run —
+  I5's recorded blemish).
+- **CLOSE.** Two package literals 1.19.0 → 1.20.0 (CMakeLists + pyproject) + the
+  FOURTH literal (pydemo's wheel path-dep) + wheel rebuild → smoke + parity + the
+  new controls against the REPAIRED wheel, cwd=/tmp, repo off `sys.path`; the
+  `--codegen` zero-delta audit vs the archived 1.19.0 sets (the FUNCTION set moves
+  only by what the crossing REJECTS — expected and named in advance); the
+  packaging smoke with its new diff leg; ctest TEN entries (J1/J2 add no binary);
+  the live ritual face — `--git-report` gains a rename line? NO: the report is a
+  READ face of the git side, and the rename arithmetic is app-side, so the live
+  ritual over THIS repo re-runs as the face I5 shipped and any rename line is
+  asked-and-answered at J2 (OPEN QUESTION for the close, not an assumption); the
+  four close records; and **catch #3 recorded CLOSED** — the layer's export face,
+  its installed headers and its external consumer leg all standing, with J3's
+  crossing as the FIRST real Python consumer the promotion ever had.
+
+**OPEN QUESTIONS this car owes the owner (asked at the machine that asks, never
+answered by the car itself):** J2 — the rename threshold VALUE (git's 50 % is a
+borrowed default; the car proposes, the owner decides), and whether the CLI report
+grows a rename face; J3 — whether `pydemo` grows a leg that walks the hunks (a
+live foot for the consumer-ask, the I5 lesson being that a crossing with a real
+consumer is a crossing with a face) — DECIDED at J3's opening.
+
+**RISKS:** Shiboken's binding of STATIC-ONLY, non-QObject classes is untested
+territory for this project — J3's probe-first order exists for that risk; the
+wheel-link shape (catch #5) can fail at import rather than at build, which is the
+1.7.0 class of failure and why the probe is a LEG, not a hope; a rename PAIR that
+is WRONG arms a wrong base — the marks would be a story about another file, the
+exact invention this gate refuses, hence the ambiguity refusal + the threshold
+being a NAMED constant with a mutation control, never a tuned number; and the
+layering trap: the promotion tempts an app-side `#include` of the diff layer INTO
+the view's headers — the view's link stays PRIVATE-in-build-tree, its public
+headers keep ZERO diff types, and "the view may talk to git" (I5) stays a
+violation.
 
 ### Gate 4 risks
 

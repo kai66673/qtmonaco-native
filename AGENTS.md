@@ -329,10 +329,34 @@ steps PROBE-OK on clangd 23.1.5) →
   10/10** (six runs of the final binary tree read 138.5 / 137.0 / 133.8 / 134.1 /
   133.6 / 133.6 s — wall-clock, never a pinned budget)**;
   BLAME stays OUT of the gate by owner exclusion, and the ordered train
-  I0…I5 is now COMPLETE as ordered — **whether GATE 4 closes or grows a car I6 is
-  the OWNER'S decision, asked at the I5 close, so NO car is open until the owner
-  answers**; NO terminal by owner decision; the frozen-surface/additive +
-  wrappability + skip-honesty laws ride UNCHANGED** → Grapheme segmentation
+  I0…I5 is now COMPLETE as ordered — **the owner ANSWERED the I5-close question
+  (2026-11-29): GATE 4 does NOT close yet, car I6 (diff-export) IS THE OPEN CAR.**
+  Its opening record (PLAN's I6 section, written BEFORE any code): catch #3 is
+  answered AT THE GATE LEVEL (the `qmn::diff` promotion to a real export is a
+  gate decision, and the gate made it — executed by machine J1: `EXPORT_NAME diff`
+  + installed `LineDiff.hpp`/`WordDiff.hpp` + a THIRD external `examples/consumer`
+  smoke TU, `qmn_view`'s INSTALL_INTERFACE re-named, `tst_diff` already a ctest
+  entry so ctest STAYS TEN), the app-side consumer is ONE visual face only — a
+  renamed file's GUTTER armed from `git show HEAD:<old path>` (NO fourth git call,
+  NO tree-face change, `GitStatusDelegate`/`gitTreeColorFor` untouched, and the
+  view stays VCS-BLIND: the word "rename" never enters a view type), the wheel
+  crossing is TAKEN as the biggest yet (raw `qmn.LineDiff`/`qmn.WordDiff` = TWO
+  owner classes + SIX nested records = EIGHT bound types, plain-Qt, no QObjects;
+  **the shim gets NOTHING** — qtmonaco has no diff arithmetic, so an invented
+  `Monaco.diff_lines` would be a fake parity hook), blame STAYS OUT (the exclusion
+  not lifted; the record writes only that the exported layer is what a future
+  blame train would stand on), and **NEW LEDGER CATCH #5 OPENED AT THE OPENING**:
+  the `_qmn` extension has NO link home for the diff library (since 1.19.0
+  `qmn_view` PRIVATE-links it and CMake drops a PRIVATE archive from a STATIC
+  export ⇒ an undefined-symbol failure at WHEEL IMPORT, the 1.7.0 drift class on
+  the LINK side) — fixed at the wheel build, proven ONLY by an import+codegen
+  PROBE as J3's FIRST leg, and this is the first car since G3 that edits all THREE
+  copies. Machines J1 promotion / J2 rename arithmetic + arming (every limit a
+  NAMED class constant; ambiguity and over-cap and binary all refuse BY NAME; the
+  threshold VALUE is an owner question at J2's opening, never a borrowed default) /
+  J3 the crossing; NO code until the machines are read;** NO terminal by owner
+  decision; the frozen-surface/additive + wrappability + skip-honesty laws ride
+  UNCHANGED** → Grapheme segmentation
   is OWNER-EXCLUDED from this gate (its own future train — the README
   not-implemented record stays). The full design record is the PLAN.md
   "GATE 3" section — read it (and the "GATE 2" records it consumes)
@@ -354,13 +378,18 @@ steps PROBE-OK on clangd 23.1.5) →
   #4 (`CodeEditor::baseMarksPending()`) is the THIRD `CodeEditor` widening and
   was found by a TEST's need — wait on a debounce through its OWN face, never
   through a magic 250 ms — not by a feature ask, and the same door became the
-  app's revert guard.** A catch stays OPEN until a car answers it: **catch #3
-  is still open and NAMED — `qmn::diff` is an internal, link-only target and
+  app's revert guard.** A catch stays OPEN until a car answers it: **catch #3 is
+  OPENED, NOT CLOSED — car I6 (opened 2026-11-29 on the owner's answer at the I5
+  close) is the car that answers it, because the promotion of the layer to a real
+  export is a GATE decision and the gate made it. Until J1 lands the shape is
+  UNCHANGED — `qmn::diff` is an internal, link-only target and
   `LineDiff.hpp` is not installed, so an app living only on the exported
   surface cannot ask it anything; car I5 answered it architecturally (the VIEW
   owns the base-mark arithmetic and the app hands it TEXT through
-  `setBaseText`), and promoting the layer to a real export is a GATE-level
-  decision with its own record, never a car's side effect.** The M5 decoration API
+  `setBaseText`). Car I6's J1 EXECUTES that promotion (`EXPORT_NAME diff`, the
+  headers installed, an external consumer leg) and the catch records CLOSED at
+  I6's close — not before; I5's architectural answer STANDS either way: the VIEW
+  owns the marks and the app hands it TEXT.** The M5 decoration API
   already covers
   diagnostics, breakpoints and inlay hints. Two sanctioned Gate-2 deviations
   (decided 2026-11-15, both in PLAN): the `CodeEditor::buffer_` value member
@@ -465,7 +494,11 @@ Enforced only by convention + CMake link deps — nothing checks it automaticall
   view/core/search/glue type). THE LAYERING POINT car I5 pinned: the idea that
   `src/view/` may talk to git IS a violation — the view never spawns, the app
   hands it TEXT (`setBaseText`), and the view's derived marks carry no VCS
-  concept.**
+  concept. **CAR I6 CHANGES THAT CLIENT LIST IN ONE PLACE ONLY: when J1 lands,
+  `qmn_ide_app` links `qmn::diff` directly (the app IS its consumer, the I1
+  `qmn::search` precedent) — and the view's link STAYS PRIVATE-in-build-tree with
+  ZERO diff types in its public headers, because the promotion is a PACKAGING
+  change, not a licence for the view to talk to VCS.**
   **GATE 4 car I1 note: the app layer may link
 `qmn::search` directly (the app IS its consumer) — and the demo's tab
   pair keeps its OWN `readTextFile` copy until a third home or a bug-fix

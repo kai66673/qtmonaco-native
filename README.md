@@ -539,7 +539,12 @@ Gate 4 — the IDE dogfood train (OPENED 2026-11-28, cars I0…I5 CLOSED at
 is the LEDGER of API holes and the headless library seams it earns (first:
 `src/search/`, second: `src/fuzzy/`, and since car I5 the VIEW's base-mark
 machine that let the app keep its git face read-only); no terminal by owner
-decision, and no BLAME in this gate either.
+decision, and no BLAME in this gate either. **Car I6 is OPENED (2026-11-29, the
+owner's answer to the I5-close question): the diff-export car** — the `qmn::diff`
+layer crosses from internal, link-only to a real export (the gate's own answer to
+the ledger's last open API hole), the IDE arms a RENAMED file's gutter from the
+OLD HEAD blob while the view stays VCS-blind, and the raw `qmn.LineDiff` /
+`qmn.WordDiff` cross the wheel for Python callers who want hunks without a widget.
 - [x] Car I0 — IDE skeleton (CLOSED, 1.15.0): the `qmn_ide_app` STATIC
       lib + thin `ide_main.cpp` over the demo's exact shape; the project
       door carries tree root + workspace root + `.qmn/lsp.json` fold on
@@ -701,9 +706,13 @@ decision, and no BLAME in this gate either.
       <dir>` is the live ritual's face (over this repo: 30 status entries mid-car and 36 at the
       doc-final tree, 12 files armed both times, 1.40 s / 213 ms), never a ctest
       entry
-- [ ] The next GATE 4 car is NOT CHOSEN — the ordered train I0…I5 is COMPLETE
-      as ordered, and whether the gate closes or grows a car I6 is the owner's
-      decision (PLAN's I6 stub records the ledger's open carries, not an answer)
+- [ ] Car I6 — diff-export (**OPENED 2026-11-29**, the owner's answer at the
+      I5 close): `qmn::diff` promoted to a real export with an external consumer
+      leg, rename-aware GUTTER arming in the IDE (one visual face — a renamed
+      file's marks, no tree-face change), the wheel's biggest crossing yet (raw
+      `qmn.LineDiff`/`qmn.WordDiff`, eight bound plain-Qt types, the shim gets
+      nothing), blame still OUT, ctest still TEN. The gate closes at I6's close
+      unless the owner opens another car
 
 Out of scope by design: vim mode. The `set_vim_mode_enabled` setter is still
 exposed by the Python binding for API compatibility, but only warns (see
