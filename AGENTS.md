@@ -5,13 +5,14 @@ Native code editor widget for Qt6, built from scratch on a raw `QWidget`
 QPlainTextEdit, no Chromium. Long-term hobby project; roadmap in `README.md`,
 phased plan in `PLAN.md`, shipping history in `CHANGELOG.md`.
 
-## Current state (v1.19.0 — GATE 3 CLOSED 2026-11-28 with S2/Py DEFERRED
+## Current state (v1.20.0 — GATE 3 CLOSED 2026-11-28 with S2/Py DEFERRED
 by owner decision; **GATE 4 (the IDE dogfood train) IS THE OPEN TRAIN** —
 cars I0+I1 CLOSED at 1.15.0, car I2 CLOSED at 1.16.0, car I3 CLOSED at
-1.17.0, car I4 CLOSED at 1.18.0, car I5 CLOSED at 1.19.0 — the ORDERED train
-I0…I5 is now COMPLETE as ordered, and whether GATE 4 closes or grows a car I6 is
-THE OWNER'S QUESTION (asked at the I5 close: no car is open until it is
-answered) — gates and the frozen surface
+1.17.0, car I4 CLOSED at 1.18.0, car I5 CLOSED at 1.19.0, **car I6 CLOSED at
+1.20.0** — the ORDERED train I0…I6 is now COMPLETE as ordered and the LEDGER has
+NO open entry, and whether GATE 4 closes or grows a car I7 is THE OWNER'S
+QUESTION (asked at the I6 close: no car is open until it is answered; the
+`v1.20.0` tag and any push are the owner's call as well) — gates and the frozen surface
 
 - Gate 1 (editor v1) froze the public API at tag `v1.0`; Gate 1.5 (usability
   train M20–M24) closed 2026-11-12 at tag `v1.5.0`; **GATE 2 CLOSED
@@ -401,7 +402,8 @@ steps PROBE-OK on clangd 23.1.5) →
   the split case; `rename-coarse` where `budgetExhausted` is TRUE and the sentence
   names the layer's own 2048-edit budget, read BACK via `RenameMap::autoEditBudget()`
   — no second copy of the layer's number; `rename-cap` counted and shown on BOTH
-  sides; `rename-binary`/`rename-too-large`/`rename-unreadable`/`rename-empty-pair`/
+  sides; `rename-dissimilar` where the permille ratio falls under the threshold;
+  `rename-binary`/`rename-too-large`/`rename-unreadable`/`rename-empty-pair`/
   `rename-no-candidate`), AND **THE CAR FOUND ITS OWN HONEST ABSENCE:
   `rename-unseen`** — `faceFor` used to answer `""` for a path the pass never
   considered, which is the SAME face a standing pair answers, and a door that cannot
@@ -450,14 +452,127 @@ steps PROBE-OK on clangd 23.1.5) →
   its OWN named report caps (12 pair rows / 12 refusal rows, excess printed). **J3
   IS THE OPEN MACHINE**: the wheel crossing is the biggest yet (raw `qmn.LineDiff`/
   `qmn.WordDiff` = TWO owner classes + SIX nested records = EIGHT bound types,
-  plain-Qt, no QObjects), **catch #5's link fix is REAL since 1.19.0 and probe-first
-  is NOT a ritual this time** — `_qmn` has no link home for the diff library
-  (`qmn_view` PRIVATE-links it and CMake drops a PRIVATE archive from a STATIC
-  export ⇒ undefined symbols at WHEEL IMPORT, the 1.7.0 drift class on the LINK
-  side), so J3's FIRST leg is an import+codegen PROBE, all THREE codegen copies get
-  edited (the first car since G3 to do so), and the shim gets NOTHING — qtmonaco has
-  no diff arithmetic, so an invented `Monaco.diff_lines` would be a fake parity hook;
-  the pydemo leg question is asked at J3's opening. NO terminal
+  plain-Qt, no QObjects) — and it LANDED 2026-11-29, closing the car at 1.20.0.
+  **THE CROSSING IS NOW PINNED FROM PYTHON, AND THE MACHINE'S MOST VALUABLE OUTPUT IS
+  A FACE ABOUT THE ENGINE THAT NO C++ TEST HAD PINNED BEFORE.** The codegen PROBE ran
+  FIRST and all THREE copies grew (the typesystem's new `<namespace-type name="diff">`
+  with the two owner classes + six nested records; `bindings/CMakeLists.txt`'s two
+  HEADERS entries and NINE predicted `_generated` TU names; and
+  `build_in_container.sh --codegen`'s header list — the first edit of that third copy
+  since G3): the generated set moved **44 → 62 by EXACTLY the nine predicted
+  `.cpp`/`.h` pairs with ZERO files lost**, the predictions CONFIRMED against the
+  generator's own file list BEFORE compiling, and **the rejected-FUNCTION set is
+  BYTE-IDENTICAL to the archived 1.19.0 (1825 lines, `comm` empty both ways) with ZERO
+  `qmn::diff` lines in it** — every door the layer ships CROSSED. CATCH #5 CLOSED
+  WITHOUT A LINK LINE: `nm -DC` on the 1.20.0 wheel reads ZERO undefined `qmn::diff`
+  symbols and TEN defined `init_qmn_diff*` symbols whose wrappers CALL those entry
+  points FROM Python and ANSWER, so the opening audit's `$<LINK_ONLY:…>` finding STANDS
+  as the close record and the ledger keeps its shape: an opening audit predicting a
+  LINK hole must read the ARTIFACT and the PROPAGATION MECHANISM, not only the export
+  line. **THE WHEEL CAUGHT A REAL HOLE IN THE LAYER: the six nested records had NO
+  `operator==`** — every OTHER bound record carries one and Shiboken turns it into
+  `__eq__`, so a Python comparison of NON-EMPTY record lists fell back to IDENTITY and
+  such pins were VACUOUS (the first wheel run proved it by failing). The operators are
+  additive, under the car's clause (a new face in this layer only when a CONSUMER OF
+  THIS CAR asks — the wheel leg asked), and they carry a library-face witness: the new
+  `tst_diff` slot `boundRecordFacesCarryValueEquality` (five single-field flips per
+  kind, `Row`'s `-1` blank cells as ORDINARY members, record-of-records equality — a
+  defaulted compare that skipped a field fails HERE, not at import) plus control **C19**
+  (remove one operator: the test STOPS COMPILING, `no match for 'operator=='` named at
+  the lines). **THE FACE THE WHEEL FOUND ABOUT THE BUDGET FLAG — a REFINEMENT of J1's
+  "an exhausted result does not lie about COST", which turns out to be HALF the face** —
+  pinned at the library by the second new slot `exhaustedFlagIsAboutTheSearchNotTheShape`:
+  (1) **the flag is a claim about the SEARCH, not about the ANSWER** — `k1 m1 m2 k2` at
+  budget 3 answers THE SAME hunks AND THE SAME rows and the same Σ=4, and only
+  `budgetExhausted` moves, so "exhausted" means "no minimality guarantee", never "this
+  shape came out coarse"; (2) **once the flag is set, Σ IS AN UPPER BOUND AND IT CAN
+  OVERSTATE** — a pair whose true script is TWO separate single-line edits answers ONE
+  merged block with Σ=6 against the true 4 (the budget BOUNDARIES read off a probe: that
+  pair exhausted at 3 / clean at 4; an 8-line disjoint pair exhausted at 15 / clean at
+  16). Which is exactly why the IDE's rename arithmetic refuses a coarse pair BY NAME
+  (`rename-coarse`) instead of feeding Σ to the similarity ratio — a law J2 shipped
+  before J3 knew why. **`kAutoEditBudget` DOES NOT CROSS, and the ABSENCE is pinned by
+  NAME** on both classes (`dir()` of the installed classes shows only the doors and the
+  nested types): a limit is C++'s cost policy, the Python caller commands the budget
+  through the DOOR, and the legs pin the FACE and never the NUMBER — `kBaseDebounceMs`'s
+  law in its wheel form, `RenameMap::autoEditBudget()` the C++ read-back. **THREE OF MY
+  OWN PINS FAILED AGAINST THE REAL LAYER and the record carries them**: the budget-0
+  fallback does NOT change the shape of a one-hunk pair; a budget EQUAL to the distance
+  is not always enough (3 is exhausted for a D of 4); and a guard written `x != y or
+  flag` was vacuous in the other direction. The law that came out: **mirror every wheel
+  pin at the LIBRARY face FIRST** (`probe_budget.cpp`, `probe_word.cpp`, then
+  `probe_pins.cpp` asserting the whole expectation table against the built archive) **and
+  only then spend the wheel run.** THREE WHEEL CONTROLS WITH TEETH, on COPIES against
+  the INSTALLED repaired wheel, cwd=/tmp, repo off `sys.path`: **W1** flip an expected
+  hunk boundary → exit 1 and the AssertionError PRINTED the real table; **W2** INJECT
+  `Monaco.diff_lines` on the shim → the honest-absence loop shouted; **W3** TYPO a raw
+  door (`tokenize` → `tokenizeX`) → the presence loop shouted; each followed by the
+  UNMUTATED copy going GREEN. **TWO CONTROL-HARNESS FAILURES, RECORDED BECAUSE THEY ARE
+  THE CLASS OF NOTHING THIS CAR REFUSES:** the bash harness died on SHELL QUOTING
+  (`syntax error near unexpected token (`) and produced NO verdicts at all, and its
+  python replacement's injector never matched (`anchor: 0`) yet the run CONTINUED with
+  an UNMUTATED copy and REPORTED W2/W3 AS VACUOUS — a verdict about its own quoting, not
+  about the pins — while its "clean baseline" died at exit 2 on a missing scratch dir, so
+  that green witness never existed either. The third harness hands the WHOLE driver to
+  the container OVER STDIN (no `-c` nesting, no quote layers), mutates with plain heredoc
+  python on COPIES, and makes the injector's anchor assertion **FAIL THE LEG**: all three
+  controls then had teeth and both baselines were green. THE LAW: **a mutation harness
+  must fail its mutation, never report through it.** THE CODEGEN AUDIT IS READ BOTH WAYS
+  with the same treatment: **C17** deletes the typesystem's `<value-type name="Row"/>` →
+  the generated list loses EXACTLY `qmn_diff_linediff_row_wrapper.cpp` + `.h` (62 → 60)
+  while `bindings/CMakeLists.txt` STILL lists that TU (the 1.7.0 drift shape reproduced
+  from the file list — the shape that configures CLEANLY and silently compiles nothing
+  for the type); **C18** injects an UNWRAPPABLE door
+  (`probeUnwrappable(std::function<void(int)>)`, include added so it really parses) → the
+  rejected log grows by EXACTLY ONE line naming the door (1825 → 1826) while the file
+  list is UNCHANGED (the door drops, the types stay) — the control that gives the "ZERO
+  `qmn::diff` lines in the rejected log means everything CROSSED" reading its teeth,
+  because without it an empty log could just mean the log is blind. Both reverts are
+  TARGETED PATCHES with the injected text's hit count asserted, and the unmutated re-run
+  restored 62 files / 1825 rejected lines EXACTLY; **the C18 RESIDUE LESSON:** an earlier
+  attempt's revert tripped on a unicode em-dash in my own comment text and the injected
+  door STAYED in `src/diff/LineDiff.hpp` until it was removed by patch and verified
+  absent by grep — a harness that mutates and does not revert is worse than no harness.
+  THE SHIM mirrors the TWO OWNER CLASSES only (`__all__` now TEN names; the six records
+  ride INSIDE the classes, the I5 `BaseChange` shape; the raw module path is
+  `_qmn.qmn.diff.LineDiff` and the identity `is qmn.LineDiff` is pinned BOTH ways off the
+  installed wheel) and **`qmn.Monaco` GETS NOTHING**, pinned as the honest-absence PAIR:
+  EIGHT invented snake_case names absent from the instance AND from the class, SEVEN
+  names absent from the module root, NINE raw names present on the two classes, plus the
+  negative half (`qmn.LineDiff` carries no `diff_lines`). THE DIFF CLASSES' IMPLICIT
+  DEFAULT CTORS ARE NOT REMOVED — the wheel does not hide what C++ hands out, the
+  instance carries NOTHING, and the smoke pins the trivial isinstance instead of
+  inventing a refusal (unlike the view's editor-owned ctors, where a garbage-collected
+  owner would decide car D's lifetime contract badly). **THE PYDEMO HUNK DOOR (the
+  owner's answer at J3's opening) RUNS ON THE SHIPPED WHEEL:** `main.py --diff-hunks A B`,
+  handled BEFORE any `QApplication` because it touches NO widget — the whole
+  consumer-ask the crossing exists for; it walks hunks as records, recomputes **D = Σ IN
+  PYTHON** (the THIRD independent witness: J1 from the installed headers, the app's ratio
+  math, here a re-derivation from the returned records), counts the alignment rows and
+  their -1 blank cells, feeds the FIRST modify-hunk's line pair to `WordDiff` (printing
+  the honest absence when the pair has none) and shows `tokenize` tiling the first line;
+  **exit 0 = the walk RAN** (a zero-hunk pair prints "изменений нет (истина, а не
+  отказ)" — the TRUTH, not a failure, the `--git-report` posture), **exit 1 = the ask was
+  impossible**; its ONE cap (20 hunk rows) is a named constant with the excess COUNTED
+  AND SHOWN, and every printed number was cross-checked against the same pair computed
+  through the C++ library. Never a ctest entry. **ctest STAYS TEN entries at 10/10**
+  (134.43 s at the code close, 135.15 s on the final doc-tree run — wall-clock, never a
+  pinned budget), `tst_diff` grew **25 → 27
+  slots** (27 → 29 in the binary's `Totals:` line, the reading J1's record used), and the
+  packaging smoke re-ran against a fresh `cmake --install` of THIS tree with all THREE
+  consumer legs green (diff, glue, core — each exit 0) and ZERO `internal_diff` hits in
+  the installed `qmnTargets`. **THE VERSION PAIR MOVED AT J3, NOT AT THE CLOSE — A
+  DEVIATION RECORDED AT THE SITE:** a crossing needs a wheel to probe and a wheel whose
+  version never ships is the 1.8.0/1.9.0 artifact-ambiguity class, so the TWO package
+  literals plus pydemo's fourth went 1.19.0 → 1.20.0 TOGETHER, which is the law the 1.9.0
+  audit actually pinned. **CATCHES #3 AND #5 RECORD CLOSED AT THIS CAR'S CLOSE** (#3: the
+  promotion in the installed artifact + the external consumer TU + the wheel's eight
+  bound types answering from Python — a catch closes when a project OUTSIDE this
+  repository asks the layer and gets an answer, not when a CMake line changes; #5: the
+  wheel witnesses above), so **THE LEDGER HAS NO OPEN ENTRY at the I6 close** (#1/#2/#4
+  closed in their own cars) and **THE GATE 4 QUESTION IS THE OWNER'S, ASKED AT THE CLOSE:
+  does GATE 4 close, or grow a car I7?** No car is open until it is answered, and the
+  `v1.20.0` tag and any push are the owner's call too.** NO terminal
   by owner
   decision; the frozen-surface/additive + wrappability + skip-honesty laws ride
   UNCHANGED** → Grapheme segmentation
@@ -482,10 +597,10 @@ steps PROBE-OK on clangd 23.1.5) →
   #4 (`CodeEditor::baseMarksPending()`) is the THIRD `CodeEditor` widening and
   was found by a TEST's need — wait on a debounce through its OWN face, never
   through a magic 250 ms — not by a feature ask, and the same door became the
-  app's revert guard.** A catch stays OPEN until a car answers it: **catch #3 is
-  OPENED, NOT YET CLOSED — car I6 (opened 2026-11-29 on the owner's answer at the
-  I5 close) is the car that answers it, because the promotion of the layer to a
-  real export is a GATE decision and the gate made it. **MACHINE J1 LANDED
+  app's revert guard.** A catch stays OPEN until a car answers it: **catch #3 CLOSED
+  AT CAR I6'S CLOSE (2026-11-29) — car I6 (opened the same day on the owner's answer
+  at the I5 close) was the car that answered it, because the promotion of the layer
+  to a real export is a GATE decision and the gate made it. **MACHINE J1 LANDED
   2026-11-29 and the artifact changed exactly as the ledger said it would:**
   `qmn_diff` exports as `qmn::diff` (the installed `qmnTargets` has ZERO
   `internal_diff` hits — the archived 1.19.0 prefix is the BEFORE witness with 5),
@@ -500,9 +615,21 @@ steps PROBE-OK on clangd 23.1.5) →
   and the AUTO compute answer the SAME Σ=4 (for that pair the true D equals the
   coarse cost), so `budgetExhausted` reports the SHAPE and the search giving up,
   never a quietly rewritten cost; a consumer that divides by Σ must READ the flag
-  instead of assuming minimality. THE CATCH STILL RECORDS CLOSED AT THE CAR'S
-  CLOSE, NOT AT THE MACHINE'S: the promotion's other half is the wheel's link home
-  for the library (J3's probe). **J2 SPENT THE PROMOTION: the app IS now a real
+  instead of assuming minimality. **J3 REFINED THAT SENTENCE, AND THE REFINEMENT IS
+  PINNED AT THE LIBRARY, NOT LEFT TO MEMORY:** the Σ agreement is a property of THAT
+  fixture, not a law. Once the flag is set, **Σ IS AN UPPER BOUND AND IT CAN
+  OVERSTATE** — a pair whose true script is two separate single-line edits answers
+  ONE merged block with Σ=6 against the true 4 — and conversely a starved compute can
+  answer the EXACT hunks AND rows with only the flag moving, so `budgetExhausted` is a
+  claim about the SEARCH, never about the shape.
+  `tst_diff::exhaustedFlagIsAboutTheSearchNotTheShape` pins both halves, and the IDE's
+  `rename-coarse` refusal (J2) is the consumer law that keeps a coarse Σ out of the
+  similarity ratio. THE CATCH RECORDED CLOSED AT THE CAR'S
+  CLOSE, NOT AT THE MACHINE'S: the promotion's other half is the wheel, and the
+  wheel's Python consumer (J3's eight bound types calling `compute`/`tokenize` FROM
+  PYTHON) needed NO link line at all — catch #5's predicted hole has no face on the
+  artifact, so the close record carries the `nm` and import witnesses instead of a
+  fix. **J2 SPENT THE PROMOTION: the app IS now a real
   consumer of `qmn::diff`** (`src/app/RenameMap.cpp`, the ONLY TU that includes
   `diff/`, `qmn_ide_app` links `qmn_diff` PRIVATE — the I1 `qmn::search` precedent),
   and the ratio math spends J1's pinned Σ identity AND reads the layer's own
@@ -647,8 +774,13 @@ Enforced only by convention + CMake link deps — nothing checks it automaticall
 - Gate-2 layers (decided 2026-11-15, built with the owning cars — since M10
   and M8 `src/diff/`, `src/protocol/` and `src/lsp/` are CODE, and car 4's
   machine D2 (2026-11-21) made `src/dap/` CODE too): `src/diff/` — **QtCore
-  ONLY** (line-diff + alignment,
-  headless like core). `src/protocol/` — QtCore+QtNetwork, **never view**.
+  ONLY** (line-diff + alignment + the inline word pass,
+  headless like core). **Since GATE 4 car I6 machine J1 (2026-11-29) it is a REAL
+  export set, `qmn::diff`** — `LineDiff.hpp` + `WordDiff.hpp` install src-relative,
+  `MyersCore.hpp` stays the uninstalled internal kernel with the reason at the install
+  site — and since J2/J3 it has TWO consumers OUTSIDE the view: the IDE's rename
+  pairing (`qmn_ide_app` links `qmn_diff` PRIVATE, the I1 precedent) and the Python
+  wheel (eight bound types). `src/protocol/` — QtCore+QtNetwork, **never view**.
   `src/lsp/` and `src/dap/` — only `src/protocol/`, **never view**. The
   view/core never depend on protocol/lsp/dap; LSP/DAP *glue* (decoration
   feeding, syncer wiring) lives in `src/glue/` (G1 promotion 2026-11-21:
@@ -663,9 +795,17 @@ Enforced only by convention + CMake link deps — nothing checks it automaticall
   2026-11-16): `qmn_view` PRIVATE-links `qmn::diff`** — the pure line-diff
   layer is QtCore-only like core, not a network layer; no diff type crosses
   any public view header (the diff doors take `CodeDocument*`/`QString` and
-  view-nested types only), and the static-package link rides the
-  `qmn::internal_tree_sitter` mechanism (internal export target, link-only,
-  consumers never link it themselves). `CodeDocument` (M25) joins
+  view-nested types only), and the static-package link rode the
+  `qmn::internal_tree_sitter` mechanism (internal export target, link-only) — **a
+  shape car I6 machine J1 RETIRED for this layer only** (2026-11-29: `qmn_diff`
+  exports as `qmn::diff`, its two public headers install, and a consumer that wants the
+  layer links it DIRECTLY, the I1 `qmn::search` precedent; the view's own link stays
+  PRIVATE in the build tree and J1's control C5 showed the view's
+  `$<INSTALL_INTERFACE:qmn::diff>` line is NOT load-bearing — CMake already exports a
+  STATIC library's private deps as `$<LINK_ONLY:…>` — it stays to name the target inside
+  the installed package). Machine J3 then absorbed the layer into the wheel with NO link
+  entry of its own, for that same propagation reason (catch #5's finding). `CodeDocument`
+  (M25) joins
   `src/view/` as an editor-owned child QObject and owns the `TextBuffer`.
 - `src/search/` — **QtCore ONLY** (GATE 4 car I1, 2026-11-28: the first
   new layer since the Gate-2 five; the promotion law's born-headless
@@ -833,7 +973,9 @@ are all support targets, each a build dependency of the test binary that drives
 it):
 `textbuffer` (core
 property tests), `diff` (the pure
-line-diff engine, M10), `search` (I1: the qmn::search engine — naive-
+line-diff engine, M10; since car I6 J3 its slots also pin the six bound records'
+value equality and the "the budget flag is a claim about the SEARCH, not the shape"
+law), `search` (I1: the qmn::search engine — naive-
 reference property pair on a fixed-seed corpus, the walk-contract/cancel/
 refusal faces, and since I2 the LIST face `startList`/`fileListed` —
 names-only enumeration, the both-ways contract audit that the query
@@ -1045,7 +1187,21 @@ QT_QPA_PLATFORM=offscreen ./build/src/app/qmn-demo  --exit-after-ms 300 bigfile.
   ALREADY-LISTED header (`CodeEditor.hpp`) is already in the generator's input
   set. The law to read off this: a type whose header is NOT listed errors at
   generation, a type INSIDE a listed header needs no listing, and the rejected
-  log read BOTH ways is what proves which case you are in.** What the
+  log read BOTH ways is what proves which case you are in.** **THE FOURTH SHAPE,
+  car I6 machine J3 (2026-11-29): a type in a NEW NAMESPACE makes all THREE copies
+  grow** — the typesystem gained a `<namespace-type name="diff">` with the two owner
+  classes as value-types and their six nested records, `bindings/CMakeLists.txt`
+  gained the two `HEADERS` entries and NINE `_generated` TU names, and the
+  `--codegen` CLI gained the same two headers; the nine pairs were PREDICTED from the
+  pattern and CONFIRMED against the generator's file list BEFORE compiling (the set
+  moved 44 → 62 by exactly those 18 files, ZERO lost). Both drift shapes are now
+  PINNED, not remembered: **C17** deletes the typesystem's `<value-type name="Row"/>`
+  and the generated list drops EXACTLY `qmn_diff_linediff_row_wrapper.cpp` + `.h`
+  while CMake still lists the TU (the 1.7.0 shape, which configures CLEANLY and
+  silently compiles nothing); **C18** injects an UNWRAPPABLE door
+  (`std::function<void(int)>` parameter) and the rejected log grows by EXACTLY one
+  line naming it while the file list is UNCHANGED — the control that proves an empty
+  rejected log is not a BLIND log. What the
   binding wraps today: the four
   QObjects (`CodeEditor`/`CodeEditorOptions`/`CodeEditorTheme`/
   `CodeDocument`, ctors removed — editor-owned; the M10 standalone
@@ -1056,8 +1212,12 @@ QT_QPA_PLATFORM=offscreen ./build/src/app/qmn-demo  --exit-after-ms 300 bigfile.
   (the consumer-owned `CodeDocument()` stays removed too, and a
   garbage-collected owner decides car D's lifetime contract badly), so
   opening that door to Python is a lifetime-pin question for a later car,
-  recorded in PLAN), `TextPosition`, the NINE nested record
-  structs (the five decoration records + M8 m5's `TextEdit` write record +
+  recorded in PLAN), `TextPosition`, **the `qmn::diff` layer since car I6 machine J3
+  (`LineDiff` + `WordDiff` as value-types with STATIC-only doors and their six nested
+  records — `Hunk`/`Row`/`Result` and `Token`/`Span`/`Result`; `QVector<record>` ↔
+  `list`, and since the records got `operator==` they arrive as comparable Python
+  objects)**, the NINE view-nested record structs (the five decoration records + M8 m5's
+  `TextEdit` write record +
   M8 m6's `CompletionItem`/`HoverRange` popup payloads + **car I5's
   `BaseChange`** — the first record born on the READ side of a derived feature,
   and the wheel crossing was TAKEN because a plain-Qt view-nested record on an
@@ -1110,6 +1270,41 @@ QT_QPA_PLATFORM=offscreen ./build/src/app/qmn-demo  --exit-after-ms 300 bigfile.
   runs NOTHING and exits 0 — a green that means nothing; `smoke_wheel.py` is the
   runner, and a control failing INSIDE `run_checks` is the proof the legs
   execute).
+  **THE CAR I6 MACHINE J3 CROSSING (1.20.0), the biggest yet and the first in a NEW
+  NAMESPACE: `qmn::diff`'s TWO owner classes (`LineDiff`, `WordDiff`) + their SIX
+  nested records = EIGHT bound types,** plain-Qt, no QObjects, STATIC-only doors
+  (`compute`, `tokenize`) and NO user-declared constructor — so the implicit default
+  ctor SURFACES in Python and is NOT removed (the wheel does not hide what C++ hands
+  out; the instance carries NOTHING and the smoke pins the trivial isinstance instead
+  of inventing a refusal). The crossing is pinned FROM PYTHON against the INSTALLED
+  repaired wheel (`/tmp/opencode/wheel-smoke-parity-i6-1.20.0.log`): byte-pinned hunk
+  tables, the alignment rows with their `-1` blank cells, **`D =
+  Σ(originalCount + modifiedCount)` RECOMPUTED IN PYTHON** (the third independent
+  witness of the identity J1 pinned from the installed headers and the app's ratio
+  math spends), the budget legs at EXPLICIT budgets (`starved.hunks == two.hunks` —
+  the flag is about the search, not the answer; `[(1,3,1,3)]` with Σ=6 against a true 4
+  — Σ OVERSTATES once the flag is set), `WordDiff` spans + `changedTokens`, `tokenize`
+  as a returned list, and **the ABSENCE of `kAutoEditBudget`** pinned by name on both
+  classes (`dir()` shows only the doors and the nested types) because a limit is a cost
+  policy, not a number a consumer chases. **THE SIX RECORDS CAME TO CARRYING
+  `operator==` BECAUSE THE WHEEL CAUGHT THAT THEY DID NOT**: every other bound record
+  has one (Shiboken → `__eq__`), and without it a Python comparison of NON-EMPTY record
+  lists falls back to identity — the first wheel run FAILED on exactly such a pin, which
+  is how the layer's gap got found; after the operators landed the same pin passes, and
+  `starved.hunks == two.hunks` is the standing wheel-side witness of `__eq__` working.
+  The operators are additive (consumer-asked, no arithmetic touched) and pinned at the
+  library face by
+  `tst_diff::boundRecordFacesCarryValueEquality` + control C19 (remove one: the test
+  stops compiling). THREE WHEEL CONTROLS, all with teeth, on COPIES: W1 flips an
+  expected hunk boundary (the AssertionError PRINTED the real table), W2 injects
+  `Monaco.diff_lines` on the SHIM (the honest-absence loop shouted), W3 typos a raw door
+  (`tokenizeX`); each followed by the unmuted copy going green. And
+  `parity_monaco.py`'s honest-absence PAIR: EIGHT invented snake_case names absent from
+  the shim's editor AND class, SEVEN absent from the module root, NINE raw names present
+  — the shim mirrors the TWO owner classes only (`__all__` now TEN names; the records
+  ride INSIDE the classes, the I5 shape; `_qmn.qmn.diff.LineDiff is qmn.LineDiff` pinned
+  BOTH ways). `pydemo` is the live consumer face (`--diff-hunks A B`, exit 0 = the walk
+  RAN / exit 1 = the ask was impossible), NEVER a ctest entry.
   (M8 m7 added NO new type — its doors are plain
   `QString`/`QStringList` on the already-bound `CodeEditor`, so the three
   copies were untouched). **Since G3 the shelf crosses too** (all THREE
@@ -1170,7 +1365,11 @@ QT_QPA_PLATFORM=offscreen ./build/src/app/qmn-demo  --exit-after-ms 300 bigfile.
   `/proc/self/maps`, and since car E2 it also DIFFS the whole `/libQt6*` set
   across the DAP leg — the delta must be EMPTY (and never pump events inside
   that window with `PySide6.QtTest`: importing it loads `libQt6Test` and the
-  delta then reports the test's own import).
+  delta then reports the test's own import). **Car I6 machine J3 added the same
+  reading around the DIFF legs — calling `LineDiff.compute`/`WordDiff.compute`/
+  `tokenize` FROM PYTHON loads NOTHING new**, which is the smoke-side witness of the
+  catch-#5 finding: the layer was already absorbed into the one `.so` before any
+  wrapper existed.)
 - **Auditwheel exclude lists live in two places and must stay in sync:**
   `build_in_container.sh --wheel` and `[tool.cibuildwheel.linux]
   repair_command` in `pyproject.toml`. The cibuildwheel config is the *future*
