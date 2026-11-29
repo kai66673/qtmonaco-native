@@ -3076,10 +3076,14 @@ fourth — the full close ritual GATE 4 froze):
 - **U0 — inlay display mode + the paint policy** (the two fixes, one car; bumps
   package to 1.21.0). View: `CodeEditorOptions` grows the 15th knob, an
   `InlayHintsMode{Off,Always,WhileCtrl}` enum + its 15th signal — WHEEL NOTE
-  pinned up front: `CodeEditorOptions` is NOT bound today, so this knob crosses
-  only if the three copies grow (a `<value-type CodeEditorOptions>` + an
-  `<enum-type>`; the predict-TU-names-then-confirm-against-the-generator-list
-  ritual is mandatory — the 1.6.1/1.7.0/1.19.0 drift trio). Paint POLICY hides
+  pinned up front — WITH A CORRECTION RECORDED AT U0'S OPENING (a wrong fact in
+  a live gate record is the one editable exception, commit-riding): the gate
+  opening wrote "`CodeEditorOptions` is NOT bound today" — it IS bound
+  (typesystem `<object-type name="CodeEditorOptions">` since Gate 1, its ctor
+  `remove="all"`). The crossing therefore costs ONE `<enum-type>` line (the I5
+  nested-enum shape: rides the owner's existing TU, no new `_generated` file),
+  and the predict-then-confirm ritual still runs against the generator's file
+  list — the drift trio is pinned, not feared. Paint POLICY hides
   hints, it NEVER calls `setInlayHints({})` (single-writer/fed-bit law: LspHub
   and DapHub own the door). Anchor policy: paint at EOL or where a whitespace
   run fits the label; everything else is SKIPPED with a COUNTED, SHOWN face.
@@ -3182,6 +3186,122 @@ for it; the seed stays); GATE 3's S2/Py (still DEFERRED — not lifted here);
 wheel crossing for `qmn::search`/`qmn::fuzzy` (no Python consumer asked);
 `qmn.Monaco` shim changes beyond what a crossing forces (the honest-absence pair
 rides every new surface).
+
+### Car U0 — inlay display mode + the paint policy (OPENED 2026-11-30; this is its opening record, written BEFORE the first line of code)
+
+**WHAT IT FIXES (the two owner-reported symptoms):** (a) inlay hints paint OVER
+text — the M5 layer-3 comment literally says "the caller anchors them into
+existing whitespace", and live clangd anchors 93% of hints ON text, so the
+precondition was a lie; (b) there is no display setting for hints at all.
+
+**THE FOUR GATE-OPENING QUESTIONS, ANSWERED BY THE OWNER AT THIS OPENING
+(2026-11-30):** (1) the shown/refused counter is SHOWN — IDE status-bar message
+at the first zero-paint hub feed per project-open + a palette door that reprints
+it (manual-door posture, the outline's no-auto-feed shape) + a live line in the
+settings dialog by the mode combo; (2) the `.clangd` RECOMMENDATION: one status
+message per project-open (never per feed — no nag) when the fed bit is true and
+the policy paints 0, the same face in the settings dialog, a palette door prints
+the exact snippet; the IDE NEVER writes `.clangd` — an absence pin, not a promise;
+(3) the knob CROSSES the wheel NOW — one `<enum-type InlayHintsMode>` line,
+nested-enum rides CodeEditorOptions' existing TU (the I5 shape); (4) the knob
+appears on ALL surfaces — IDE, `qmn-demo` dialog, pydemo (the door-for-door law
+already mirrors 15 knobs; this is the 16th, the 15th `options()` knob).
+
+**CODE FACTS READ AT THIS OPENING (verified in this tree, with cites):**
+`CodeEditorOptions` IS wheel-bound (typesystem:141, ctor `remove="all"`,
+editor-owned) — the gate opening's "NOT bound" was WRONG and is corrected above;
+nested enums cross via `<enum-type>` lines with NO TU of their own (six such
+entries today, e.g. `BaseChangeKind`); the paint pass at CodeEditor.cpp:7503
+draws every fed hint at its anchor x with zero-width-span math (soft-wrap and
+fold paths included), with no policy of any kind between the feed and the ink;
+`inlayHints_` is fed ONLY by producers through the one door (LspHub pull, DapHub
+stop values — car E's single-writer posture); `keyPressEvent` already recognizes
+bare `Key_Control` at :9147 (modifier-key pass-through) and the view has
+`focusIn/OutEvent` (:10935/:10942); the probe laws ride (offscreen
+`queryKeyboardModifiers()` lies after release — the view keeps its OWN Ctrl
+counter; autoRepeat repeats presses — the counter must ignore `isAutoRepeat()`;
+detect by KEY not by `modifiers()`; `Key_Control` claims nothing in the frozen
+chord table, and a bare Ctrl fires no window chord). `EditorSettings` carries 15
+fields + the drift tripwire (`defaultSettingsMirrorFreshEditorDefaults`).
+
+**MEASURED HERE, BEFORE CODE (logs `/tmp/opencode/use-inlay-{1,2,3,5}.log`,
+`use-cost-1.log`, `u0_policy_cost.log`):** policy classification cost at the
+hub's own cap is NOT a risk: 500 hints classify in ~45–54 µs/frame worst-case
+(≈100 ns/hint; 5 000 hints — above the cap — still ~0.5 ms); the hub's
+`kMaxLspInlayHints=500` / `kInlayHintRangeLines=2000` / `kHintRefreshMs=300`
+stand unchanged (read back, not retyped); U0 adds NO new cap of its own — the
+skipped count is bounded upstream by the feed cap, so the face prints a number
+that can never exceed 500 without the hub saying so first. The paint-share
+numbers (0 of 1 050 all-kinds / 38 of 60 with the subset) are at the GATE 5
+measurements section — they are WHY the face exists, not a budget.
+
+**THE DESIGN, FROZEN BEFORE CODE (laws the pins enforce):**
+- Options grows `enum class InlayHintsMode { Off, Always, WhileCtrl }` (nested
+  in `CodeEditorOptions`, the smart-enum shape) + getter/setter + the 15th
+  signal; DEFAULT `Always` — the shipped behavior minus the overlap the policy
+  now removes; `Off` is the opt-in, matching the default-OFF discipline of every
+  new knob since Gate 1.5.
+- VIEW-NUTS ONLY: the view keeps its own Ctrl counter (press/release of
+  `Key_Control`, autoRepeat-ignored, reset at focus-out), and applies mode +
+  anchor policy AT PAINT: a hint is paintable iff its anchor is at EOL, or the
+  whitespace run at the anchor is at least the label's cell width; everything
+  else is HIDDEN (not shifted, not clamped — ABSENT, the owner-recorded
+  deliberate state until U1). Classification reads `document()->lineText(line)`
+  (the MODEL line, wrap- and fold-independent). A paint pass counts the whole
+  fed list (not just the viewport rows), so the doors answer identically on
+  painted and offscreen windows of one document (CAR D law: per-surface paint
+  must not split one truth).
+- THE COUNTS ARE READ DOORS, not signals: `paintedInlayHintCount()` /
+  `hiddenInlayHintCount()` (int) on the view — they answer the last paint-pass
+  classification under the current mode (mode change repaints and refreshes
+  them; Off answers painted=0, hidden=all). NO new signal, NO new geometry or
+  mapping primitive (the frozen surface: two int doors on an already-bound
+  class + one enum knob — the additive-widening shape of catch #1/#4).
+- THE VIEW NEVER CALLS `setInlayHints` — hiding is paint-policy only; the fed
+  list passes through untouched (the single-writer/fed-bit law; the pin is the
+  list's byte-equality, never `isEmpty()`).
+- POLICY IS PRODUCER-BLIND: DapHub's stop-value hints anchor at EOL and paint
+  free under the same rule — no special case, recorded as a face not an exception.
+- APP: `EditorSettings` grows the 16th field; the demo dialog grows a mode combo;
+  the drift tripwire extends by its own mechanism. The IDE composes the face
+  sentence in ONE place (the git-summary law), checks the counters at the app's
+  existing trigger faces (tab door + a manual palette door — NO polling, NO
+  watcher; the hub's own 300 ms feed debounce is its half), and the `.clangd`
+  recommendation is ONE message per project-open gated on fed-bit ∧ painted==0 ∧
+  no `.clangd` in the project tree (the detector is read-only: three existing
+  file probes, no fourth git call, no write EVER — an absence pin: after any
+  face ask the scratch project's tree is byte-unchanged).
+
+**MACHINES (each green before the next opens; close at 1.21.0):**
+- **U0-1 VIEW**: the enum knob + Ctrl counter + paint policy + counts doors;
+  tst_codeeditor legs: EOL hint paints, on-text hint hidden with the count
+  moved, ws-run-fits paints, ws-run-short hidden, counts answer the FULL fed
+  list on two views of one document identically, Off/Always/WhileCtrl faces
+  (synthesized `Key_Control` named-locals-by-address — the sendKey shape;
+  autoRepeat press must NOT re-arm; focus-out resets; the negative control
+  types a bare `j` and requires it to land, the Alt+J shape); the fed-list
+  byte-equality pin proves the view never clears.
+- **U0-2 APP/IDE**: settings struct+dialog+tripwire; IDE face sentence built
+  once, the ONE-per-project latch pinned (second feed does not reprint), the
+  palette door prints counts + the exact snippet, the never-write pin
+  (tree byte-unchanged after every ask), and the recommendation's gate refuses
+  loudly when the hub never fed (fed-bit false = no message, truth not failure).
+- **U0-3 WHEEL + CLOSE**: typesystem `<enum-type>` + container `--codegen` audit
+  read BOTH ways (file list UNCHANGED at 62 — the enum rides the existing TU;
+  rejected log BYTE-IDENTICAL at 1825); smoke/parity legs pin the enum members
+  + the knob roundtrip through the REPAIRED wheel; pydemo's settings mirror
+  grows the 16th knob and its headless smoke runs; then the close ritual: the
+  TWO package literals + the wheel rebuild + pydemo's fourth literal TOGETHER
+  to **1.21.0** (the 1.9.0 audit law), shelf literal STAYS 1.2.0 (a view knob
+  is not glue), ctest STAYS TEN entries.
+
+**NOT IN U0 (recorded, nothing implied):** virtual space (U1 — hints inside a
+line stay ABSENT, not overlapping: the measured 0-vs-63% paint-share states the
+consequence, the owner accepted it at the gate opening); any ctest clangd
+dependency (the live-subset re-run at U0's close is a RITUAL log, never CI);
+per-producer hint ownership (the producer-blind law above forecloses it);
+`.clangd` writing (the never-write pin); new chords (mode lives in settings,
+Ctrl IS the transient modifier — no chord table entry changes).
 
 ---
 
