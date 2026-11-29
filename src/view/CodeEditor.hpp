@@ -940,15 +940,24 @@ public:
     // THIRD user (the users so far: the diff view, M10b's inline word pass),
     // reached through a plain-Qt door on this already-bound class. That
     // placement is the answer to GATE 4 LEDGER catch #3, written BEFORE the
-    // design (PLAN's I5 opening): the layer is an INTERNAL seam —
-    // `qmn::diff` exports as `internal_diff`, link-only, and `LineDiff.hpp` is
-    // deliberately NOT installed (M10's recorded seam policy) — so an app that
-    // lives ONLY on the exported surface cannot ask it anything. The stub's
-    // "the layer earns a third user" read literally would push the car into
-    // either a private link (a dogfood violation) or promoting the layer to a
-    // real export (a gate-level decision with its own record, NOT an I5 side
-    // effect). The view is already a legitimate consumer, so the car takes
-    // neither and the diff face stays inside it.
+    // design (PLAN's I5 opening): at that tree the layer was an INTERNAL
+    // seam — `qmn::diff` exported as `internal_diff`, link-only, and
+    // `LineDiff.hpp` deliberately NOT installed (M10's recorded seam policy) —
+    // so an app that lived ONLY on the exported surface could not ask it
+    // anything. The stub's "the layer earns a third user" read literally
+    // would have pushed the car into either a private link (a dogfood
+    // violation) or promoting the layer to a real export (a gate-level
+    // decision with its own record, NOT an I5 side effect). The view is
+    // already a legitimate consumer, so the car took neither and the diff
+    // face stayed inside it.
+    //
+    // WHAT CHANGED SINCE, AND WHAT DID NOT: the GATE later opened car I6
+    // (diff-export, 2026-11-29) to answer catch #3 AT ITS OWN LEVEL, and the
+    // layer is now a REAL export (`qmn::diff`, headers installed). That
+    // promotion changes the app's options and NOTHING about the doors below:
+    // the view still gets a plain STRING base, still never spawns a
+    // subprocess, and its marks still carry no VCS concept (car I5's
+    // layering point — "the view may talk to git" remains a violation).
     //
     // THE MARKS SPEAK ABOUT THE BUFFER, NEVER THE DISK: typing moves them
     // immediately, with no save and no subprocess of any kind. This is the

@@ -539,12 +539,17 @@ Gate 4 — the IDE dogfood train (OPENED 2026-11-28, cars I0…I5 CLOSED at
 is the LEDGER of API holes and the headless library seams it earns (first:
 `src/search/`, second: `src/fuzzy/`, and since car I5 the VIEW's base-mark
 machine that let the app keep its git face read-only); no terminal by owner
-decision, and no BLAME in this gate either. **Car I6 is OPENED (2026-11-29, the
-owner's answer to the I5-close question): the diff-export car** — the `qmn::diff`
-layer crosses from internal, link-only to a real export (the gate's own answer to
-the ledger's last open API hole), the IDE arms a RENAMED file's gutter from the
-OLD HEAD blob while the view stays VCS-blind, and the raw `qmn.LineDiff` /
-`qmn.WordDiff` cross the wheel for Python callers who want hunks without a widget.
+decision, and no BLAME in this gate either. **Car I6 is OPEN (opened 2026-11-29
+on the owner's answer to the I5-close question): the diff-export car** — the
+`qmn::diff` layer crosses from internal, link-only to a real export (the gate's
+own answer to the ledger's last open API hole), the IDE arms a RENAMED file's
+gutter from the OLD HEAD blob while the view stays VCS-blind, and the raw
+`qmn.LineDiff` / `qmn.WordDiff` cross the wheel for Python callers who want hunks
+without a widget. **MACHINE J1 LANDED 2026-11-29: the promotion is in the
+INSTALLED artifact (`qmn::diff`, the headers, no `internal_diff`) and an EXTERNAL
+consumer TU links the library alone** — J2 (the rename face, whose threshold and
+report face are owner questions) and J3 (the crossing + catch #5's wheel-link
+fix) are the open machines.
 - [x] Car I0 — IDE skeleton (CLOSED, 1.15.0): the `qmn_ide_app` STATIC
       lib + thin `ide_main.cpp` over the demo's exact shape; the project
       door carries tree root + workspace root + `.qmn/lsp.json` fold on
@@ -671,7 +676,10 @@ OLD HEAD blob while the view stays VCS-blind, and the raw `qmn.LineDiff` /
       **LEDGER CATCH #3 stays open and NAMED** — `qmn::diff` is internal/link-only
       (`LineDiff.hpp` not installed), so the app cannot ask it; the layer's third
       user is the VIEW's gutter path and a real export face is a gate-level
-      decision, not a car's side effect. THE APP HALF: `src/app/GitFace`
+      decision, not a car's side effect (AND THAT IS THE STATE AT
+      THIS CAR'S CLOSE: the GATE then opened car I6 to answer it, and I6's machine
+      J1 EXECUTED the promotion on 2026-11-29 — the I6 entry below is that record,
+      not this one). THE APP HALF: `src/app/GitFace`
       (QtCore ONLY) = THREE read-only calls (toplevel / HEAD blob / status map),
       NEVER a mutation, NEVER auto-run, `LC_ALL=C`+`GIT_OPTIONAL_LOCKS=0` pinned,
       the parent-process law (`SIGCHLD` is BLOCKED in an offscreen GUI process, so
@@ -706,12 +714,31 @@ OLD HEAD blob while the view stays VCS-blind, and the raw `qmn.LineDiff` /
       <dir>` is the live ritual's face (over this repo: 30 status entries mid-car and 36 at the
       doc-final tree, 12 files armed both times, 1.40 s / 213 ms), never a ctest
       entry
-- [ ] Car I6 — diff-export (**OPENED 2026-11-29**, the owner's answer at the
-      I5 close): `qmn::diff` promoted to a real export with an external consumer
-      leg, rename-aware GUTTER arming in the IDE (one visual face — a renamed
-      file's marks, no tree-face change), the wheel's biggest crossing yet (raw
-      `qmn.LineDiff`/`qmn.WordDiff`, eight bound plain-Qt types, the shim gets
-      nothing), blame still OUT, ctest still TEN. The gate closes at I6's close
+- [ ] Car I6 — diff-export (**OPEN, opened 2026-11-29** on the owner's answer
+      at the I5 close; **MACHINE J1 LANDED THE SAME DAY**): `qmn::diff` promoted
+      to a REAL export — the installed `qmnTargets` ships `qmn::diff` with ZERO
+      `internal_diff` hits, `LineDiff.hpp` + `WordDiff.hpp` install src-relative
+      (`MyersCore.hpp` stays the uninstalled internal kernel, reason written at
+      the install site), and a THIRD `examples/consumer` smoke TU links
+      `qmn::diff` and NOTHING ELSE: that is where `D = Σ(originalCount +
+      modifiedCount)` is pinned OUTSIDE this repository, and CI runs the leg in
+      both jobs. FIVE mutation controls on the promotion — FOUR WITH TEETH (the
+      export name, so the consumer CONFIGURE fails; the header install, so the
+      COMPILE fails; a table-legal but NON-minimal hunk, so the Σ-symmetry pins
+      fail; a one-sided token count, so the word pins fail) and ONE RETIRED AS
+      VACUOUS AND NAMED (deleting the view's `$<INSTALL_INTERFACE:qmn::diff>`
+      line changes nothing: CMake already exports a STATIC library's private
+      deps as `$<LINK_ONLY:…>`). `tst_diff` grew its two pair-symmetric-Σ slots
+      (25 → 27), ctest STAYS TEN. STILL OPEN IN THIS CAR: **J2** — rename-aware
+      GUTTER arming in the IDE, ONE visual face (a renamed file's marks; no
+      tree-face change, the ink table untouched, the view stays VCS-blind) — its
+      two owner questions ANSWERED at J2's opening: the threshold is **0.70**
+      (`kRenameMinSimilarity`, `1 − D / max(lines)`; git's 50 % is a borrowed
+      default this project refuses) and `--git-report` **does** grow the rename
+      face, caps counted and shown — and **J3** — the
+      wheel's biggest crossing yet (raw `qmn.LineDiff`/`qmn.WordDiff`, eight
+      bound plain-Qt types, the shim gets NOTHING) plus catch #5's wheel-link
+      fix. blame still OUT, ctest still TEN. The gate closes at I6's close
       unless the owner opens another car
 
 Out of scope by design: vim mode. The `set_vim_mode_enabled` setter is still

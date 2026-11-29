@@ -31,3 +31,13 @@ target_link_libraries(qmn-consumer-smoke PRIVATE qmn::view)
 # door here answers without a server).
 qt_add_executable(qmn-consumer-glue-smoke glue_smoke.cpp)
 target_link_libraries(qmn-consumer-glue-smoke PRIVATE qmn::glue)
+
+# The diff layer's smoke TU (car I6 machine J1, 2026-11-29): the promotion's
+# own face. `qmn::diff` is a REAL export now, so this target links NOTHING but
+# Qt6::Core (pulled by find_package(qmn)) and qmn::diff — it does NOT link
+# qmn::view. That is the C++-package analogue of the wheel's catch #5: if the
+# export name or the archive were wrong, this TU would meet undefined symbols
+# at link, and the in-repo tst_diff (which links the target in the BUILD tree)
+# would never notice. QtCore-only, so no QT_QPA_PLATFORM is needed to run it.
+qt_add_executable(qmn-consumer-diff-smoke diff_smoke.cpp)
+target_link_libraries(qmn-consumer-diff-smoke PRIVATE qmn::diff)

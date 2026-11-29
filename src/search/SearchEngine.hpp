@@ -7,8 +7,10 @@
 // no view includes. The engine is headless, fuzzable, benchmarkable, and
 // its ctest entry (tst_search) is guiless like textbuffer/diff. The app
 // (qmn-ide-demo) links qmn::search directly — it is a REAL export set
-// (unlike internal_diff/internal_tree_sitter: the app IS the consumer,
-// nothing in the shipped view links it).
+// (unlike the vendored internal_tree_sitter — and unlike `qmn::diff` AT THIS
+// CAR'S TREE, which was internal/link-only until car I6's J1 promoted it in
+// 2026-11-29: the app IS the consumer, and nothing in the shipped view links
+// either engine).
 //
 // Wrappability from birth (AGENTS: public doors speak plain Qt types;
 // car E's law: a Python-facing callback route rides a SIGNAL, never a

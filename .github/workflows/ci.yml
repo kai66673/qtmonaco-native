@@ -35,6 +35,12 @@ jobs:
           # The G1 glue shelf (PLAN: the glue shelf + ProjectSession): the
           # SECOND find_package + the qmn::glue doors, no server spawned.
           ./build-consumer/qmn-consumer-glue-smoke
+          # The diff layer as a REAL export (GATE 4 car I6 machine J1): this TU
+          # links ONLY qmn::diff and Qt6::Core — never qmn::view — so it proves
+          # the installed export name, the installed headers and the archive in
+          # one shot. The in-repo tst_diff links the target in the BUILD tree
+          # and can never see any of that.
+          ./build-consumer/qmn-consumer-diff-smoke
 
   ubuntu:
     runs-on: ubuntu-24.04
@@ -65,6 +71,12 @@ jobs:
           # The G1 glue shelf (PLAN: the glue shelf + ProjectSession): the
           # SECOND find_package + the qmn::glue doors, no server spawned.
           ./build-consumer/qmn-consumer-glue-smoke
+          # The diff layer as a REAL export (GATE 4 car I6 machine J1): this TU
+          # links ONLY qmn::diff and Qt6::Core — never qmn::view — so it proves
+          # the installed export name, the installed headers and the archive in
+          # one shot. The in-repo tst_diff links the target in the BUILD tree
+          # and can never see any of that.
+          ./build-consumer/qmn-consumer-diff-smoke
 
   # Phase F: the shipping wheel pipeline is the pinned container (Qt 6.12 +
   # PySide6 6.12 + auditwheel/patchelf baked in) - it configures, builds,

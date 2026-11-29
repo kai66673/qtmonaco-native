@@ -544,6 +544,52 @@ private slots:
         }
     }
 
+    // CAR I6 J1 (2026-11-29): THE IDENTITY THE PROMOTION PUTS ON THE PUBLIC
+    // FACE. `D = Σ(originalCount + modifiedCount)` over the hunks is the ONLY
+    // way an app-side consumer gets an edit distance — `Result` carries no such
+    // field, and the promotion's consumer (the rename arithmetic) reads it that
+    // way. Two laws pinned here, one per direction:
+    //   (a) DERIVATION: the sum equals the LCS-derived optimum, i.e. the sum is
+    //       the edit distance and not an unrelated tally;
+    //   (b) PAIR-ORIENTATION: asking the same PAIR the other way round answers
+    //       the SAME number. A ratio that depended on which side you handed
+    //       first would make every consumer's threshold meaningless.
+    // (The examples/consumer leg pins the same identity OUTSIDE the repo; this
+    // leg owns the random-corpus coverage with the naive reference next door.)
+    void hunkCountsSumToThePairSymmetricEditDistance()
+    {
+        quint64 seed = 0x51EED;
+        for (int caseNo = 0; caseNo < 80; ++caseNo) {
+            const int alphabet = 2 + int(rngNext(seed) % 5);
+            const int lines = 1 + int(rngNext(seed) % 24);
+            const QStringList a = makeRandomDoc(lines, alphabet, seed);
+            const QStringList b = mutateDoc(a, int(rngNext(seed) % 6), seed);
+            const auto ab = LineDiff::compute(a, b);
+            const auto ba = LineDiff::compute(b, a);
+            QVERIFY2(!ab.budgetExhausted && !ba.budgetExhausted,
+                     (describe(a, b, ab) + describe(b, a, ba)).constData());
+            const int optimal = a.size() + b.size() - 2 * naiveLcsLength(a, b);
+            QVERIFY2(totalEdits(ab) == optimal,
+                     (describe(a, b, ab) + QByteArray("forward sum ")
+                      + QByteArray::number(totalEdits(ab)) + QByteArray(
+                          " != LCS optimum ") + QByteArray::number(optimal))
+                         .constData());
+            QVERIFY2(totalEdits(ba) == totalEdits(ab),
+                     (describe(b, a, ba) + QByteArray("reversed sum ")
+                      + QByteArray::number(totalEdits(ba)) + QByteArray(
+                          " != forward sum ") + QByteArray::number(totalEdits(ab)))
+                         .constData());
+            // The pure-side shapes carry it too: a 0 count on one side is what
+            // makes a hunk pure, and a pure hunk's counts ARE its contribution.
+            for (const auto& r : {ab, ba}) {
+                for (const auto& h : r.hunks)
+                    QVERIFY2(h.originalCount >= 0 && h.modifiedCount >= 0
+                                 && (h.originalCount || h.modifiedCount),
+                             "a hunk with two zero counts is not a change");
+            }
+        }
+    }
+
     void budgetFallback()
     {
         quint64 seed = 0xD1FF30;
@@ -658,6 +704,24 @@ private slots:
             QVERIFY2(!r.budgetExhausted, Q_FUNC_INFO); // small pairs, far from 256
             QCOMPARE(r.changedTokens,
                      naiveWordLcsDistance(tokenStringsOf(a), tokenStringsOf(b)));
+        }
+    }
+
+    // CAR I6 J1: the word engine's count feeds an app-side ratio too (J2/J3
+    // read it through the wheel), so ITS number must not depend on which side
+    // a caller hands first either.
+    void wordChangedTokenCountIsPairSymmetric()
+    {
+        quint64 seed = 0x51EED;
+        for (int iter = 0; iter < 150; ++iter) {
+            const QStringList pieces = wordPieces(1 + int(rngNext(seed) % 12), 5, seed);
+            const QStringList mod = mutatePieces(pieces, 1 + int(rngNext(seed) % 4), seed);
+            const QString a = joinPieces(pieces);
+            const QString b = joinPieces(mod);
+            const auto ab = WordDiff::compute(a, b);
+            const auto ba = WordDiff::compute(b, a);
+            QVERIFY2(!ab.budgetExhausted && !ba.budgetExhausted, Q_FUNC_INFO);
+            QCOMPARE(ab.changedTokens, ba.changedTokens);
         }
     }
 

@@ -6912,9 +6912,15 @@ wrapper by hand.
   calls and adds NO fourth: the status map's `D`-rows and the untracked/added rows
   are the CANDIDATES, and the app's pairing runs the layer over blob pairs it has
   already read. EVERY LIMIT IS A NAMED CLASS CONSTANT A TEST CAN NAME (the I4/I5
-  posture): a minimum-similarity threshold (the VALUE is a J2 opening question to
-  the owner — the project does not silently adopt a borrowed default), a
-  candidates-per-refresh cap, a pair-size cap reusing the existing blob-bytes cap
+  posture): a minimum-similarity threshold — **ANSWERED AT J2'S OPENING
+  (2026-11-29, the owner decides, the car does not borrow): 0.70, named
+  `kRenameMinSimilarity`, over the measure `similarity = 1 − D /
+  max(lines(a), lines(b))` with `D = Σ(originalCount + modifiedCount)` (the J1
+  derivation, pinned outside the repository for exactly this arithmetic)** — the
+  VALUE being deliberately STRICTER than git's 50 % rename default because a
+  WRONGLY armed base is a story about another file, the exact invention this gate
+  refuses, with the ambiguity refusal sitting underneath it rather than being
+  tuned away; a candidates-per-refresh cap, a pair-size cap reusing the existing blob-bytes cap
   (the `binary` face refuses BEFORE any compute — `headBlob`'s NUL-bytes test at
   GitFace.cpp:408 is the gatekeeper, so a binary pair never reaches the layer), and
   an ambiguous-candidate refusal (two plausible old paths for one new path = NO
@@ -6955,18 +6961,179 @@ wrapper by hand.
   packaging smoke with its new diff leg; ctest TEN entries (J1/J2 add no binary);
   the live ritual face — `--git-report` gains a rename line? NO: the report is a
   READ face of the git side, and the rename arithmetic is app-side, so the live
-  ritual over THIS repo re-runs as the face I5 shipped and any rename line is
-  asked-and-answered at J2 (OPEN QUESTION for the close, not an assumption); the
+  ritual over THIS repo re-runs as the face I5 shipped plus a rename section —
+  **ANSWERED AT J2'S OPENING (2026-11-29): YES, `--git-report` GROWS THE RENAME
+  FACE** (the candidate pairs and the named refusals, the caps COUNTED AND SHOWN),
+  because the report is the only face that shows the pairing arithmetic over a
+  REAL tree, and over THIS repository the honest answer is ZERO candidates — a
+  reported refusal is the truth, never a failure; the
   four close records; and **catch #3 recorded CLOSED** — the layer's export face,
   its installed headers and its external consumer leg all standing, with J3's
   crossing as the FIRST real Python consumer the promotion ever had.
 
+**J1 BUILT 2026-11-29 — the promotion is real because a project OUTSIDE this
+repository asks the layer and gets an answer, not because a CMake line changed.**
+
+- **THE PACKAGING FACE (four files, no arithmetic touched).** `src/diff/CMakeLists.txt`:
+  `EXPORT_NAME internal_diff` → **`diff`**, and a NEW `install(FILES LineDiff.hpp
+  WordDiff.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/qmn/diff)` — both public faces
+  installed src-relative like every real layer. `MyersCore.hpp` STAYS uninstalled:
+  it is the two shipped classes' shared kernel, and the reason is written at the
+  install site, not left to inference. `src/view/CMakeLists.txt`: the link SHAPE is
+  UNCHANGED — `PRIVATE qmn_ts qmn_diff` in the build tree, and the exported edge
+  re-named by `$<INSTALL_INTERFACE:qmn::diff>` — because the view is a consumer of
+  the archive, not of the library's public face, and the I1 `qmn::search` precedent
+  says an app that wants the layer links it DIRECTLY instead of leaning on a
+  transitive edge. `qmnTargets` (ONE export set) and `qmnConfig.cmake` UNTOUCHED —
+  the glue shelf is still the only member with its own Config, and the comment
+  blocks in both files keep the M10 record readable BEFORE the J1 record so a
+  reader sees both shapes; the same both-shapes wording was corrected in the three
+  places that described the old shape as current (`src/protocol/CMakeLists.txt`,
+  `src/search/CMakeLists.txt`, `src/search/SearchEngine.hpp`, and the base-mark
+  block of `CodeEditor.hpp`, whose catch-#3 paragraph now says what changed since —
+  the layer is a real export — and what did NOT: the view still gets a plain STRING
+  base, still never spawns, and its marks still carry no VCS concept).
+- **THE AUDIT READ BOTH WAYS, in the ARTIFACT.** A fresh `cmake --install` into
+  `/tmp/opencode/prefix-j1` lists `qmn::core qmn::dap qmn::diff qmn::fuzzy
+  qmn::internal_tree_sitter qmn::lsp qmn::protocol qmn::search qmn::view`:
+  **`qmn::diff` PRESENT, `qmn::internal_diff` GONE (0 hits)**, and
+  `include/qmn/diff/` = `LineDiff.hpp WordDiff.hpp` and nothing else. The archived
+  1.19.0 prefix is the BEFORE witness in the same directory pair: 5 `internal_diff`
+  hits, no `include/qmn/diff` at all. `qmn::view` carries
+  `…;qmn::diff;$<LINK_ONLY:qmn::diff>` — its PRIVATE link made reachable for a
+  consumer, which is the point of the INSTALL_INTERFACE line and NOT a promotion of
+  the view into a diff-typed header (the view's public headers still name ZERO diff
+  types, and the whole diff library sits BEHIND the view's own include dir).
+- **THE EXTERNAL CONSUMER LEG — a THIRD smoke TU, `examples/consumer/diff_smoke.cpp`
+  + `qmn-consumer-diff-smoke`, linking `qmn::diff` and NOTHING else** (plus
+  `Qt6::Core`, which `find_package(qmn)` brings). It never links `qmn::view`, so the
+  link is the C++ analogue of catch #5's problem: if the export name, the archive or
+  the installed headers were wrong, this TU meets a missing face at CONFIGURE, at
+  COMPILE or an undefined symbol at LINK — and the in-repo `tst_diff`, which links
+  the target in the BUILD TREE, could never see any of it. QtCore-only, so it needs
+  no `QT_QPA_PLATFORM`; and the leg ACTUALLY RUNS in CI — `.github/workflows/ci.yml`'s
+  packaging step gained the binary in BOTH jobs, so the promotion is not a target
+  that merely builds. The TU's `static_assert`s pin `LineDiff::kAutoEditBudget ==
+  2048` and `WordDiff::kAutoEditBudget == 256` (a consumer sizing a compute READS
+  those numbers, so their values are installed contract, and a rename cannot hide),
+  and `#include "diff/MyersCore.hpp"` sits in the file as a COMMENT — the build of
+  this TU against the prefix is the proof that the kernel seam stayed shut from the
+  outside.
+- **THE GROUND-TRUTH LESSON, written because the first draft of that TU was WRONG
+  FIVE TIMES and the shipped code was right.** The hand-guessed expectations were
+  rewritten to what the layer actually answers, and the corrected numbers are the
+  ones J2's ratio math will divide by: adding ONE line is **ONE edit** (hunk
+  `[2+0 / 2+1]`, `rows` 6, Σ=1) — not two, because a pure hunk carries a 0 on one
+  side; the reversed pair answers `[2+1 / 2+0]`, Σ=1 (the same distance — the PAIR's,
+  not one side's); a two-line insert is `[1+0 / 1+2]` Σ=2 and the delete shape
+  `[1+2 / 1+0]` Σ=2; empty→b is one hunk `[0+0 / 0+6]` Σ=6; equal documents give ZERO
+  hunks, `rows.size() == a.size()` and Σ=0. **THE FACT J2 NEEDS AND THAT NO PIN
+  STATED BEFORE:** with the `k1 m1 m2 k2` / `k1 n1 n2 k2` fixture, `compute(x, y, 0)`
+  answers `budgetExhausted` with ONE hunk `[1+2 / 1+2]` and Σ=4 — and the AUTO
+  `compute(x, y)` is **ALSO `budgetExhausted`** with the SAME hunk and the SAME Σ=4,
+  because for that pair the true D equals the coarse cost (the middle regions share
+  no line, so 2 deletes + 2 inserts is the answer either way). **An exhausted result
+  does NOT lie about COST — it says what it is through `budgetExhausted`.** So J2's
+  similarity ratio may read Σ from a coarse result, but it must READ the flag rather
+  than assume minimality; the flag is the face, and the number stays honest. On the
+  word side: `tokenize` TILES the line (the token widths sum to the line length,
+  edges meet exactly, 5 tokens for `foo bar baz`); ONE changed word is **TWO token
+  edits** (`changedTokens == 2`, a delete plus an insert) with spans `[4,7)` on BOTH
+  sides; a pure word DELETION leaves `modifiedSpans` EMPTY while `changedTokens`
+  stays 2 (the one-sided shape a consumer must not read as "no change"); and the
+  budget-0 word pair answers `exhausted` with one whole-line span per side and
+  `changedTokens == tokenize(a).size() + tokenize(b).size()`.
+- **`tst_diff` GREW BY TWO SLOTS, and the honest reason is one sentence: `Result`
+  carries NO edit distance, so the identity the app is about to lean on had ONE
+  hand-picked pin and NO symmetry law.** The machine text said "tst_diff rides
+  unchanged plus the D-identity leg"; what that needed to become is the pair law the
+  exported face now promises. NEW: `hunkCountsSumToThePairSymmetricEditDistance`
+  (every pair of an 8-case hand table — the two `pureInsertion`/`pureDeletion`
+  fixtures against EACH OTHER, both single-sided shapes against the empty document,
+  the equal pair, and the two `budgetExhausted` cases (the hand fixture and a
+  600-vs-500-line seed pair `0xC0FFEE`) — each direction asserts the SAME Σ AND that
+  the hunks are ordered, in bounds, non-empty and side-non-empty, using the file's
+  OWN `verifyCommonInvariants` rather than a weaker copy; plus 200 random pairs from
+  the `randomProjections` shape) and `wordChangedTokenCountIsPairSymmetric` (6 hand
+  pairs + 150 seeded pairs, each asserting Σ symmetry, spans tiled, spans ordered and
+  every span sitting on token edges of its own side). `tst_diff` is 25 → **27 slots**,
+  `Totals: 27 passed, 0 failed`, and **ctest STAYS TEN entries** (J1 adds no binary —
+  the new consumer TU is a packaging-smoke target, not a ctest test).
+- **FIVE MUTATION CONTROLS RAN: FOUR WITH TEETH, ONE RETIRED AS VACUOUS AND NAMED**
+  (all five archived in `/tmp/opencode/i6-j1-controls.md` with the exact injection,
+  the exact failure text and the log paths). **C1** the promotion NOT taken
+  (`EXPORT_NAME internal_diff` + the view's re-name back): the installed package
+  ships `qmn::internal_diff` and NO `qmn::diff`, and the consumer **CONFIGURE fails,
+  exit 1** — `Target "qmn-consumer-diff-smoke" links to: qmn::diff but the target was
+  not found`; no binary exists, so no OK can print (checked with `ls`). **C2** the
+  header install deleted (name stays promoted): install succeeds, `include/qmn/diff`
+  is ABSENT — catch #3's literal face restored — the consumer configures, and the
+  BUILD fails `fatal error: diff/LineDiff.hpp: No such file or directory`. **C3** a
+  table-legal, NON-minimal answer (one extra delete hunk on the longer side only,
+  `Hunk{original.size()-1, 1, 0, 0}` appended after the hunk walk, `rows` untouched):
+  the consumer FAILS 3 checks (`rev.hunks.size() == 1`, `editsOf(rev) == edits`, the
+  two-line delete shape) and the new in-repo slot fails at
+  `'totalEdits(ba) == totalEdits(ab)' … reversed sum 5 != forward sum 4`, with
+  `minimalityVsNaiveLcs` naming NON-MINIMALITY outright and `randomProjections` /
+  `emptyAndSingleSided` / `pureDeletion` / `repeatedLines` failing too. THE FIRST
+  ATTEMPT AT C3 IS ALSO WRITTEN DOWN: the obvious coordinates `Hunk{0, 1, 0, 0}`
+  landed INSIDE the common prefix the walk had already consumed and **CORRUPTED the
+  run** (`27 passed, 2 failed, 6 CRASHED`) — the invariants leg caught a structurally
+  illegal hunk before the Σ law ever saw it, which is exactly what the invariants leg
+  is for, but it makes that injection a failed APPROACH, not a control. **C4**
+  `WordDiff::changedTokens` counting only the ORIGINAL side: the consumer FAILS
+  `w.changedTokens == 2` and BOTH word legs fail
+  (`wordChangedTokenCountIsPairSymmetric`, `wordChangedTokenCountMatchesNaiveLcs`).
+  **C5 — RETIRED AS VACUOUS AND NAMED:** deleting the `$<INSTALL_INTERFACE:qmn::diff>`
+  entry from `qmn_view`'s link leaves the consumer build GREEN, because CMake ALREADY
+  exports a STATIC library's PRIVATE dependencies as `$<LINK_ONLY:…>` — the mutated
+  prefix's `qmnTargets.cmake` still carries `$<LINK_ONLY:qmn::diff>` and
+  `build.ninja` still puts `libqmn_diff.a` on every view-consuming link line. So that
+  explicit line is NOT the load-bearing mechanism the M10 comment's wording leaned
+  on; the line stays (its comment names the reason — the archive made reachable for a
+  `qmn::view` consumer, exactly like the vendored tree-sitter edge) but the record
+  says plainly that a control failed to give it teeth.
+- **AN HONESTY EVENT THIS MACHINE PRODUCED BY ACCIDENT, WRITTEN INSTEAD OF HIDDEN.**
+  While reverting C1 the shell ran `git checkout src/diff/CMakeLists.txt
+  src/view/CMakeLists.txt` — and those two files carry J1's own UNCOMMITTED work, so
+  the checkout WIPED the machine's promotion edits (the very next install read
+  `qmn::internal_diff` again). Both CMake blocks were re-applied from their own
+  comment records and the machine's verification was then RE-RUN FROM SCRATCH —
+  fresh prefix, fresh consumer project, all three consumer legs, `tst_diff`, and the
+  full `ctest` — rather than trusted from an earlier run. LAW FOR THE REST OF THE
+  CAR: **a mutation control reverts with a targeted patch of the injected text, NEVER
+  with `git checkout <path>`, while that path carries the car's uncommitted work**
+  (the same family of mistake as `git add -A` with `pydemo/diff_live.py` in the tree).
+- **THE MACHINE'S NUMBERS, re-taken on the FINAL J1 tree** (after every control
+  revert, every comment correction and the CI addition — the artifact verification
+  was re-run from scratch rather than trusted from the pre-control runs: fresh
+  `cmake --install` into a clean prefix, fresh consumer project, fresh `ctest`).
+  Full `ctest`: **10/10 passed, Total Test time (real) = 132.90 s and 133.02 s in
+  two runs** (`diff` 0.17 s), inside the I5 range (133.6–138.5 s), and it is a
+  wall-clock reading, never a budget. `tst_diff` standalone: **27 passed, 0
+  failed**. The consumer project against the honest prefix:
+  `qmn consumer smoke OK (installed package, 41 units, 9 spans)`, `qmn glue consumer
+  smoke OK (installed shelf, no server and no adapter spawned)`, `qmn diff consumer
+  smoke OK (installed package: D=1 pure insert, D=1 reversed pair, 4 coarse edits
+  pinned honest, 2 token edits for one changed word, no kernel header)` — all exit 0.
+- **WHAT J1 DID NOT DO.** ZERO arithmetic change in `src/diff/` (the promotion asked
+  for no new face and got none — `D = Σ(originalCount + modifiedCount)` stays
+  DERIVED, and J1 is the machine that proves a consumer can derive it correctly from
+  the installed headers alone); no app-side rename face (that is J2, which asks the
+  owner its threshold before it computes); no wheel or binding work (that is J3,
+  whose first leg is the codegen+import probe); no second CMake Config; no new ctest
+  entry. **Catch #3 STAYS OPEN at this machine** — it records CLOSED at the CAR's
+  close, when the wheel's link face (catch #5) and the Python consumer exist too; the
+  AGENTS/README/CHANGELOG wording about the export moves at that close, not now.
+
 **OPEN QUESTIONS this car owes the owner (asked at the machine that asks, never
-answered by the car itself):** J2 — the rename threshold VALUE (git's 50 % is a
-borrowed default; the car proposes, the owner decides), and whether the CLI report
-grows a rename face; J3 — whether `pydemo` grows a leg that walks the hunks (a
-live foot for the consumer-ask, the I5 lesson being that a crossing with a real
-consumer is a crossing with a face) — DECIDED at J3's opening.
+answered by the car itself): J2'S TWO ARE ANSWERED — asked at J1's close on
+2026-11-29 and decided by the owner before a line of J2 code: the rename
+threshold VALUE is 0.70 (git's 50 % is a borrowed default and the car does not
+borrow it) and `--git-report` DOES grow the rename face with the caps counted and
+shown.** J3'S QUESTION IS STILL OPEN — whether `pydemo` grows a leg that walks the
+hunks (a live foot for the consumer-ask, the I5 lesson being that a crossing with
+a real consumer is a crossing with a face) — DECIDED at J3's opening.
 
 **RISKS:** Shiboken's binding of STATIC-ONLY, non-QObject classes is untested
 territory for this project — J3's probe-first order exists for that risk; the

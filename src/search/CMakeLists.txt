@@ -10,7 +10,9 @@ target_include_directories(qmn_search PUBLIC
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/qmn>)
 target_link_libraries(qmn_search PUBLIC Qt6::Core)
 
-# A REAL export set (unlike internal_diff / internal_tree_sitter): the
+# A REAL export set (unlike internal_tree_sitter, and unlike qmn_diff AT THE
+# I1 TREE — that layer was internal/link-only until car I6's J1 promoted it):
+# the
 # export mechanism is a LINK-only mirror only when the shipped library
 # links it PRIVATE; here the ENGINE is a top-level shelf member the app
 # links directly — the same shape as qmn::core / qmn::glue. The header

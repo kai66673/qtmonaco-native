@@ -354,7 +354,18 @@ steps PROBE-OK on clangd 23.1.5) →
   copies. Machines J1 promotion / J2 rename arithmetic + arming (every limit a
   NAMED class constant; ambiguity and over-cap and binary all refuse BY NAME; the
   threshold VALUE is an owner question at J2's opening, never a borrowed default) /
-  J3 the crossing; NO code until the machines are read;** NO terminal by owner
+  J3 the crossing; NO code until the machines are read. **J1 LANDED 2026-11-29
+  (the promotion is in the installed artifact, the third consumer leg runs in BOTH
+  CI jobs, `tst_diff` grew its two Σ-symmetry slots, and five mutation controls ran
+  — four with teeth, C5 retired as VACUOUS); J2 IS THE OPEN MACHINE** — its
+  threshold VALUE and the report face, BOTH ANSWERED at J2's opening on
+  2026-11-29 and NEITHER borrowed: the threshold is **0.70** as
+  `kRenameMinSimilarity` over `similarity = 1 − D / max(lines(a), lines(b))`
+  (git's 50 % is a borrowed default this project refuses; a wrongly armed base is
+  a story about another file), and `--git-report` **DOES** grow the rename face
+  with the caps counted and shown — over this repository the honest answer is
+  ZERO candidates.** NO terminal
+  by owner
   decision; the frozen-surface/additive + wrappability + skip-honesty laws ride
   UNCHANGED** → Grapheme segmentation
   is OWNER-EXCLUDED from this gate (its own future train — the README
@@ -379,18 +390,29 @@ steps PROBE-OK on clangd 23.1.5) →
   was found by a TEST's need — wait on a debounce through its OWN face, never
   through a magic 250 ms — not by a feature ask, and the same door became the
   app's revert guard.** A catch stays OPEN until a car answers it: **catch #3 is
-  OPENED, NOT CLOSED — car I6 (opened 2026-11-29 on the owner's answer at the I5
-  close) is the car that answers it, because the promotion of the layer to a real
-  export is a GATE decision and the gate made it. Until J1 lands the shape is
-  UNCHANGED — `qmn::diff` is an internal, link-only target and
-  `LineDiff.hpp` is not installed, so an app living only on the exported
-  surface cannot ask it anything; car I5 answered it architecturally (the VIEW
-  owns the base-mark arithmetic and the app hands it TEXT through
-  `setBaseText`). Car I6's J1 EXECUTES that promotion (`EXPORT_NAME diff`, the
-  headers installed, an external consumer leg) and the catch records CLOSED at
-  I6's close — not before; I5's architectural answer STANDS either way: the VIEW
-  owns the marks and the app hands it TEXT.** The M5 decoration API
-  already covers
+  OPENED, NOT YET CLOSED — car I6 (opened 2026-11-29 on the owner's answer at the
+  I5 close) is the car that answers it, because the promotion of the layer to a
+  real export is a GATE decision and the gate made it. **MACHINE J1 LANDED
+  2026-11-29 and the artifact changed exactly as the ledger said it would:**
+  `qmn_diff` exports as `qmn::diff` (the installed `qmnTargets` has ZERO
+  `internal_diff` hits — the archived 1.19.0 prefix is the BEFORE witness with 5),
+  `LineDiff.hpp` + `WordDiff.hpp` INSTALL src-relative while `MyersCore.hpp` stays
+  the uninstalled internal kernel with the reason written at the install site, and
+  `examples/consumer` grew a THIRD smoke TU, `qmn-consumer-diff-smoke`, linking
+  `qmn::diff` and NOTHING else — the C++-package analogue of catch #5's link
+  question, and now a leg CI runs in BOTH jobs — with the `D = Σ(originalCount +
+  modifiedCount)` derivation pinned OUTSIDE this repository. THE FACT J2's RATIO
+  MATH NEEDS, PINNED FOR THE FIRST TIME AT J1: **an exhausted result does not lie
+  about COST** — on the `k1 m1 m2 k2` / `k1 n1 n2 k2` fixture a budget-0 compute
+  and the AUTO compute answer the SAME Σ=4 (for that pair the true D equals the
+  coarse cost), so `budgetExhausted` reports the SHAPE and the search giving up,
+  never a quietly rewritten cost; a consumer that divides by Σ must READ the flag
+  instead of assuming minimality. THE CATCH STILL RECORDS CLOSED AT THE CAR'S
+  CLOSE, NOT AT THE MACHINE'S: the promotion's other half is the wheel's link home
+  for the library (J3's probe), and the car's app consumer has not asked the layer
+  anything yet. What car I5 answered architecturally STANDS either way: the VIEW
+  owns the marks and the app hands it TEXT.**
+  The M5 decoration API already covers
   diagnostics, breakpoints and inlay hints. Two sanctioned Gate-2 deviations
   (decided 2026-11-15, both in PLAN): the `CodeEditor::buffer_` value member
   moves into `CodeDocument` (ownership surgery, not API surgery), and the
@@ -494,11 +516,19 @@ Enforced only by convention + CMake link deps — nothing checks it automaticall
   view/core/search/glue type). THE LAYERING POINT car I5 pinned: the idea that
   `src/view/` may talk to git IS a violation — the view never spawns, the app
   hands it TEXT (`setBaseText`), and the view's derived marks carry no VCS
-  concept. **CAR I6 CHANGES THAT CLIENT LIST IN ONE PLACE ONLY: when J1 lands,
-  `qmn_ide_app` links `qmn::diff` directly (the app IS its consumer, the I1
-  `qmn::search` precedent) — and the view's link STAYS PRIVATE-in-build-tree with
-  ZERO diff types in its public headers, because the promotion is a PACKAGING
-  change, not a licence for the view to talk to VCS.**
+  concept. **CAR I6 CHANGES THAT CLIENT LIST IN ONE PLACE ONLY: the promotion is
+  LANDED (J1, 2026-11-29), so `qmn_ide_app` MAY now link `qmn::diff` DIRECTLY and
+  BECOMES its consumer at J2 (the app IS the consumer, the I1 `qmn::search`
+  precedent) — and the view's own link STAYS PRIVATE-in-build-tree with ZERO diff
+  types in its public headers, because the promotion is a PACKAGING change, not a
+  licence for the view to talk to VCS. WHAT A CONTROL TAUGHT ABOUT THE PACKAGING
+  MECHANISM ITSELF: the view's `$<INSTALL_INTERFACE:qmn::diff>` line is NOT
+  load-bearing for the link — CMake already exports a STATIC library's PRIVATE
+  dependencies as `$<LINK_ONLY:…>`, and deleting the line leaves the installed
+  package unchanged (J1's control C5, retired as VACUOUS and NAMED). The line
+  stays for the reason M10 named — naming the target inside the exported package,
+  where the build-tree target does not exist — and the record says plainly which
+  control failed to give it teeth.**
   **GATE 4 car I1 note: the app layer may link
 `qmn::search` directly (the app IS its consumer) — and the demo's tab
   pair keeps its OWN `readTextFile` copy until a third home or a bug-fix
