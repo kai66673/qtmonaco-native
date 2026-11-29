@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [1.20.0] — 2026-11-29 — GATE 4 car I6 CLOSED (the last car of the ordered train I0…I6) — THE DIFF LAYER CROSSES: `qmn::diff` becomes a REAL export (its two public headers install and an external `examples/consumer` TU links it and NOTHING ELSE), the IDE pairs RENAMED files and arms their gutter from the OLD path's HEAD blob (0.70 in integer PERMILLE, every refusal a `rename-` NAME), and raw `qmn.LineDiff` / `qmn.WordDiff` cross the wheel as EIGHT bound plain-Qt types — the shim's `Monaco` getting NOTHING, and `pydemo --diff-hunks` as the Python consumer that recomputes `D = Σ(originalCount + modifiedCount)` itself
+## [1.20.0] — 2026-11-29 — GATE 4 car I6 CLOSED **AND GATE 4 ITSELF CLOSED** (the ordered train I0…I6 complete as ordered, no car I7) — THE DIFF LAYER CROSSES: `qmn::diff` becomes a REAL export (its two public headers install and an external `examples/consumer` TU links it and NOTHING ELSE), the IDE pairs RENAMED files and arms their gutter from the OLD path's HEAD blob (0.70 in integer PERMILLE, every refusal a `rename-` NAME), and raw `qmn.LineDiff` / `qmn.WordDiff` cross the wheel as EIGHT bound plain-Qt types — the shim's `Monaco` getting NOTHING, and `pydemo --diff-hunks` as the Python consumer that recomputes `D = Σ(originalCount + modifiedCount)` itself
 
 ### Added
 - **`qmn::diff` is a REAL export set (machine J1 — the answer to LEDGER CATCH #3,
@@ -254,9 +254,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   own cars, and #3 (the `qmn::diff` promotion) and #5 (the wheel's link home for the
   layer) closed here, #3 with the external consumer AND the Python wheel asking the
   layer and getting an answer, #5 carrying the `nm` and import witnesses instead of a
-  fix. The ordered train I0…I6 is COMPLETE as ordered, and **THE GATE 4 QUESTION IS THE
-  OWNER'S, ASKED AT THE CLOSE: does the gate close, or grow a car I7?** No car is open
-  until it is answered.
+  fix. The ordered train I0…I6 is COMPLETE as ordered, and **THE GATE 4 QUESTION WAS ASKED
+  AT THE CLOSE AND THE OWNER ANSWERED THE SAME DAY: GATE 4 CLOSES, NO CAR I7.** The
+  annotated tag `v1.20.0` and the push are the owner's act, and **NO TRAIN IS OPEN** —
+  the seeds a future opening record would read are already written down (symbol
+  quick-open behind `LspHub::requestWorkspaceSymbol`, the per-producer diagnostics
+  replace the LspHub/tasks coexistence limit needs, the grapheme train, a blame train
+  standing on the exported `qmn::diff`, and GATE 3's still-deferred S2/Py).
+- **THE GATE'S OWN RECORD** (PLAN's "GATE 4 CLOSED" block): seven cars in six
+  versions, five ledger fares all paid (#1 `setSelection`, #2 `startList` +
+  `fileListed`, #3 the `qmn::diff` promotion, #4 `baseMarksPending`, #5 the wheel's
+  diff-link shape), three library seams earned by an app ask rather than promoted on a
+  theory (`src/search/`, `src/fuzzy/`, the promoted `qmn::diff`), and ctest grew
+  EXACTLY TWICE across the whole gate — `search` at I1, `fuzzy` at I2 — stopping at TEN
+  entries. The gate's DECLINES are listed as data so no later train reads them as
+  oversights: no terminal, no blame, no grapheme segmentation, no watcher or polling,
+  no auto-run tasks, no dirty-buffer coordinate re-mapping, no per-producer replace
+  door, no `requestWorkspaceSymbol`, and no ctest entry for any live ritual.
 
 ## [1.19.0] — 2026-11-29 — GATE 4 car I5 CLOSED — THE GIT CHANGE GUTTER: the BASE lives in the VIEW (`setBaseText` + one derived record + five status faces), the app owns THREE read-only git calls (11 refusal NAMES, never a guess), the project tree colors itself, and the change blocks navigate and revert through doors the IDE already had — the wheel crossing the car predicted was TAKEN (`BaseChange` + two nested enums + seven doors, pinned from Python)
 

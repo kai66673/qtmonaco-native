@@ -5037,7 +5037,7 @@ COMPLETE as ordered. The OWNER ANSWERED that question at the very next session
 car**, the car that answers catch #3 at its own level (the layer's promotion to a
 real export is a GATE-level decision, and the gate made it). Ordering stays
 DECIDED (see the train line): I6 is the last car of the gate unless the owner
-opens another.**
+opens another.** **I6 CLOSED AT 1.20.0, AND THE OWNER ANSWERED THE GATE QUESTION THE SAME DAY (2026-11-29): GATE 4 CLOSES — the ordered train I0…I6 is the gate's whole shape, no car I7 is opened, the tag is `v1.20.0` and the push is authorized. The gate-close record is the block at the end of this section, after the I6 close record.**
 
 **WHY (the owner's words, paraphrased):** a showcase that mirrors
 itself proves the surface is SELF-consistent; it does not prove the
@@ -6824,7 +6824,7 @@ the car's own TEST asked for a fourth door (ledger catch #4):**
   pointer) rebuilt the test binary after the fifth run, and `ninja: no work to do`
   between that rebuild and the run proves the run faced the tree this close ships.
 
-### Car I6 — diff-export (OPENED 2026-11-29, owner answer at the I5 close)
+### Car I6 — diff-export (OPENED and CLOSED 2026-11-29, at 1.20.0 — the gate's LAST car, on the owner's answer at the I5 close)
 
 THE OWNER'S ANSWER TO THE I5-CLOSE QUESTION: the gate grows ONE more car, and it
 answers the ledger's ONLY still-open API hole at the level the ledger named it —
@@ -7736,6 +7736,99 @@ ordered, and BOTH remaining ledger catches record CLOSED carrying their evidence
   `qmn::diff`), and the IDE that dogfoods only the exported surface — all stand. So the
   question is the same one the I5 close asked, one car later: **does GATE 4 close, or
   does it grow a car I7?** No car is open until the owner answers.
+
+- **THE OWNER ANSWERED THE SAME DAY (2026-11-29): GATE 4 CLOSES — NO CAR I7.** The tag
+  is `v1.20.0` and the push is authorized. The answer changed nothing about the
+  numbers above: the close ritual had already been run and re-run at this tree
+  (ctest 10/10 four times across the close — 134.43 s at the code close, 135.15 s and
+  138.14 s while the close's docs were landing, 139.23 s at the committed I6-close
+  tree; wall-clock, never a budget).
+
+**GATE 4 CLOSED 2026-11-29 at tag `v1.20.0` — the owner ANSWERED the question the I6
+close asked: the gate CLOSES, no car I7 is opened, and the ordered train I0…I6 is the
+gate's whole shape. The tag and the push are the owner's act; this record says only
+what the runs said.**
+
+WHAT THE GATE DELIVERED, read off its own seven cars in six versions:
+- **THE LEDGER, and it paid five fares, all of them closed and all of them written
+  down BEFORE a workaround.** #1 `CodeEditor::setSelection` — no public programmatic
+  selection door; found by a real reveal ask, closed the SAME car additively, the
+  a11y-channel workaround NOT taken. #2 `SearchSession::startList` + the `fileListed`
+  signal — no file-pool enumeration face for quick-open; the impossible-query trick
+  NOT taken, the engine grew the LIST face (contents never read). #3 the diff layer
+  being internal, link-only, `LineDiff.hpp` uninstalled — answered AT the level the
+  hole was named at, because a promotion is a gate decision and the gate made it (car
+  I6 machine J1). #4 `CodeEditor::baseMarksPending()` — found by a TEST's need: a
+  debounce is waited on through its OWN face, never through a magic 250 ms. #5 the
+  wheel's missing LINK HOME for the diff library — found by the car's OWN opening
+  audit and closed CARRYING THE `nm`/IMPORT WITNESSES, because the predicted hole has
+  no face on the artifact. Three closed in the car that found them; the two the gate
+  had to think about closed at the last car.
+- **THE HEADLESS SEAMS the dogfood earned — three library faces, each born from an app
+  ask, never promoted on a theory.** `src/search/` (I1: the real export `qmn::search`,
+  the paced walk over signals, the naive-reference property pair on a fixed seed);
+  `src/fuzzy/` (I2: the score law frozen at the header, pinned by a 40 000-pair fuzz
+  against a brute-force full-enumeration reference); `src/diff/` (I6: promoted from
+  internal, link-only to the real export `qmn::diff`, its `D = Σ(originalCount +
+  modifiedCount)` identity now pinned by an external consumer TU AND recomputed in
+  Python by the wheel's own consumer).
+- **THE IDE THAT ONLY TOUCHES THE EXPORTED SURFACE**: `qmn-ide-demo` (the
+  `qmn_ide_app` static lib + a thin `ide_main.cpp`, driven offscreen by `tst_ide`),
+  ONE project door, the one-tab-per-path FOCUS law, then find-in-files, quick-open and
+  the palette, LSP depth and the outline, tasks and the problem matcher over a REAL
+  read-only editor pane, the git change gutter, and the rename pairing — with its VCS
+  face split the honest way: `src/app/GitFace` (QtCore-only, three read-only calls,
+  eleven refusal NAMES) plus `src/app/RenameMap` (the only `diff/` includer) handing
+  the view TEXT. THE VIEW STAYED VCS-BLIND FOR THE WHOLE GATE: zero diff types in a
+  public view header, zero spawns, and the identifier-piece grep is a PIN WITH TEETH,
+  not a hope.
+- **ctest grew EXACTLY TWICE across the gate and stopped at TEN entries** — `search`
+  (I1) and `fuzzy` (I2), both guiless like `textbuffer` and `diff`; every other car
+  rode an existing binary, and the far-side family (`fakeserver`, `dapfake`,
+  `faketask`) is support-target turf. `tst_ide` grew 11 → 70 slots, `tst_codeeditor`
+  to 305 passed / 0 failed / 2 skipped, `tst_diff` to 27 slots, `tst_search` to 19
+  legs, and the suite read 10/10 at every one of the gate's six close rituals.
+- **THE CULTURE THE GATE FROZE.** The frozen surface widened only additively and the
+  gate's three widenings all arrived as LEDGER CATCHES, never as feature
+  conveniences; every cap is a class constant a test can NAME with the skip COUNTED
+  AND SHOWN (I2's skip law rode into I4's pane, I5's git caps and I6's pair caps);
+  wall-clock is a run class, never a budget; every car ran mutation controls and the
+  vacuous ones were NAMED, not hidden — car I6 alone ran 28 (26 with teeth, two
+  retired, one of them RETIRED BY REPAIRING THE PIN); honest absence is a NAME
+  (`rename-unseen`, `DiffMode`, the parity module's absence loops); and the
+  three-copies wheel law grew a FOURTH shape while both of its drift shapes are now
+  PINNED by controls (C17/C18) instead of remembered.
+
+WHAT THE GATE DECLINED, stated as data so a later train cannot read it as an
+oversight: **NO TERMINAL** (owner decision — the runner is one-shot, no shell, no PTY,
+no stdin, and a task that wants input has STOP as its answer); **NO BLAME** (owner
+exclusion — the record notes only that the exported diff layer is what a future blame
+train would stand on); **NO grapheme segmentation** (owner-excluded, its own future
+train); NO watcher and NO polling in the git chrome; NO auto-run tasks; NO re-mapping
+of a task's coordinates onto a dirty buffer (that question belongs to the syncer's
+owner); NO per-producer replace door in the view — the LspHub whole-list `published`
+paint evicting `qmn-tasks` rows is a RECORDED COEXISTENCE LIMIT with the door NAMED
+BUT NOT TAKEN; NO `requestWorkspaceSymbol` and no symbol quick-open (the seed rode
+I3→I6 without a car asking for it); NO staleness guard on code-action rows (the
+applier's version guard covers `documentChanges` only); and NO ctest entry for any
+live ritual (the clangd probe, the dapfake ritual, the real-g++ matcher legs,
+`--tour`, `--git-report`, `pydemo --diff-hunks`).
+
+CARRIED OUT OF THE GATE as seeds the records already name — and **NO CAR IS OPEN**:
+symbol quick-open behind `LspHub::requestWorkspaceSymbol`; the per-producer
+diagnostics replace (the coexistence limit's door); the grapheme train; a blame train
+standing on `qmn::diff`; the GATE 3 deferrals still deferred (S2's showcase mirror,
+Py's PyPI half — the container pipeline keeps shipping the manylinux wheel either
+way); and the two library faces the wheel deliberately does NOT cross
+(`qmn::search`/`qmn::fuzzy` have no Python consumer ask). If a train opens next, its
+opening record gets written before its first line of code, as every car here did.
+
+THE VERSION STORY: six versions, 1.15.0 → 1.20.0; the two package literals and
+pydemo's fourth moved TOGETHER at every close except car I6 machine J3, where the
+crossing needed a wheel whose version actually ships — that deviation is recorded at
+both sites. `qmnGlueConfigVersion` rode the whole gate at 1.2.0: the shelf grew ONE
+door (I3's `requestDocumentSymbol`, an honest C++-only absence by type) and the semver
+call is made by the codegen log, never by intent.
 
 ### Gate 4 risks
 

@@ -92,7 +92,11 @@ OLD path's HEAD blob (threshold 0.70 in integer permille, every refusal a `renam
 NAME) while the view stays VCS-BLIND with zero diff types in its headers, and the raw
 `qmn.LineDiff` / `qmn.WordDiff` cross the wheel as eight bound plain-Qt types — the
 shim's `Monaco` getting NOTHING — with `pydemo --diff-hunks` as the live Python
-consumer that recomputes `D = Σ(originalCount + modifiedCount)` itself.
+consumer that recomputes `D = Σ(originalCount + modifiedCount)` itself. **GATE 4 IS
+CLOSED (2026-11-29, tag `v1.20.0`):** the owner answered the I6-close question the
+same day — the ordered train I0…I6 is the gate's whole shape, all five ledger
+catches closed, no car I7 — and NO TRAIN IS OPEN: the next one is the owner's to
+name.
 
 ## Layout & layering
 
@@ -546,8 +550,9 @@ Gate 2 closed; see PLAN.md for the car-by-car design record):
       job — DEFERRED together with S2 (the container pipeline keeps
       shipping the manylinux wheel either way)
 
-Gate 4 — the IDE dogfood train (OPENED 2026-11-28, cars I0…I6 CLOSED at
-1.20.0): `qmn-ide-demo` living ONLY on the exported surface; the deliverable
+Gate 4 — the IDE dogfood train (OPENED 2026-11-28, **CLOSED 2026-11-29 AT TAG
+`v1.20.0`**; cars I0+I1 … I6 closed at 1.15.0 … 1.20.0): `qmn-ide-demo` living ONLY
+on the exported surface; the deliverable
 is the LEDGER of API holes and the headless library seams it earns (first:
 `src/search/`, second: `src/fuzzy/`, and since car I5 the VIEW's base-mark
 machine that let the app keep its git face read-only); no terminal by owner
@@ -563,8 +568,12 @@ rename pairing as app code (`src/app/RenameMap`, the 0.70 threshold in integer
 permille, every refusal wearing a `rename-` name); **J3** the wheel's biggest crossing
 (EIGHT bound plain-Qt types, the shim's `Monaco` getting NOTHING) and the pydemo
 `--diff-hunks` face. **THE ORDERED TRAIN I0…I6 IS COMPLETE AND THE LEDGER HAS NO OPEN
-ENTRY — whether GATE 4 closes or grows a car I7 is the OWNER'S QUESTION, asked at the
-I6 close; no car is open until it is answered.**
+ENTRY — AND THE OWNER ANSWERED AT THE CLOSE (2026-11-29): GATE 4 CLOSES, NO CAR I7.** The
+annotated tag `v1.20.0` and the push are the owner's act. No train is open; the
+carried seeds a future opening record would read are named in PLAN's gate-close
+block (symbol quick-open behind `requestWorkspaceSymbol`, the per-producer
+diagnostics replace, the grapheme train, a blame train on `qmn::diff`, GATE 3's
+deferred S2/Py).
 - [x] Car I0 — IDE skeleton (CLOSED, 1.15.0): the `qmn_ide_app` STATIC
       lib + thin `ide_main.cpp` over the demo's exact shape; the project
       door carries tree root + workspace root + `.qmn/lsp.json` fold on
@@ -766,8 +775,8 @@ I6 close; no car is open until it is answered.**
       about its own quoting — the third harness hands the driver to the container over
       STDIN and makes a failed mutation fail the leg. ctest STAYS TEN (tst_diff 25 → 27
       slots); blame still OUT. **CATCHES #3 AND #5 CLOSED AT THIS CLOSE**, so the ledger
-      has no open entry, and **THE GATE 4 QUESTION IS THE OWNER'S**: the ordered train
-      I0…I6 is complete — does the gate close, or grow a car I7?
+      has no open entry. **THE GATE 4 QUESTION WAS ANSWERED BY THE OWNER AT THE CLOSE
+      (2026-11-29): the gate CLOSES, no car I7 — tag `v1.20.0`, and no train is open.**
 
 Out of scope by design: vim mode. The `set_vim_mode_enabled` setter is still
 exposed by the Python binding for API compatibility, but only warns (see

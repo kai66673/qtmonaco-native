@@ -6,21 +6,25 @@ QPlainTextEdit, no Chromium. Long-term hobby project; roadmap in `README.md`,
 phased plan in `PLAN.md`, shipping history in `CHANGELOG.md`.
 
 ## Current state (v1.20.0 — GATE 3 CLOSED 2026-11-28 with S2/Py DEFERRED
-by owner decision; **GATE 4 (the IDE dogfood train) IS THE OPEN TRAIN** —
-cars I0+I1 CLOSED at 1.15.0, car I2 CLOSED at 1.16.0, car I3 CLOSED at
-1.17.0, car I4 CLOSED at 1.18.0, car I5 CLOSED at 1.19.0, **car I6 CLOSED at
-1.20.0** — the ORDERED train I0…I6 is now COMPLETE as ordered and the LEDGER has
-NO open entry, and whether GATE 4 closes or grows a car I7 is THE OWNER'S
-QUESTION (asked at the I6 close: no car is open until it is answered; the
-`v1.20.0` tag and any push are the owner's call as well) — gates and the frozen surface
+by owner decision; **GATE 4 (the IDE dogfood train) CLOSED 2026-11-29 AT TAG
+`v1.20.0`** — the owner ANSWERED the I6-close question that day: **the gate CLOSES,
+no car I7 is opened**. Cars I0+I1 CLOSED at 1.15.0, car I2 at 1.16.0, car I3 at
+1.17.0, car I4 at 1.18.0, car I5 at 1.19.0, car I6 at 1.20.0: the ORDERED train
+I0…I6 is COMPLETE as ordered and the LEDGER has NO open entry (its five catches all
+closed — `setSelection`, `startList`/`fileListed`, the `qmn::diff` promotion,
+`baseMarksPending`, the wheel's diff-link shape). **NO TRAIN IS OPEN: the next train
+is the owner's to name**, and the records already carry its seeds (symbol quick-open
+behind `LspHub::requestWorkspaceSymbol`, the per-producer diagnostics replace the
+LspHub/tasks coexistence limit needs, the grapheme train, a blame train that would
+stand on the exported `qmn::diff`, and GATE 3's still-deferred S2/Py) — gates and the frozen surface
 
 - Gate 1 (editor v1) froze the public API at tag `v1.0`; Gate 1.5 (usability
   train M20–M24) closed 2026-11-12 at tag `v1.5.0`; **GATE 2 CLOSED
   2026-11-21** at tags `v1.9.0` + `v1.9.1` — the whole ordered train
   shipped: M25 soft wrap → M10 diff → M8 LSP/protocol (seven machines) →
   the glue shelf G1–G3 → **car 4 DAP (machines D1–D4, probe ritual green
-  on lldb-dap AND gdb)**. **GATE 3 IS THE OPEN TRAIN since 2026-11-21**
-  (decided the day Gate 2 closed): debt paydown + the live showcase —
+  on lldb-dap AND gdb)**. **GATE 3 — decided the day Gate 2 closed (2026-11-21),
+  CLOSED 2026-11-28 with S2/Py DEFERRED by owner decision**: debt paydown + the live showcase —
   eight ordered cars: defect pair (CLOSED at 1.9.2 — the core now carries
 the lazy per-piece newline index) → M10b (CLOSED at 1.10.0 — WordDiff
 inline wash + two Theme roles, the WEIGHTED diff row axis, original-side
@@ -63,8 +67,10 @@ steps PROBE-OK on clangd 23.1.5) →
   off)** → S2 and Py are **DEFERRED by owner decision 2026-11-28**
   (the showcase-mirror story lost the dogfooding contest — the
   deferral + revisit records sit at their PLAN sections; pydemo keeps
-  riding its headless close-ritual smoke either way) — **GATE 4 IS THE
-  OPEN TRAIN since 2026-11-28: the IDE dogfood train, `qmn-ide-demo`
+  riding its headless close-ritual smoke either way) — **GATE 4 — OPENED
+  2026-11-28 and CLOSED 2026-11-29 AT TAG `v1.20.0`** (the owner answered the
+  I6-close question that day: the gate CLOSES, no car I7): the IDE dogfood
+  train, `qmn-ide-demo`
   living ONLY on the exported surface; the deliverable is the LEDGER
   of API holes and the headless QtCore-only library seams it earns
   (first: `src/search/`); **cars I0+I1 CLOSED at 1.15.0 (2026-11-28,
@@ -571,8 +577,14 @@ steps PROBE-OK on clangd 23.1.5) →
   repository asks the layer and gets an answer, not when a CMake line changes; #5: the
   wheel witnesses above), so **THE LEDGER HAS NO OPEN ENTRY at the I6 close** (#1/#2/#4
   closed in their own cars) and **THE GATE 4 QUESTION IS THE OWNER'S, ASKED AT THE CLOSE:
-  does GATE 4 close, or grow a car I7?** No car is open until it is answered, and the
-  `v1.20.0` tag and any push are the owner's call too.** NO terminal
+  does GATE 4 close, or grow a car I7?** **THE OWNER ANSWERED IT THE SAME DAY
+  (2026-11-29): GATE 4 CLOSES, NO CAR I7** — the annotated tag `v1.20.0` and the push
+  are the owner's act, done on the owner's instruction. **NO TRAIN IS OPEN: the next
+  train is the owner's to name**, and the seeds its opening record would read are
+  already written down (symbol quick-open behind `LspHub::requestWorkspaceSymbol`, the
+  per-producer diagnostics replace the LspHub/tasks coexistence limit needs, the
+  grapheme train, a blame train standing on the exported `qmn::diff`, and GATE 3's
+  still-deferred S2/Py).** NO terminal
   by owner
   decision; the frozen-surface/additive + wrappability + skip-honesty laws ride
   UNCHANGED** → Grapheme segmentation
