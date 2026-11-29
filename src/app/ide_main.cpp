@@ -174,6 +174,15 @@ int main(int argc, char* argv[])
         constexpr int kReportListMax = 50;  // status rows printed
         constexpr int kReportFileMax = 12;  // files opened for the mark table
         constexpr int kReportRowsMax = 8;   // mark rows printed per file
+        // car I6 J2: THE RENAME FACE, asked and ANSWERED here (the owner's decision
+        // at J2's opening: the report grows the face, the caps of the report itself
+        // bound it, and the excess is PRINTED like every other cap here). Over THIS
+        // repository the honest answer is zero candidates — a real working tree with
+        // no `D ` and no `?? ` pair to link — and a report that printed nothing at
+        // all would leave a reader unable to tell "zero" from "not implemented", so
+        // the line names the counts even when they are zero.
+        constexpr int kReportRenamePairsMax = 12;    // pair rows printed
+        constexpr int kReportRenameRefuseMax = 12;   // refusal rows printed
         fprintf(stderr, "%s\n", window.gitSummary().toLocal8Bit().constData());
         const QStringList listed = window.gitStatusPaths();
         int printed = 0;
@@ -194,6 +203,46 @@ int main(int argc, char* argv[])
         if (listed.size() > printed)
             fprintf(stderr, "  (строк статуса пропущено: %lld)\n",
                     static_cast<long long>(listed.size() - printed));
+        // ---- THE PAIRING, as DATA: the accepted pairs, the refusals BY NAME, and
+        // the counted caps. No sentence is invented here — every value is a window
+        // door, and the window is where the pairing was computed.
+        fprintf(stderr, "  переименования: пар %d (git назвал %d) · сравнено %d · "
+                        "кандидатов: удалённых %d, новых %d\n",
+                window.renamePairCount(), window.renameGitNamedCount(),
+                window.renameComputes(), window.renameDeletedCandidates(),
+                window.renameAddedCandidates());
+        if (window.renameComputeSkips() > 0)
+            fprintf(stderr, "  (капка сравнений: не смотрели %d пар)\n",
+                    window.renameComputeSkips());
+        if (window.renameAmbiguousCount() > 0)
+            fprintf(stderr, "  (неоднозначных отказов: %d)\n",
+                    window.renameAmbiguousCount());
+        const QStringList pairs = window.renamePairsText();
+        int printedPairs = 0;
+        for (const QString& row : pairs) {
+            if (printedPairs >= kReportRenamePairsMax)
+                break;
+            fprintf(stderr, "  пара: %s\n", row.toLocal8Bit().constData());
+            ++printedPairs;
+        }
+        if (pairs.size() > printedPairs)
+            fprintf(stderr, "  (пар пропущено: %lld)\n",
+                    static_cast<long long>(pairs.size() - printedPairs));
+        const QStringList refusals = window.renameRefusals();
+        int printedRefusals = 0;
+        for (const QString& row : refusals) {
+            if (printedRefusals >= kReportRenameRefuseMax)
+                break;
+            // THE NAME ONLY, like every other report row (the status rows print
+            // `лицо='untracked'`, not prose): the report is DATA, and the sentence
+            // has exactly ONE maker — the window's own truth lines, which a human
+            // reads in the dock label and in `gitBaseSummary()`.
+            fprintf(stderr, "  отказ: %s\n", row.toLocal8Bit().constData());
+            ++printedRefusals;
+        }
+        if (refusals.size() > printedRefusals)
+            fprintf(stderr, "  (отказов пропущено: %lld)\n",
+                    static_cast<long long>(refusals.size() - printedRefusals));
         int opened = 0;
         for (const QString& rel : listed) {
             if (opened >= kReportFileMax)
@@ -207,9 +256,10 @@ int main(int argc, char* argv[])
                 continue;
             }
             ++opened;
-            fprintf(stderr, "  файл «%s»: лицо-база='%s' · %s\n",
+            fprintf(stderr, "  файл «%s»: лицо-база='%s' · лицо-пара='%s' · %s\n",
                     rel.toLocal8Bit().constData(),
                     window.gitBaseFaceForPath(abs).toLocal8Bit().constData(),
+                    window.renameFaceForPath(abs).toLocal8Bit().constData(),
                     window.gitBaseSummary().toLocal8Bit().constData());
             const int changes = window.changeCount();
             for (int row = 0; row < qMin(changes, kReportRowsMax); ++row) {

@@ -37,9 +37,23 @@ qt_add_library(qmn_ide_app STATIC
                    # a fwd-decl — so tst_ide compiles against the window's doors
                    # alone and never names a git type. Qt6 Core only, like the
                    # search/fuzzy layers, though this one is APP code, not a lib)
-    GitFace.hpp)
+    GitFace.hpp
+    # car I6 J2: the rename pairing — the app's CONSUMER of the promoted diff
+    # layer, in its own TU so the diff type reaches exactly one translation unit
+    # and IdeWindow.hpp still shows none of it (the I0 fwd-decl law, a fifth time).
+    # THE LAYERING POINT this line states, and it is a J1 consequence, not a new
+    # freedom: J1 made `qmn::diff` a REAL export precisely so an app living on the
+    # exported surface could ask it, so `qmn_ide_app` links it DIRECTLY as its
+    # consumer (the car-I1 `qmn::search` precedent, one level further). The view's
+    # own link stays what M10 chose — PRIVATE, in-build-tree, zero diff types in
+    # its public headers — because the promotion is a PACKAGING change, not a
+    # licence for the view to talk to VCS: the view gets a plain string base and
+    # the word "rename" never enters one of its types (a test pins that absence as
+    # DATA over the view's own headers).
+    RenameMap.cpp
+    RenameMap.hpp)
 target_link_libraries(qmn_ide_app PUBLIC qmn_view)
-target_link_libraries(qmn_ide_app PRIVATE qmn_glue qmn_search qmn_fuzzy)
+target_link_libraries(qmn_ide_app PRIVATE qmn_glue qmn_search qmn_fuzzy qmn_diff)
 
 qt_add_executable(qmn-ide-demo
     ide_main.cpp)

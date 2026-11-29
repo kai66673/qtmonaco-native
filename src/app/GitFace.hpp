@@ -118,7 +118,25 @@ public:
     int statusCount() const { return statusCodes_.size(); }
     int statusSkipped() const { return statusSkipped_; }
     QStringList statusPaths() const; // repo-relative, map order (the read door)
+    QStringList statusPathsAbsolute() const; // the SAME map, map order, cleaned
+                                             // absolute paths — one home for the
+                                             // repo-root math, so no consumer
+                                             // re-derives it and gets a slightly
+                                             // different answer (car I5's law)
     Status lastStatus() const { return lastStatus_; }
+
+    // THE RENAMES GIT ITSELF NAMED — car I6 machine J2, and NO fourth git call:
+    // `--porcelain -z` ALREADY carries the pair, an `R ` row followed by a
+    // NUL-separated ORIGINAL path. Car I5 parsed that second field and threw it
+    // away ("the map keys on the path the user sees now", GitFace.cpp:262-264)
+    // because I5 had no use for it; J2 reads it back. A rename git declared is a
+    // FACT of the read, and the app repeats it — the similarity arithmetic runs
+    // ONLY where git stayed silent (the working-tree pair ` D x` + `?? x2`, which
+    // NOTHING on the wire links). PLAN's J2 opening record is the find.
+    QString renameOrigin(const QString& absPath) const; // "" = git named no pair
+    QStringList renameNewPaths() const; // map order, cleaned absolute (parallel
+    QStringList renameOldPaths() const; // to renameNewPaths)
+    int renamePairCount() const { return renameNew_.size(); }
 
     // THE BASE — the only route to a base text, and a READ, never a mutation.
     // The blob comes back verbatim: line endings, trailing newline, all of it.
@@ -132,6 +150,13 @@ public:
     void putCachedBase(const QString& absPath, const QString& text);
     QString cachedBase(const QString& absPath) const;
     void clearBaseCache();
+
+    // THE LIMITS, read back (car I6 J2): the face is the ONE home of the numbers,
+    // so a consumer that must apply the SAME gate to a file it reads from DISK
+    // asks here instead of keeping a copy — the disk side of a rename pair gets
+    // the byte cap and the NUL test the HEAD side always had, and a test that
+    // lowers the cap (`setGitCapsForTest`) lowers it for BOTH sides at once.
+    int blobMaxBytes() const { return blobMaxBytes_; }
 
 Q_SIGNALS:
     // The window repaints its tree chrome / tab faces on these; the test reads
@@ -164,6 +189,8 @@ private:
     int waitTimeoutMs_ = 5000;
 
     QHash<QString, QString> statusCodes_; // absolute path -> the XY pair
+    QHash<QString, QString> renameFrom_;  // git-declared rename: new abs -> old abs
+    QStringList renameNew_, renameOld_;   // map order, cleaned absolute, parallel
     QStringList statusRel_;               // the map's order, repo-relative (the
                                           // read door: exactly what git listed)
     QStringList statusDirs_;              // collapsed-dir entries ("newdir/")

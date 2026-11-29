@@ -190,6 +190,14 @@ add_dependencies(tst_ide fakeserver faketask) # spawn targets must exist at run
                                               # family)
 target_compile_definitions(tst_ide PRIVATE
     QMN_TEST_LSP_SERVER=\"$<TARGET_FILE:fakeserver>\"
-    QMN_TEST_FAKE_TASK=\"$<TARGET_FILE:faketask>\")
+    QMN_TEST_FAKE_TASK=\"$<TARGET_FILE:faketask>\"
+    # car I6 J2: THE GREP-AS-DATA DOOR. The VCS-blindness law ("the view never
+    # talks to git; the app hands it TEXT") is pinned as DATA, so the slot needs
+    # the source tree's location at run time — a configure-time path define, the
+    # same face shape the tour legs use for the vendored .scm. The slot READS the
+    # view's own public headers and asserts no VCS word appears in a line of CODE
+    # (the comments say the law out loud on purpose), with the app's own headers as
+    # the positive control that the scan has teeth.
+    QMN_TEST_SRC_DIR=\"${CMAKE_SOURCE_DIR}/src\")
 add_test(NAME ide COMMAND tst_ide)
 set_tests_properties(ide PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

@@ -78,6 +78,10 @@ class GitFace; // car I5: the read-only git face (a unique_ptr member — the
                // window's own doors below are tst_ide's whole channel, the
                // I0 fwd-decl law riding a fourth time)
 
+class RenameMap; // car I6 J2: the rename pairing (same law — the header shows no
+                 // qmn::diff type; the pairing is app policy in its own TU, and
+                 // this window owns the caps and the three moments it runs)
+
 class IdeWindow : public QMainWindow {
     Q_OBJECT
 public:
@@ -519,6 +523,86 @@ public:
     // precedent): a pin NAMES the cap and makes it fire without a 4 MiB fixture.
     // Not a feature; it re-hands the numbers the ctor handed.
     void setGitCapsForTest(int blobMaxBytes, int statusMaxEntries, int waitTimeoutMs);
+
+    // THE RENAME PAIRING (car I6 machine J2): the app-side arithmetic that decides
+    // whether a deleted row and an added row of the status map are ONE file under a
+    // new name. THE CONSUMER IS ONE VISUAL FACE — the renamed file's GUTTER — and
+    // the file tree's chrome is NOT touched (the owner's opening decision: the ink
+    // table `gitTreeColorFor` and `GitStatusDelegate` stay exactly as car I5 shipped
+    // them, so a rename still shows as git's own red-`D` plus green-`??` pair, the
+    // recorded divergence). THE VIEW STAYS VCS-BLIND: the word "rename" never
+    // enters a view type; what the view gets is a plain STRING base through
+    // `setBaseText`, armed from the OLD path's HEAD blob.
+    //
+    // THE THRESHOLD, the owner's number, decided at J2's opening (2026-11-29) and
+    // NOT borrowed: 0.70 in permille. git's own 50 % rename default is the number
+    // the wider world uses, and this project refuses it on purpose — a WRONGLY armed
+    // base puts a story about ANOTHER file in the user's gutter, the exact invention
+    // the gate refuses, so the app is stricter than git and says so BY NAME when it
+    // is not sure. The measure is INTEGER PERMILLE, `1000 × (denom − D) / denom` with
+    // `denom = max(lines(old), lines(new))` and `D = Σ hunk counts` (the derivation
+    // machine J1 pinned from the INSTALLED headers); integers because a pin has to be
+    // able to NAME the number a threshold compares, and a float near the edge is how
+    // a test goes quietly true.
+    static constexpr int kRenameMinSimilarityPermille = 700;
+    // 20 candidates PER SIDE (deleted rows, added rows) and 100 pair COMPUTES per
+    // pass — the pair chosen from the opening MEASUREMENT, not from a feeling: one
+    // compute over a 4 146-line pair is 2 ms, over 10 950 lines 14 ms, and 100 heavy
+    // pairs measured 272 ms (PLAN's J2 record). The caps bound the MULTIPLICATION,
+    // which is the only way this work gets expensive, and every excess is COUNTED AND
+    // SHOWN (the I4/I5 skip law): the numbers below come back out of the doors and
+    // the summary prints them.
+    static constexpr int kRenameCandidateMax = 20;
+    static constexpr int kRenamePairMax = 100;
+    // The test-only cap door (the same precedent as `setGitCapsForTest`): a pin
+    // NAMES these caps and makes them fire without a 21-file fixture.
+    void setRenameCapsForTest(int candidateMax, int pairMax, int similarityMinPermille);
+    // What the pairing decided. `path` is the ADDED side (the file the user sees
+    // now): "" = a PAIR stands, else one of the `rename-` NAMES ("rename-ambiguous",
+    // "rename-cap", "rename-no-candidate", "rename-dissimilar", "rename-coarse",
+    // "rename-binary", "rename-too-large", "rename-unreadable", "rename-empty-pair").
+    // A refusal does NOT change the base face: the I5 divergence (`no-blob` /
+    // `untracked`) stays exactly as shipped, because "this pairing was not sure" and
+    // "this file has no base" are two different questions with two different faces.
+    QString renameFaceForPath(const QString& path) const;
+    // The REFUSAL sentence for one path: "" when a pair stands or when the path was
+    // never part of the pass (`rename-unseen` — an absence, not a claim). This is
+    // the door the tab's truth line uses, so an ordinary file never gets a sentence
+    // about a question nobody asked it.
+    QString renameRefusalSentenceForPath(const QString& path) const;
+    QString renameOldPathFor(const QString& path) const; // "" = no pair
+    int renameSimilarityPermilleFor(const QString& path) const; // -1 = no pair
+    // The pass as DATA (the report's and the pins' read doors), never a sentence:
+    // the pairs the walk accepted, the refusals, and the counted faces.
+    int renamePairCount() const;
+    int renameGitNamedCount() const;  // pairs git ALREADY named on the wire — those
+                                      // get NO threshold and NO arithmetic (the
+                                      // opening's find: an `R ` row carries its own
+                                      // original path, and repeating a truth git
+                                      // paid for is not a guess)
+    int renameComputes() const;       // pair similarities actually computed
+    int renameComputeSkips() const;   // the pair cap's counted excess
+    int renameAmbiguousCount() const; // refusals by ambiguity (BOTH directions)
+    int renameDeletedCandidates() const; // candidates SEEN per side (the caps'
+    int renameAddedCandidates() const;   // excess is seen minus kept, and shown)
+    int renameDeletedKept() const;       // what the caps KEPT: the excess is
+    int renameAddedKept() const;         // seen minus kept, a subtraction a test
+                                         // can do, not a number it must trust
+    QStringList renamePairsText() const;   // "new <- old (similarity‰[, git])"
+    QStringList renameRefusals() const;    // "path -> name"
+    // THE FROM-PATH TRUTH, made in ONE place (the law that governs every git
+    // sentence in this window): what the base of the CURRENT tab actually is, when
+    // it came from a DIFFERENT path's blob. "" when the base is the file's own.
+    QString renameFromSentence(const QString& path) const;
+    // NAME -> sentence, the `rename-` vocabulary, in the same ONE-place shape as
+    // gitFaceSentence (a test pins NAMES; the phrasing is the window's and never
+    // reaches a pin). Unmapped names print themselves — silence is the refusal.
+    QString renameFaceSentence(const QString& faceName) const;
+    // The pairing's counted-and-shown line (the I4/I5 skip law): pairs, git-named
+    // pairs, computes, the cap's excess, ambiguities, and the refusal NAMES with
+    // their counts. ONE maker, read by the project dock's label and the summary
+    // door alike — a second sentence-maker is the drift car I5 recorded.
+    QString renameSummaryText() const;
     // The repository truth. The probe is CACHED and the manual door re-resolves
     // it — no file watcher, NO POLLING (PLAN carries that limit by NAME: a commit
     // or a branch switch made in ANOTHER terminal leaves the base STALE until
@@ -776,6 +860,17 @@ private:
     // app reads them through baseChanges() (ledger catch #3's answer — the app
     // never asks qmn::diff, an internal link-only seam it could not link without
     // breaking the "exported surface only" law).
+    // THE PAIRING PASS, run at the SAME three triggers the git chrome already has
+    // (project open / the manual door / after a task runs — a task can COMMIT, which
+    // is why that one exists), NEVER per keystroke and NEVER on a timer. It reads
+    // NOTHING new from git: the candidate rows are the status map it already read,
+    // and the git-named pairs are the `R ` rows that same read carried. It does read
+    // the WORKING side of a candidate pair from disk — the same two gates the HEAD
+    // side has always had (the byte cap, then the NUL-bytes binary test), because
+    // today only `headBlob` refused a binary and an untracked file comes from the
+    // disk, not from git; an ungated disk side would make "binary refuses BEFORE any
+    // compute" half true.
+    void rebuildRenameMap();
     void armGitBaseForPath(CodeEditor* editor, const QString& path); // the ONE
                                                 // arm site: the tab door and the
                                                 // re-arm loop both funnel here,
@@ -814,6 +909,13 @@ private:
     QHash<QString, QString> gitBaseFaceByPath_; // path -> the no-base NAME (an
                                                 // EMPTY value = a base IS armed)
     QString gitSummaryText_;            // the project-level face (the door above)
+    std::unique_ptr<RenameMap> renames_; // car I6 J2 (kept behind a fwd-decl: the
+                                         // header never shows a diff type, and the
+                                         // pairing is app policy, not a face of the
+                                         // promoted layer)
+    QHash<QString, QString> renameArmedFrom_; // armed tab path -> the OLD path its
+                                              // base came from (the from-path truth;
+                                              // cleared with every project switch)
     int gitRearmSkipped_ = 0;           // the re-arm cap's counted face
 
     // car I4 state. The runner's process is Qt-parented (the window owns it)

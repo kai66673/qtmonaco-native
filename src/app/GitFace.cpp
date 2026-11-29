@@ -74,6 +74,9 @@ void GitFace::forgetRepo()
     statusCodes_.clear();
     statusRel_.clear();
     statusDirs_.clear();
+    renameFrom_.clear(); // J2: the git-named pairs are THIS root's truth too —
+    renameNew_.clear();  // a pair from the old project never poses as the new
+    renameOld_.clear();  // one (the project-switch law, same clearing site)
     statusSkipped_ = 0;
     lastStatus_ = Status{};
     baseCache_.clear();
@@ -244,7 +247,8 @@ GitFace::Status GitFace::refreshStatus()
 
     const QList<QByteArray> fields = out.split('\0');
     QHash<QString, QString> codes;
-    QStringList rel, dirs;
+    QHash<QString, QString> renameFrom; // J2: the pair git NAMED on the wire
+    QStringList rel, dirs, renNew, renOld;
     int skipped = 0;
     for (qsizetype i = 0; i < fields.size(); ++i) {
         const QByteArray& field = fields.at(i);
@@ -256,9 +260,13 @@ GitFace::Status GitFace::refreshStatus()
                       // wrong, so it counts as skipped below
         QByteArray pathBytes = field.mid(3);
         const bool rename = xy.startsWith('R') || xy.startsWith('C');
-        if (rename && i + 1 < fields.size())
-            ++i; // the -z rename form carries the ORIGINAL path as the next
-                 // field; the map keys on the path the user sees now
+        QByteArray origBytes; // car I6 J2: the ORIGINAL path of a git-declared
+                              // rename, kept instead of skipped (see the header)
+        if (rename && i + 1 < fields.size()) {
+            origBytes = fields.at(i + 1);
+            ++i; // the -z rename form carries it as the next field; the MAP still
+                 // keys on the path the user sees now — car I5's law is untouched
+        }
         const QString relPath = QString::fromUtf8(pathBytes);
         if (codes.size() >= statusMaxEntries_) {
             ++skipped; // THE CAP IS COUNTED AND SHOWN (I2's skip law, moved to
@@ -273,6 +281,18 @@ GitFace::Status GitFace::refreshStatus()
         const QString abs = QDir::cleanPath(QDir(repoRoot_).absoluteFilePath(relPath));
         codes.insert(abs, QString::fromUtf8(xy));
         rel.push_back(relPath);
+        if (!origBytes.isEmpty()) {
+            // THE PAIR, KEPT AND NOT RE-DERIVED (J2): the original path is the
+            // NEXT field of the -z entry, and it arrives in the same repo-relative
+            // currency as every other row, so it goes through the SAME cleanPath +
+            // absoluteFilePath math — one currency for both sides of a pair, or a
+            // lookup misses by a slash and the gutter arms from the wrong blob.
+            const QString oldAbs = QDir::cleanPath(QDir(repoRoot_)
+                .absoluteFilePath(QString::fromUtf8(origBytes)));
+            renameFrom.insert(abs, oldAbs);
+            renNew.push_back(abs);
+            renOld.push_back(oldAbs);
+        }
         if (relPath.endsWith(QLatin1Char('/')))
             dirs.push_back(abs); // a collapsed dir entry: the files inside it
     }                            // are NOT listed, hence the prefix rule below
@@ -280,6 +300,9 @@ GitFace::Status GitFace::refreshStatus()
     statusRel_ = rel;
     statusDirs_ = dirs;
     statusSkipped_ = skipped;
+    renameFrom_ = renameFrom;
+    renameNew_ = renNew;
+    renameOld_ = renOld;
     st.ok = true;
     st.entries = codes.size();
     st.skipped = skipped;
@@ -347,6 +370,26 @@ QString GitFace::statusFace(const QString& absPath) const
 }
 
 QStringList GitFace::statusPaths() const { return statusRel_; }
+
+QStringList GitFace::statusPathsAbsolute() const
+{
+    if (repoRoot_.isEmpty())
+        return {};
+    QStringList out;
+    out.reserve(statusRel_.size());
+    for (const QString& rel : statusRel_)
+        out << QDir::cleanPath(QDir(repoRoot_).absoluteFilePath(rel));
+    return out;
+}
+
+QStringList GitFace::renameNewPaths() const { return renameNew_; }
+
+QStringList GitFace::renameOldPaths() const { return renameOld_; }
+
+QString GitFace::renameOrigin(const QString& absNewPath) const
+{
+    return renameFrom_.value(QDir::cleanPath(absNewPath));
+}
 
 GitFace::Blob GitFace::headBlob(const QString& absPath)
 {

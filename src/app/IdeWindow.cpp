@@ -3,6 +3,9 @@
 #include "GitFace.hpp" // car I5: the read-only git face (the header shows only a
                        // fwd-decl, so QProcess and every git record stay inside
                        // THIS TU — the I0 fwd-decl law, a fourth time)
+#include "RenameMap.hpp" // car I6 J2: the rename pairing (the same law — this TU
+                         // is where the promoted `qmn::diff` layer is CONSUMED,
+                         // and the header shows no diff type)
 #include "fuzzy/FuzzyMatcher.hpp"
 #include "glue/LspHub.hpp"
 #include "glue/ProjectSession.hpp"
@@ -209,6 +212,17 @@ IdeWindow::IdeWindow(QWidget* parent)
     // paid). setGitCapsForTest re-hands smaller numbers so a pin can make a cap
     // FIRE without a 4 MiB fixture on disk.
     git_->setLimits(kGitBlobMaxBytes, kGitStatusMaxEntries, kGitWaitTimeoutMs);
+
+    // car I6 J2: the rename pairing, created next to the face it reads its rows
+    // from. It is NOT part of GitFace — the face stays a client of NO qmn layer
+    // (three read-only calls, plain strings); this is the window's consumer of the
+    // PROMOTED diff layer, holding the policy the layer must not own (threshold,
+    // caps, refusal names). Same cap law: the window names the numbers, the map
+    // enforces them, and `setRenameCapsForTest` re-hands smaller ones so a pin can
+    // make a cap FIRE without a 21-file scratch repo.
+    renames_ = std::make_unique<RenameMap>();
+    renames_->setLimits(kRenameCandidateMax, kRenamePairMax,
+                        kRenameMinSimilarityPermille);
 
     // The project dock: Qt's OWN tree plumbing (QFileSystemModel +
     // QTreeView) — the only qmn code here is the open-on-double-click.
@@ -623,6 +637,9 @@ void IdeWindow::openProject(const QString& dirPath)
     //    2.56.1) and the base re-arm of the open tabs, cap and all.
     git_->setProjectRoot(projectRoot_);
     gitBaseFaceByPath_.clear();
+    renameArmedFrom_.clear(); // car I6 J2: a base armed from ANOTHER project's
+                              // path is the same lie, one level deeper (the
+                              // from-path truth is per-project like the rest)
     for (int i = 0; i < tabs_->count(); ++i)
         if (CodeEditor* editor = editorAt(i))
             editor->clearBaseText(); // silence, not a refusal: a base the app
@@ -3530,6 +3547,192 @@ void IdeWindow::registerTaskCommands()
 // (which path gets which base, the loud NAME of every face that is not a base, the
 // tree's color, and two commands over the view's read doors).
 
+QString IdeWindow::renameFaceSentence(const QString& faceName) const
+{
+    // THE `rename-` VOCABULARY, ONE home for NAME -> sentence (gitFaceSentence's
+    // shape, riding a new namespace on purpose): these names answer "why did the
+    // PAIRING refuse to call these two rows one file", which is a DIFFERENT
+    // question from car I5's "why does this file have no base" — and the pairing's
+    // refusal deliberately leaves that I5 answer standing untouched.
+    if (faceName.isEmpty())
+        return QString(); // a PAIR stands: no sentence, nothing to explain
+    if (faceName == RenameMap::kFaceAmbiguous)
+        return QStringLiteral("переименование не определено: несколько подходящих "
+                              "пар — угадывать не будем");
+    if (faceName == RenameMap::kFaceCap)
+        return QStringLiteral("переименование не проверялось: превышены пределы "
+                              "%1 файлов и %2 сравнений")
+            .arg(kRenameCandidateMax)
+            .arg(kRenamePairMax);
+    if (faceName == RenameMap::kFaceNoCandidate)
+        return QStringLiteral("переименование не найдено: удалённых файлов нет");
+    if (faceName == RenameMap::kFaceDissimilar)
+        // THE PERMILLE NUMBER, the one a pin NAMES (700), never a rounded percent:
+        // the threshold is integer permille BY DESIGN, and a sentence spelling it
+        // "70 %" would be a second, softer copy of the constant. The live report
+        // caught this row: the old text carried a stray backslash-`%%`, which GCC
+        // swallowed as an unknown escape and PRINTED as a doubled sign — a face
+        // that misprints its own number is a face a pin cannot name.
+        return QStringLiteral("переименование не найдено: похожесть ниже %1‰")
+            .arg(kRenameMinSimilarityPermille);
+    if (faceName == RenameMap::kFaceCoarse)
+        return QStringLiteral("переименование не определено: дифф не договорил "
+                              "(бюджет %1 правок) — числу не доверяем")
+            .arg(RenameMap::autoEditBudget());
+    if (faceName == RenameMap::kFaceBinary)
+        return QStringLiteral("переименование не проверялось: двоичный текст в паре");
+    if (faceName == RenameMap::kFaceTooLarge)
+        return QStringLiteral("переименование не проверялось: текст пары больше "
+                              "предела в %1 байт")
+            .arg(git_ ? git_->blobMaxBytes() : kGitBlobMaxBytes);
+    if (faceName == RenameMap::kFaceUnreadable)
+        return QStringLiteral("переименование не проверялось: одну из сторон пары "
+                              "не прочитать");
+    if (faceName == RenameMap::kFaceEmptyPair)
+        return QStringLiteral("переименование не определено: обе стороны пусты — "
+                              "сходство не вычисляется");
+    return QStringLiteral("переименование: %1").arg(faceName); // an unmapped NAME
+}
+
+QString IdeWindow::renameSummaryText() const
+{
+    if (!renames_)
+        return QString();
+    const int pairs = renames_->pairs().size();
+    const int gitNamed = renames_->gitNamedPairs();
+    const int refused = int(renames_->refusals().size());
+    if (pairs == 0 && refused == 0 && renames_->deletedCandidates() == 0
+        && renames_->addedCandidates() == 0)
+        return QString(); // nothing was asked of the pairing: the line stays
+                          // absent rather than asserting "0 pairs" over a project
+                          // that has no deleted and no added rows at all
+    QString text = QStringLiteral(" · переименования: пар %1").arg(pairs);
+    if (gitNamed > 0)
+        text += QStringLiteral(" (git назвал %1)").arg(gitNamed);
+    text += QStringLiteral(" · сравнено пар %1").arg(renames_->pairComputes());
+    if (renames_->pairSkips() > 0)
+        text += QStringLiteral(" (капка: не смотрели %1)").arg(renames_->pairSkips());
+    if (renames_->deletedCandidates() > renames_->deletedKept()
+        || renames_->addedCandidates() > renames_->addedKept()) {
+        text += QStringLiteral(" (капка: %1 удалённых, %2 новых из %3 и %4)")
+                    .arg(renames_->deletedKept())
+                    .arg(renames_->addedKept())
+                    .arg(renames_->deletedCandidates())
+                    .arg(renames_->addedCandidates());
+    }
+    if (refused > 0) {
+        // THE REFUSAL NAMES, SHOWN AS NAMES (the car's law: a face is a NAME, and
+        // a count without the name is a number about nothing).
+        QHash<QString, int> byName;
+        for (const QString& row : renames_->refusals())
+            byName[row.section(QStringLiteral(" -> "), 1, 1)] += 1;
+        QStringList names;
+        for (auto it = byName.cbegin(); it != byName.cend(); ++it)
+            names << QStringLiteral("%1 (%2)").arg(it.key()).arg(it.value());
+        names.sort();
+        text += QStringLiteral(" · отказы: %1").arg(names.join(QStringLiteral(", ")));
+    }
+    return text;
+}
+
+QString IdeWindow::renameFromSentence(const QString& path) const
+{
+    const QString from = renameArmedFrom_.value(QDir::cleanPath(path));
+    if (from.isEmpty())
+        return QString();
+    return QStringLiteral("база из «%1» · похожесть %2\u2030")
+        .arg(QDir::cleanPath(from))
+        .arg(renames_ ? renames_->similarityPermilleFor(QDir::cleanPath(path)) : -1);
+}
+
+void IdeWindow::setRenameCapsForTest(int candidateMax, int pairMax,
+                                     int similarityMinPermille)
+{
+    if (!renames_)
+        return;
+    renames_->setLimits(candidateMax, pairMax, similarityMinPermille);
+}
+
+QString IdeWindow::renameFaceForPath(const QString& path) const
+{
+    if (path.isEmpty() || !renames_)
+        return QString();
+    return renames_->faceFor(QDir::cleanPath(path));
+}
+
+QString IdeWindow::renameOldPathFor(const QString& path) const
+{
+    if (path.isEmpty() || !renames_)
+        return QString();
+    return renames_->oldPathFor(QDir::cleanPath(path));
+}
+
+int IdeWindow::renameSimilarityPermilleFor(const QString& path) const
+{
+    if (path.isEmpty() || !renames_)
+        return -1;
+    return renames_->similarityPermilleFor(QDir::cleanPath(path));
+}
+
+int IdeWindow::renamePairCount() const { return renames_ ? renames_->pairs().size() : 0; }
+
+int IdeWindow::renameGitNamedCount() const
+{
+    return renames_ ? renames_->gitNamedPairs() : 0;
+}
+
+int IdeWindow::renameComputes() const { return renames_ ? renames_->pairComputes() : 0; }
+
+int IdeWindow::renameComputeSkips() const
+{
+    return renames_ ? renames_->pairSkips() : 0;
+}
+
+int IdeWindow::renameAmbiguousCount() const
+{
+    return renames_ ? renames_->ambiguousCount() : 0;
+}
+
+int IdeWindow::renameDeletedCandidates() const
+{
+    return renames_ ? renames_->deletedCandidates() : 0;
+}
+
+int IdeWindow::renameAddedCandidates() const
+{
+    return renames_ ? renames_->addedCandidates() : 0;
+}
+
+int IdeWindow::renameDeletedKept() const
+{
+    return renames_ ? renames_->deletedKept() : 0;
+}
+
+int IdeWindow::renameAddedKept() const
+{
+    return renames_ ? renames_->addedKept() : 0;
+}
+
+QStringList IdeWindow::renamePairsText() const
+{
+    return renames_ ? renames_->pairsAsText() : QStringList();
+}
+
+QString IdeWindow::renameRefusalSentenceForPath(const QString& path) const
+{
+    if (path.isEmpty() || !renames_)
+        return QString();
+    const QString face = renames_->faceFor(QDir::cleanPath(path));
+    if (face.isEmpty() || face == RenameMap::kFaceUnseen)
+        return QString(); // armed pair, or never asked: nothing to explain
+    return renameFaceSentence(face);
+}
+
+QStringList IdeWindow::renameRefusals() const
+{
+    return renames_ ? renames_->refusals() : QStringList();
+}
+
 QString IdeWindow::gitFaceSentence(const QString& faceName)
 {
     // ONE home for NAME -> sentence, so a test pins NAMES and the UI's phrasing
@@ -3721,7 +3924,27 @@ void IdeWindow::armGitBaseForPath(CodeEditor* editor, const QString& path)
         return;
     const QString clean = QDir::cleanPath(path);
     gitBaseFaceByPath_.remove(clean);
-    const GitFace::Blob blob = git_->headBlob(clean);
+    renameArmedFrom_.remove(clean);
+    // CAR I6 J2 — THE PAIR IS CONSULTED BEFORE THE BLOB, and the ORDER is the
+    // whole face. A file the pairing paired HAS a base: the OLD path's HEAD blob.
+    // Asking `headBlob` about the NEW path first would answer `no-blob` — true of
+    // the PATH, false of the FILE, and the gutter would stay empty on the one file
+    // the user most needs it on (they just moved it, and their edits are the
+    // history's whole point). A pairing REFUSAL changes nothing here: the path
+    // goes through the ordinary door and answers the I5 face it always answered
+    // (`no-blob` / `untracked`), because "this pairing was not sure" and "this
+    // file has no base" are different questions with different faces.
+    QString blobPath = clean;
+    if (renames_) {
+        // A PAIR STANDS iff there IS an old path — that is the fact the arm needs,
+        // and reading it directly (rather than inferring it from an empty face) is
+        // what keeps the arm safe when `faceFor` starts answering `rename-unseen`
+        // for paths the pass never asked about.
+        const QString oldPath = renames_->oldPathFor(clean);
+        if (!oldPath.isEmpty())
+            blobPath = oldPath;
+    }
+    const GitFace::Blob blob = git_->headBlob(blobPath);
     if (!blob.isClean()) {
         // THE NO-BASE FACE, and the marks go WITH it: a face without a stale
         // stripe is the whole point (the view's clear door takes back the base
@@ -3742,10 +3965,125 @@ void IdeWindow::armGitBaseForPath(CodeEditor* editor, const QString& path)
     // fold is what keeps that refusal honest for a real user, and tst_ide's
     // scratch-repo CRLF leg pins the pair.
     const QString base = normalizeLineEndings(blob.text);
+    // THE CACHE KEY IS THE PATH THE BASE WAS ARMED FOR, not the path it was read
+    // from (J2): the revert door asks for `cachedBase(<tab path>)` and must get the
+    // SAME text the marks were computed from, or it reverts against a base the
+    // view never saw. The from-path table is what makes that crossing VISIBLE —
+    // the door and the summary sentence both read it, and the view still knows
+    // nothing about it (the VCS-blind law: a base is a plain STRING here).
     git_->putCachedBase(clean, base);
     gitBaseFaceByPath_.insert(clean, QString()); // "" = ARMED
+    if (blobPath != clean)
+        renameArmedFrom_.insert(clean, blobPath);
     editor->setBaseText(base);
     rebuildGitSummary();
+}
+
+// ---------------- the rename pairing (car I6 machine J2) ----------------
+
+// THE PAIRING PASS, run ONLY from refreshGit() — the one function that owns the
+// three defined git triggers. It adds NO trigger, NO watcher and NO fourth git
+// call: the candidate rows and the `R ` pairs are what the status read already
+// returned. What it DOES spend is (a) file reads of the working side of a
+// candidate — bounded by the candidate caps, never a spawn — and (b) HEAD blob
+// reads of the deleted side, which is where this car's REAL cost sits: the
+// opening measurement timed the arithmetic (2 ms for a 4k-line pair, 14 ms for
+// 11k) and the arithmetic is the cheap half, because every deleted candidate is
+// one `git show` spawn (~2.7-4.3 ms, measured at I5's opening). So the reader
+// below MEMOIZES per pass: at most one blob read per deleted candidate, i.e. at
+// most kRenameCandidateMax reads, however many pair similarities the walk runs.
+// The memo lives in this call — a pass's table, not a cache that outlives the
+// status read it came from (a base read that survives a HEAD move is the lie this
+// gate refuses).
+void IdeWindow::rebuildRenameMap()
+{
+    if (!renames_)
+        return;
+    if (!git_ || projectRoot_.isEmpty() || !gitIsRepo()) {
+        // NO REPOSITORY, NO PAIRS — and the doors still answer: an empty pass
+        // retires last project's table so a pair can never pose as this root's
+        // (the project-switch law, riding the pairing).
+        renames_->build({}, {}, {}, {},
+                        [](const QString&) { return RenameMap::Read{}; },
+                        [](const QString&) { return RenameMap::Read{}; });
+        return;
+    }
+    QStringList deleted, added;
+    for (const QString& abs : git_->statusPathsAbsolute()) {
+        if (abs.endsWith(QLatin1Char('/')))
+            continue; // A COLLAPSED-DIRECTORY ROW is not a file: git lists a new
+                      // directory once and its files inherit the XY (car I5's
+                      // rule), so pairing a directory would invent a text side
+        const QString xy = git_->statusCode(abs);
+        if (xy.isEmpty())
+            continue;
+        if (xy.startsWith(QLatin1Char('R')) || xy.startsWith(QLatin1Char('C')))
+            continue; // git ALREADY named this pair — the declared side of the
+                      // table, handled without any arithmetic at all
+        if (xy.startsWith(QLatin1Char('D')) || xy.endsWith(QLatin1Char('D')))
+            deleted << abs; // the OLD side of an unnamed pair: the file is gone
+                            // from the worktree or the index, its blob is not
+        else if (xy == QLatin1String("??") || xy.startsWith(QLatin1Char('A')))
+            added << abs; // the NEW side: a file with no blob of its own
+    }
+    QHash<QString, RenameMap::Read> oldSide; // the per-pass memo (see above)
+    const int blobCap = git_->blobMaxBytes();
+    renames_->build(
+        deleted, added, git_->renameNewPaths(), git_->renameOldPaths(),
+        [&oldSide, this](const QString& abs) {
+            const auto found = oldSide.find(abs);
+            if (found != oldSide.end())
+                return found.value();
+            RenameMap::Read r;
+            const GitFace::Blob b = git_->headBlob(abs); // the SAME door the arm
+                                                         // uses: the SAME caps,
+                                                         // the SAME refusal names
+            if (!b.isClean()) {
+                r.face = b.face.isEmpty() ? GitFace::kFaceFailed : b.face;
+            } else {
+                r.ok = true;
+                r.text = normalizeLineEndings(b.text); // the loader's fold, the
+                                                       // same as every base arm
+            }
+            oldSide.insert(abs, r);
+            return r;
+        },
+        [blobCap](const QString& abs) {
+            // THE WORKING SIDE, read from DISK (never from git — an untracked
+            // file has no blob to show), behind the SAME two gates the HEAD side
+            // always had: the byte cap first, then the NUL-bytes binary test.
+            // Before J2 only `headBlob` refused a binary, so "binary refuses
+            // BEFORE any compute" was half true; this is the other half, and it
+            // reads the cap back from the face so `setGitCapsForTest` moves BOTH
+            // sides at once (no second set of numbers anywhere).
+            RenameMap::Read r;
+            const QFileInfo info(abs);
+            if (!info.isFile() || !info.isReadable()) {
+                r.face = GitFace::kFaceFailed;
+                return r;
+            }
+            if (info.size() > qint64(blobCap)) {
+                r.face = GitFace::kFaceTooLarge;
+                return r;
+            }
+            QFile file(abs);
+            if (!file.open(QIODevice::ReadOnly)) {
+                r.face = GitFace::kFaceFailed;
+                return r;
+            }
+            const QByteArray bytes = file.read(blobCap + 1); // BOUNDED: a file
+                                                             // that grows past
+                                                             // the cap is refused
+                                                             // without being read
+                                                             // to the end
+            if (bytes.contains('\0')) {
+                r.face = GitFace::kFaceBinary;
+                return r;
+            }
+            r.ok = true;
+            r.text = normalizeLineEndings(QString::fromUtf8(bytes));
+            return r;
+        });
 }
 
 int IdeWindow::rearmOpenTabBases()
@@ -3784,6 +4122,14 @@ bool IdeWindow::refreshGit()
     // checkout) or DISAPPEARED must not stay invisible behind a cached no.
     git_->forgetRepo();
     const GitFace::Status status = git_->refreshStatus();
+    // car I6 J2: the pairing runs HERE and nowhere else, INSIDE the one function
+    // that already owns the three defined triggers (project open / the manual door
+    // / after a task runs) — so the arithmetic can never grow a fourth moment, and
+    // a keystroke still costs zero spawns. BEFORE the re-arm on purpose: the tabs
+    // are armed from the pair table, so the table has to exist first. It reads
+    // NOTHING new from git — the candidate rows and the `R ` pairs are what the
+    // status read above already returned.
+    rebuildRenameMap();
     gitRearmSkipped_ = status.ok ? rearmOpenTabBases() : 0;
     rebuildGitSummary();
     refreshGitChrome();
@@ -3813,6 +4159,11 @@ void IdeWindow::rebuildGitSummary()
     if (gitRearmSkipped_ > 0)
         gitSummaryText_ +=
             QStringLiteral(" · вкладок без перечитывания базы: %1").arg(gitRearmSkipped_);
+    // car I6 J2: the pairing reports ITSELF here — pairs, the git-named half, the
+    // computes, and EVERY cap's excess plus the refusal NAMES (the counted-and-shown
+    // law, and one maker for the sentence, the drift car I5 recorded is why the
+    // dock label and the door are the same string).
+    gitSummaryText_ += renameSummaryText();
 }
 
 void IdeWindow::refreshGitChrome()
@@ -3837,8 +4188,22 @@ QString IdeWindow::gitBaseSummary() const
     // story — the refusal is, and its NAME is already cached (no spawn on a read
     // door, the same discipline as every other face here).
     const QString face = baseFaceForPath(currentTabPath());
-    if (!face.isEmpty())
-        return gitFaceSentence(face);
+    if (!face.isEmpty()) {
+        // car I6 J2: when the PAIRING refused for this path, its name rides the
+        // SAME truth line — `untracked` alone would tell the user there is no base
+        // and hide that the app found a candidate and was not sure, which is a
+        // different fact and needs its own NAME (the two vocabularies stay
+        // separate on purpose: the base question and the pairing question).
+        QString text = gitFaceSentence(face);
+        // THE PAIRING'S FACE, and only a REFUSAL face: an ordinary tracked file was
+        // never part of the pairing's question, and its absence must not print a
+        // sentence about nothing (`rename-unseen` says "not asked" and is silence
+        // here on purpose — the pairing has nothing to explain).
+        const QString pairSentence = renameRefusalSentenceForPath(currentTabPath());
+        if (!pairSentence.isEmpty())
+            text += QStringLiteral(" · ") + pairSentence;
+        return text;
+    }
     // THEN THE VIEW'S SIDE, read through its own doors (the app re-derives
     // NOTHING): the cap faces, the coarse face, the stale face and the in-flight
     // face all ride baseMarksStatus()/baseChangesCoarse()/baseMarksPending().
@@ -3857,6 +4222,14 @@ QString IdeWindow::gitBaseSummary() const
     const int blocks = editor->baseChanges().size();
     QString text = blocks == 0 ? QStringLiteral("git: изменений нет")
                                : QStringLiteral("git: блоков изменений: %1").arg(blocks);
+    // car I6 J2: when the base came from ANOTHER path's blob, the summary says so,
+    // through the one from-path truth-maker this window has. A gutter whose stripe
+    // tells a story about a different file without ever saying which one is exactly
+    // the kind of quiet lie this gate refuses; the door is DATA (renameOldPathFor)
+    // and this sentence is the same fact in prose, in ONE place.
+    const QString from = renameFromSentence(currentTabPath());
+    if (!from.isEmpty())
+        text += QStringLiteral(" · ") + from;
     if (editor->baseMarksPending())
         text += QStringLiteral(" · размечается…");
     else if (editor->baseMarksStatus() == CodeEditor::BaseMarksStatus::Stale)

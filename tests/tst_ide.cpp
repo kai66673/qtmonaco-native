@@ -56,6 +56,9 @@
 #include <QFileInfo>
 #include <QStatusBar>
 #include <QTemporaryDir>
+#include <QDirIterator> // car I6 J2: the grep-as-data leg walks the view's own
+                        // headers (the VCS-blind law pinned as DATA, not prose)
+#include <QRegularExpression> // car I6 J2: the same leg's word scan
 #include <QDateTime> // car I5: the stuck-git leg's NO-HANG bound (a generous
                      // multiple of the cap the leg itself sets — never a perf
                      // claim, which is why it is a bound and not a measurement)
@@ -3545,6 +3548,953 @@ private slots:
             QCOMPARE(window_->gitProbeFace(), QStringLiteral("no-repo"));
         }
     }
+
+    // ======================================================================
+    // car I6 machine J2: the rename pairing — the app-side arithmetic over the
+    // PROMOTED diff layer, inside the app, on the SAME scratch-repo law as I5
+    // ======================================================================
+    //
+    // WHAT IS PINNED, in the order the car's laws were written: a git-NAMED pair is
+    // read back with ZERO arithmetic; an unnamed working-tree pair is decided by the
+    // app's ratio at the owner's 0.70 — and that ratio AGREES with the view's own
+    // marks, which is the same layer's output seen twice (the app's Σ and the view's
+    // spans are two independent witnesses of one D); BOTH ambiguity directions refuse
+    // BY NAME; every cap counts and shows itself; the size and binary gates bound
+    // BOTH sides of a pair, before any compute; an exhausted compute is never a
+    // verdict; the pass runs ONLY at the three defined triggers and a disk change is
+    // invisible until one fires; a project switch retires the pairs; and the VIEW
+    // stays VCS-BLIND — pinned as DATA over the view's own headers, with the app's
+    // headers as the control that proves the scan has teeth.
+    //
+    // WHAT IS NOT PINNED, recorded plainly: the `--git-report` rename SECTION — that
+    // is the LIVE RITUAL's face, never a ctest entry (PLAN's J2 record carries its
+    // real output over scratch repos and over this repository, where the honest
+    // answer is ZERO candidates); the PIXELS of a stripe armed from another path's
+    // blob (the view's frame is pinned byte-identical in tst_codeeditor — here the
+    // claim is names, marks and numbers); and prose, because a NAME is the currency
+    // and the sentence stays the window's.
+
+private:
+    // THE J2 FIXTURE HANDS (not slots — moc's law, the same reason i5's helpers
+    // are here). CONTENT IS DETERMINISTIC, no RNG anywhere: a rename pair whose
+    // similarity a reader cannot re-derive by hand is a pair whose threshold pin
+    // means nothing, and the whole point of the 0.70 is that it is a CLAIM.
+    static QByteArray i6Lines(int count, const QByteArray& fmt)
+    {
+        // THE COPY PER LINE IS LOAD-BEARING, and the drill found it the hard way:
+        // `fmt.replace(...)` MUTATES, so the first version of this helper returned
+        // 40 copies of the SAME line — and a diff over duplicated lines is a
+        // tie-break lottery, which is exactly the "insert vs modify" pin that died
+        // naming the layer. The layer was fine; the FIXTURE was not.
+        QByteArray out;
+        for (int i = 1; i <= count; ++i) {
+            QByteArray line = fmt;
+            line.replace("N", QByteArray::number(i));
+            out += line + '\n';
+        }
+        return out;
+    }
+
+    // THE MUTATION, spelled ONCE: every changed line contributes TWO to the app's D
+    // (one deleted row + one inserted row in the view's hunk), every dropped line
+    // ONE. That is the arithmetic every similarity pin below re-derives by hand.
+    static QByteArray i6Mutate(const QByteArray& base, const QList<int>& changes,
+                               const QList<int>& drops = {})
+    {
+        QList<QByteArray> lines = base.split('\n');
+        while (!lines.isEmpty() && lines.last().isEmpty())
+            lines.removeLast();
+        for (int i = 0; i < lines.size(); ++i)
+            if (changes.contains(i))
+                lines[i] = QByteArray("CHANGED ") + QByteArray::number(i);
+        QByteArray out;
+        for (int i = 0; i < lines.size(); ++i)
+            if (!drops.contains(i))
+                out += lines.at(i) + '\n';
+        return out;
+    }
+
+    // THE SIMILARITY, re-derived from the VIEW'S OWN MARKS (the cross-witness): the
+    // app sums the LAYER's hunk counts, the marks are the same layer's answer handed
+    // to the view, and a pin that reads D out of the marks and plugs it into the
+    // window's ratio formula catches a wrong D, a wrong denominator, a swapped side
+    // and a fold mismatch in one equality.
+    static int i6MarkSum(IdeWindow* window)
+    {
+        int d = 0;
+        for (int row = 0; row < window->changeCount(); ++row) {
+            int line = 0, span = 0, baseLine = 0, baseSpan = 0;
+            QString kind;
+            if (!window->changeAt(row, &line, &span, &baseLine, &baseSpan, &kind))
+                break; // the out-of-range face: never guess a row
+            d += span + baseSpan;
+        }
+        return d;
+    }
+
+    // THE GREP-AS-DATA SCAN (slot i6ViewHeaders…): counts the VCS words hiding in
+    // the NAMES of a header's lines of CODE. The scan works on IDENTIFIER PIECES —
+    // the seams of camelCase and `_` — and that rule is a FINDING, not a style: the
+    // first version used a word-boundary regex, control C12 injected `renameHack()`
+    // into a view header and the pin stayed GREEN (a boundary never sees a word fused
+    // into an identifier), while a plain substring scan shouts at `GutterDigits`
+    // ("dig-GIT-s") and `captureName` ("capt-REName"), which are the view's own
+    // honest vocabulary. Pieces are how "no view NAME speaks a VCS word" can be
+    // pinned without shouting. A COMMENT is not a line of code either: the view's
+    // headers state the law out loud on purpose, and the claim is about declarations.
+    static QStringList i6VcsWords()
+    {
+        return {QStringLiteral("git"), QStringLiteral("vcs"), QStringLiteral("rename"),
+                QStringLiteral("repo"), QStringLiteral("repository"),
+                QStringLiteral("commit"), QStringLiteral("untracked"),
+                QStringLiteral("blob"), QStringLiteral("branch"),
+                QStringLiteral("merge"), QStringLiteral("head")};
+    }
+
+    static QStringList i6Pieces(const QString& identifier)
+    {
+        QStringList out;
+        QString cur;
+        for (int i = 0; i < identifier.size(); ++i) {
+            const QChar ch = identifier.at(i);
+            if (ch == QLatin1Char('_')) {
+                if (!cur.isEmpty())
+                    out << cur.toLower();
+                cur.clear();
+                continue;
+            }
+            const bool boundary = ch.isUpper() && !cur.isEmpty()
+                                  && (identifier.at(i - 1).isLower()
+                                      || (i + 1 < identifier.size()
+                                          && identifier.at(i + 1).isLower()));
+            if (boundary) {
+                out << cur.toLower();
+                cur.clear();
+            }
+            cur += ch;
+        }
+        if (!cur.isEmpty())
+            out << cur.toLower();
+        return out;
+    }
+
+    static QStringList i6VcsPieces(const QString& codeLine)
+    {
+        QStringList found;
+        static const QRegularExpression identifier(QStringLiteral("[A-Za-z0-9_]+"));
+        static const QStringList forbidden = i6VcsWords();
+        auto it = identifier.globalMatch(codeLine);
+        while (it.hasNext()) {
+            const QString token = it.next().captured();
+            for (const QString& piece : i6Pieces(token))
+                if (forbidden.contains(piece) && !found.contains(piece))
+                    found << piece;
+        }
+        return found;
+    }
+
+    void i6RestoreRenameCaps() // THE RESTORATION LAW (I5's PATH law, generalized to
+                               // the caps): QTEST_MAIN runs every slot in ONE
+                               // process, so a cap a slot lowered is a cap the NEXT
+                               // slot inherits unless it is handed back.
+    {
+        window_->setRenameCapsForTest(IdeWindow::kRenameCandidateMax,
+                                      IdeWindow::kRenamePairMax,
+                                      IdeWindow::kRenameMinSimilarityPermille);
+    }
+
+private slots:
+
+    void i6GitNamedRenameArmsFromTheOldBlobWithZeroArithmetic()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: a real `git mv` is what this leg pins");
+        // THE OPENING'S FIND, pinned end to end: a STAGED rename arrives from git as
+        // the pair ALREADY NAMED (the `R ` row's second NUL field is the original
+        // path), and the app READS IT BACK — no threshold, no ratio, no text read,
+        // no fourth git call. Inventing a similarity for a pair git named is the
+        // invention this gate refuses, wearing a number.
+        const I5Repo repo = i5MakeRepo({
+            {QStringLiteral("old.txt"), i6Lines(12, "lN")},
+            {QStringLiteral("keep.txt"), QByteArray("keep\n")},
+        });
+        QVERIFY(i5SpawnGit(repo.root, {QStringLiteral("mv"), QStringLiteral("old.txt"),
+                                       QStringLiteral("renamed.txt")}));
+        // THE USER EDITS AFTER THE MOVE — the whole reason the gutter matters here:
+        // two lines changed and one line added on top of the moved content.
+        // THE EDITS ARE INTERIOR ON PURPOSE: a change at line 0 has no common line
+        // above it, and a minimal diff is free to answer an INSERT plus a DELETE
+        // there instead of one MODIFY — pinning the layer's kind there would pin a
+        // tie-break, not the user's story. Interior edits have an unambiguous shape.
+        i5WriteInRepo(repo.root, QStringLiteral("renamed.txt"),
+                      i6Mutate(i6Lines(12, "lN"), {3, 4}) + "extra tail\n");
+        const QString newPath = i5Abs(repo.root, QStringLiteral("renamed.txt"));
+        const QString oldPath = i5Abs(repo.root, QStringLiteral("old.txt"));
+
+        window_->openProject(repo.root);
+        // THE PAIR, as DATA: one pair, git-named, and the strongest number in this
+        // slot — ZERO computes, because the arithmetic never ran.
+        QCOMPARE(window_->renamePairCount(), 1);
+        QCOMPARE(window_->renameGitNamedCount(), 1);
+        QCOMPARE(window_->renameComputes(), 0);
+        QCOMPARE(window_->renameSimilarityPermilleFor(newPath), 1000); // the
+        // number is a formality; `gitNamedCount` above is the fact that it was never
+        // measured — a pair git named is not a 1000-similarity claim
+        QCOMPARE(window_->renameOldPathFor(newPath), oldPath);
+        QCOMPARE(window_->renameFaceForPath(newPath), QString()); // "" = a pair stands
+        // THE POOLS ARE EMPTY — a git-named row is not a candidate at all, so it
+        // never eats a slot of the cap and the 21st unstaged pair is not refused on
+        // a number the walk never had to look at.
+        QCOMPARE(window_->renameDeletedCandidates(), 0);
+        QCOMPARE(window_->renameAddedCandidates(), 0);
+        QCOMPARE(window_->renameRefusals(), QStringList());
+
+        // THE TAB DOOR: the base comes from the OLD path's blob, and the I5 arm
+        // order (pair FIRST) is what makes it so — asking `headBlob` about the NEW
+        // path would answer `no-blob`, true of the path and false of the file.
+        QVERIFY(window_->openFile(newPath));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QCOMPARE(window_->gitBaseFaceForPath(newPath), QString()); // ARMED
+        QVERIFY2(i5MarksSettled(editor), "the marks never settled on a renamed file");
+        QVERIFY(!editor->baseChangesCoarse());
+        // THE MARKS ARE THE USER'S EDITS, not the move: 2 neighbour-changed lines
+        // = ONE modify block, + 1 inserted tail = 2 blocks total.
+        QCOMPARE(editor->baseChanges().size(), 2);
+        int line = 0, span = 0, baseLine = 0, baseSpan = 0;
+        QString kind;
+        QVERIFY(window_->changeAt(0, &line, &span, &baseLine, &baseSpan, &kind));
+        QCOMPARE(kind, QStringLiteral("modify"));
+        QCOMPARE(line, 3); // the fixture's two changed lines spelled by hand: index
+        QCOMPARE(baseLine, 3); // 3 and 4 of the moved content — and they are
+        QCOMPARE(span, 2);   // NEIGHBOURS, so the layer answers ONE modify block
+        QCOMPARE(baseSpan, 2);
+        QVERIFY(window_->changeAt(1, &line, &span, &baseLine, &baseSpan, &kind));
+        QCOMPARE(kind, QStringLiteral("insert"));
+        QCOMPARE(line, 12); // the tail line the user added below the moved content
+        QCOMPARE(baseSpan, 0);
+
+        // THE TREE FACE IS UNTOUCHED (the owner's opening decision): a rename is
+        // still git's own staged row, the SAME face any staged row gets, and the
+        // pairing's vocabulary NEVER reaches the tree's table. All the pairing does
+        // is arm a base.
+        // XY here is 'RM' (a staged move PLUS the user's later edits), and I5's
+        // table answers it the way it always did: `modified`. The pairing changed
+        // nothing about the tree's face — that is the decision this pin guards.
+        QCOMPARE(window_->gitTreeFaceForPath(newPath), QStringLiteral("modified"));
+        // The OLD path is not in the status map at all — git keys the row on the path
+        // the user sees now (car I5's law), and the pairing read the original from
+        // the row's second field, not from a second lookup.
+        QCOMPARE(window_->gitStatusCodeForPath(oldPath), QString());
+        // THE FROM-PATH TRUTH IS VISIBLE, never implied: a stripe that tells a story
+        // about another file without saying which one is the quiet lie this gate
+        // refuses. The DOOR is data; the summary is the same fact in prose.
+        QCOMPARE(window_->renameOldPathFor(newPath), oldPath);
+        QVERIFY(window_->gitBaseSummary().contains(oldPath));
+
+        // THE VIEW STAYS VCS-BLIND AT THE DOOR TOO: the marks it reports name no
+        // move, no repository, no old path — the word "rename" appears nowhere in
+        // what the view hands back (the header-wide version of this pin is the
+        // grep-as-data slot below).
+        for (int row = 0; row < window_->changeCount(); ++row) {
+            QVERIFY(!window_->changeTextAt(row).contains(QStringLiteral("rename"),
+                                                         Qt::CaseInsensitive));
+            QVERIFY(!window_->changeTextAt(row).contains(QStringLiteral("git"),
+                                                         Qt::CaseInsensitive));
+        }
+    }
+
+    void i6WorktreeRenamePairAgreesWithTheViewsMarksAndTheThreshold()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the status rows this leg pairs need a repo");
+        // THE OTHER FACE of "I renamed a file": a move made in the working tree and
+        // never staged arrives as TWO UNLINKED ROWS (` D` and `??`) with NOTHING on
+        // the wire joining them. Only here does the owner's 0.70 run, and it runs on
+        // numbers a reader can re-derive by hand.
+        const QByteArray aBase = i6Lines(40, "wN");
+        const QByteArray midBase = i6Lines(40, "mN");
+        const I5Repo repo = i5MakeRepo({
+            {QStringLiteral("a.txt"), aBase},
+            {QStringLiteral("mid.txt"), midBase},
+            {QStringLiteral("keep.txt"), QByteArray("keep\nkeep\n")},
+        });
+        const QString aOld = i5Abs(repo.root, QStringLiteral("a.txt"));
+        const QString midOld = i5Abs(repo.root, QStringLiteral("mid.txt"));
+        const QString aNew = i5Abs(repo.root, QStringLiteral("a2.txt"));
+        const QString midNew = i5Abs(repo.root, QStringLiteral("mid2.txt"));
+        QVERIFY(QFile::rename(aOld, aNew)); // NO git, NO `git mv`: exactly the
+        QVERIFY(QFile::rename(midOld, midNew)); // shape the arithmetic exists for
+        i5WriteInRepo(repo.root, QStringLiteral("a2.txt"),
+                      i6Mutate(aBase, {4, 19}, {29})); // 2 changes + 1 drop: D=5
+        // every 4th line of 40 changed = 10 changes, D=20 → similarity 500, the
+        // fixture that sits UNDER the owner's 0.70 on purpose
+        i5WriteInRepo(repo.root, QStringLiteral("mid2.txt"),
+                      i6Mutate(midBase, {0, 4, 8, 12, 16, 20, 24, 28, 32, 36}));
+
+        window_->openProject(repo.root);
+        QCOMPARE(window_->renamePairCount(), 1);
+        QCOMPARE(window_->renameGitNamedCount(), 0); // NOT a git-named pair
+        QCOMPARE(window_->renameComputes(), 4); // 2 added × 2 deleted, and the pair
+        QCOMPARE(window_->renameComputeSkips(), 0); // cap (20/100) never touched
+        QCOMPARE(window_->renameDeletedCandidates(), 2);
+        QCOMPARE(window_->renameAddedCandidates(), 2);
+        QCOMPARE(window_->renameAmbiguousCount(), 0);
+        // THE NEAR-NEIGHBOUR DOES NOT PAIR: the same deleted pool, the honest NAME.
+        QCOMPARE(window_->renameFaceForPath(midNew), QStringLiteral("rename-dissimilar"));
+        QVERIFY(window_->renameRefusals().join(QLatin1Char('\n'))
+                    .contains(QStringLiteral("rename-dissimilar")));
+        // THE TWO VOCABULARIES STAY SEPARATE AS DATA: every pairing name carries the
+        // `rename-` prefix, so a pairing answer can never be read as car I5's base
+        // answer (they are different questions with different faces).
+        for (const QString& row : window_->renameRefusals())
+            QVERIFY(row.contains(QStringLiteral("rename-")));
+
+        // THE CROSS-WITNESS — the strongest pin in this slot. The app sums the
+        // LAYER's hunk counts; the marks are the SAME layer's answer handed to the
+        // view. Reading D out of the marks and plugging it into the window's own
+        // formula catches a wrong D, a wrong denominator, a swapped side and a
+        // line-ending fold mismatch in one equality.
+        QVERIFY(window_->openFile(aNew));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QVERIFY2(i5MarksSettled(editor), "the marks never settled on the moved file");
+        QCOMPARE(window_->gitBaseFaceForPath(aNew), QString()); // ARMED from a.txt
+        QVERIFY(!editor->baseChangesCoarse());
+        const int d = i6MarkSum(window_.get());
+        QCOMPARE(d, 5); // 2 modifies (2 each) + 1 delete (1), the hand-derived D
+        const int denom = qMax(int(aBase.count('\n')), editor->lineCount());
+        QCOMPARE(denom, 40);
+        QCOMPARE(window_->renameSimilarityPermilleFor(aNew), 1000 * (denom - d) / denom);
+        QCOMPARE(window_->renameSimilarityPermilleFor(aNew), 875); // the same
+        // number spelled out, so a silent retune of the FORMULA (not the threshold)
+        // cannot slide this pin along with it
+        QCOMPARE(window_->renameOldPathFor(aNew), aOld);
+        // THE OLD PATH'S I5 ANSWER STANDS UNCHANGED under a pairing question: it is
+        // gone from the worktree, git's row is on the new path, and nothing here
+        // rewrites that map.
+        QCOMPARE(window_->gitTreeFaceForPath(aNew), QStringLiteral("untracked"));
+
+        // THE THRESHOLD, PINNED FROM BOTH SIDES over ONE fixture with the CONTENT
+        // UNTOUCHED: raise the number, the real rename refuses; lower it, the
+        // near-miss accepts. A pin that only checked the shipped 700 could not tell
+        // a threshold from a constant that does nothing.
+        window_->setRenameCapsForTest(IdeWindow::kRenameCandidateMax,
+                                      IdeWindow::kRenamePairMax, 876);
+        QVERIFY(window_->refreshGit());
+        QCOMPARE(window_->renamePairCount(), 0);
+        QCOMPARE(window_->renameFaceForPath(aNew), QStringLiteral("rename-dissimilar"));
+        // THE TAB FEELS IT: the re-arm runs at the same door, so the base the
+        // pairing no longer vouches for goes back to car I5's answer (`untracked`)
+        // and the stripe goes with it — the recorded divergence, not a new face.
+        QCOMPARE(window_->gitBaseFaceForPath(aNew), QStringLiteral("untracked"));
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::NoBase);
+        QCOMPARE(window_->changeCount(), 0);
+        window_->setRenameCapsForTest(IdeWindow::kRenameCandidateMax,
+                                      IdeWindow::kRenamePairMax, 400);
+        QVERIFY(window_->refreshGit());
+        QCOMPARE(window_->renamePairCount(), 2); // BOTH pairs stand now, and the
+        QCOMPARE(window_->renameSimilarityPermilleFor(midNew), 500); // near-miss is
+        QCOMPARE(window_->renameFaceForPath(midNew), QString()); // the one that
+        QCOMPARE(window_->renameOldPathFor(midNew), midOld); // moved the count
+        i6RestoreRenameCaps();
+        QVERIFY(window_->refreshGit());
+        QCOMPARE(window_->renamePairCount(), 1); // back to the shipped 0.70: the
+        // near-miss is refused again, by name, and the app is stricter than git ON
+        // PURPOSE (git's own 50 % default would have paired it)
+    }
+
+    void i6AmbiguityRefusesInBothDirectionsByName()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the candidate rows need a repository");
+        // A similarity SCORE is only a decision while it is UNIQUE in both
+        // directions. The pairing refuses in each, by NAME, and never plays
+        // favorites — the reverse direction is the likelier one in a real tree (one
+        // old file, two new files that both look like it: a split).
+        const QByteArray twin = i6Lines(40, "sN");
+        const I5Repo fwd = i5MakeRepo({
+            {QStringLiteral("p1.txt"), twin},
+            {QStringLiteral("p2.txt"), i6Mutate(twin, {19})}, // the twins differ in
+                                                              // one line each
+            {QStringLiteral("keep.txt"), QByteArray("keep\n")},
+        });
+        QVERIFY(QFile::remove(i5Abs(fwd.root, QStringLiteral("p1.txt"))));
+        QVERIFY(QFile::remove(i5Abs(fwd.root, QStringLiteral("p2.txt"))));
+        const QString merged = i5Abs(fwd.root, QStringLiteral("merged.txt"));
+        i5WriteInRepo(fwd.root, QStringLiteral("merged.txt"), twin);
+        // A SECOND new file, present at the pass and nothing like either twin: it is
+        // the control the truth-line pin below needs — the SAME car I5 face
+        // (`untracked`), a DIFFERENT pairing face (`rename-dissimilar`).
+        i5WriteInRepo(fwd.root, QStringLiteral("other.txt"),
+                      QByteArray("zzz\nqqq\nwww\nrrr\n"));
+        const QString otherAbs = i5Abs(fwd.root, QStringLiteral("other.txt"));
+        window_->openProject(fwd.root);
+        // ONE new file, TWO deleted candidates, and BOTH clear the threshold (1000
+        // and 950): "the best of two that both qualify" is a guess.
+        QCOMPARE(window_->renamePairCount(), 0);
+        QCOMPARE(window_->renameAmbiguousCount(), 1);
+        QCOMPARE(window_->renameFaceForPath(merged), QStringLiteral("rename-ambiguous"));
+        QCOMPARE(window_->renameSimilarityPermilleFor(merged), -1); // no pair, no
+        // number — the door refuses to guess a score it never chose
+        // A refusal still costs the computes it ran: the count is the walk's truth,
+        // not a number a refusal erases. Two new files × two deleted candidates.
+        QCOMPARE(window_->renameComputes(), 4);
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("rename-ambiguous")));
+
+        // THE TAB SIDE: the base question stays CAR I5's answer, and the stripe goes
+        // with the missing base. (Before a tab is opened, the door answers the ABSENT
+        // reading `no-blob` — car I5's law, the arm never ran for that path.)
+        QVERIFY(window_->openFile(merged));
+        QCOMPARE(window_->gitBaseFaceForPath(merged), QStringLiteral("untracked"));
+        QCOMPARE(window_->changeCount(), 0); // no pair, no base, no stripe
+        const QString ambiguousLine = window_->gitBaseSummary();
+
+        // THE HONEST ABSENCE, spelled as a NAME: an ordinary tracked file was never
+        // part of the pairing's question, and the door says so instead of answering
+        // the same "" a standing pair answers — the lie by silence this vocabulary
+        // exists to prevent.
+        QCOMPARE(window_->renameFaceForPath(i5Abs(fwd.root, QStringLiteral("keep.txt"))),
+                 QStringLiteral("rename-unseen"));
+
+        // THE REFUSAL IS VISIBLE IN THE FILE'S OWN TRUTH LINE, pinned WITHOUT
+        // quoting prose: `other.txt` shares `merged`'s base face and differs ONLY in
+        // the pairing's answer, so "the two truth lines differ" IS the pin. Strip the
+        // pairing's sentence out of the door and both lines collapse into the same
+        // untracked sentence — the control that gives this leg teeth (J2's control
+        // list names the run).
+        QVERIFY(window_->openFile(otherAbs));
+        QCOMPARE(window_->gitBaseFaceForPath(otherAbs), QStringLiteral("untracked"));
+        QCOMPARE(window_->renameFaceForPath(otherAbs),
+                 QStringLiteral("rename-dissimilar"));
+        QVERIFY(window_->gitBaseSummary() != ambiguousLine);
+
+        const I5Repo rev = i5MakeRepo({
+            {QStringLiteral("src.txt"), i6Lines(40, "tN")},
+            {QStringLiteral("keep.txt"), QByteArray("keep\n")},
+        });
+        QVERIFY(QFile::remove(i5Abs(rev.root, QStringLiteral("src.txt"))));
+        const QString c1 = i5Abs(rev.root, QStringLiteral("c1.txt"));
+        const QString c2 = i5Abs(rev.root, QStringLiteral("c2.txt"));
+        i5WriteInRepo(rev.root, QStringLiteral("c1.txt"), i6Lines(40, "tN"));
+        i5WriteInRepo(rev.root, QStringLiteral("c2.txt"), i6Mutate(i6Lines(40, "tN"), {7}));
+        window_->openProject(rev.root);
+        // ONE deleted file, TWO new ones that both look like it: each side alone
+        // would be a clean pair, and together they are a split nobody should arm a
+        // base from.
+        QCOMPARE(window_->renamePairCount(), 0);
+        QCOMPARE(window_->renameAmbiguousCount(), 2);
+        QCOMPARE(window_->renameFaceForPath(c1), QStringLiteral("rename-ambiguous"));
+        QCOMPARE(window_->renameFaceForPath(c2), QStringLiteral("rename-ambiguous"));
+        QVERIFY(window_->openFile(c1)); // the TAB legs: an unopened path answers
+        QVERIFY(window_->openFile(c2)); // the absent reading, not this one
+        QCOMPARE(window_->gitBaseFaceForPath(c1), QStringLiteral("untracked"));
+        QCOMPARE(window_->gitBaseFaceForPath(c2), QStringLiteral("untracked"));
+        // THE COUNT IS SHOWN IN THE DOOR, not only in prose: the skip law, one line
+        // that names the vocabulary and the number.
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("rename-ambiguous (2)")));
+    }
+
+    void i6RenameCapsCountAndShowThemselvesInBothDirections()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the candidate rows need a repository");
+        // THE CAPS ARE CLASS CONSTANTS A TEST CAN NAME (I4's law, riding the
+        // pairing side): the shipped numbers, then the SAME caps lowered so a pin
+        // can MAKE them fire without a 21-file scratch repo.
+        QCOMPARE(IdeWindow::kRenameCandidateMax, 20);
+        QCOMPARE(IdeWindow::kRenamePairMax, 100);
+        QCOMPARE(IdeWindow::kRenameMinSimilarityPermille, 700);
+        // THE CAP DIVISION IS PINNED AS THREE CURRENCIES, because the mistake is to
+        // smooth them into one number: BYTES at the git face, LINES at the view's
+        // marks, CANDIDATES and PAIRS at the pairing.
+        QVERIFY(IdeWindow::kGitBlobMaxBytes > 0);
+        QVERIFY(CodeEditor::kBaseMaxLines > 0);
+        QVERIFY(IdeWindow::kGitBlobMaxBytes != CodeEditor::kBaseMaxLines);
+
+        QByteArray committed;
+        for (int i = 0; i < 4; ++i)
+            committed += QByteArray("d") + QByteArray::number(i) + " unique content "
+                       + QByteArray::number(i) + "\n";
+        I5Repo repo = i5MakeRepo({
+            {QStringLiteral("d0.txt"), QByteArray("x0 y0\nx1 y1\nx2 y2\nx3 y3\nx4 y4\n")},
+            {QStringLiteral("d1.txt"), QByteArray("p0 q0\np1 q1\np2 q2\np3 q3\np4 q4\n")},
+            {QStringLiteral("d2.txt"), QByteArray("r0 s0\nr1 s1\nr2 s2\nr3 s3\nr4 s4\n")},
+            {QStringLiteral("d3.txt"), QByteArray("u0 v0\nu1 v1\nu2 v2\nu3 v3\nu4 v4\n")},
+        });
+        for (int i = 0; i < 4; ++i)
+            QVERIFY(QFile::remove(i5Abs(repo.root, QStringLiteral("d%1.txt").arg(i))));
+        for (int i = 0; i < 4; ++i) // four NEW files, none of them anything like
+            i5WriteInRepo(repo.root, QStringLiteral("n%1.txt").arg(i),
+                          QByteArray("zz") + QByteArray::number(i)
+                              + " alone\nqq content\nqq content\nqq content\n");
+
+        window_->setRenameCapsForTest(2, 3, 700); // 2 per side, 3 pair computes
+        window_->openProject(repo.root);
+        // THE CAPS SPEAK IN BOTH DIRECTIONS: seen vs kept is a subtraction a test
+        // can do for itself, and the pair cap's excess is a count, not a silence.
+        QCOMPARE(window_->renameDeletedCandidates(), 4);
+        QCOMPARE(window_->renameAddedCandidates(), 4);
+        QCOMPARE(window_->renameDeletedKept(), 2);
+        QCOMPARE(window_->renameAddedKept(), 2);
+        QCOMPARE(window_->renameComputes(), 3); // the PAIR cap, and it is the cap
+        QCOMPARE(window_->renameComputeSkips(), 1); // that bit first, not the sides
+        // THE CAP'S EXCESS GETS A NAME OF ITS OWN: `rename-cap` means "the walk
+        // never looked at this file", which is NOT the same claim as
+        // `rename-dissimilar` ("we looked and it did not match"). git lists rows in
+        // path order, so which rows the cap refused is a FACT, not an accident.
+        QCOMPARE(window_->renameFaceForPath(i5Abs(repo.root, QStringLiteral("n0.txt"))),
+                 QStringLiteral("rename-dissimilar"));
+        QCOMPARE(window_->renameFaceForPath(i5Abs(repo.root, QStringLiteral("n1.txt"))),
+                 QStringLiteral("rename-dissimilar"));
+        QCOMPARE(window_->renameFaceForPath(i5Abs(repo.root, QStringLiteral("n2.txt"))),
+                 QStringLiteral("rename-cap"));
+        QCOMPARE(window_->renameFaceForPath(i5Abs(repo.root, QStringLiteral("n3.txt"))),
+                 QStringLiteral("rename-cap"));
+        // THE SKIP FACES ARE VISIBLE IN THE PROJECT LINE, with their numbers (the
+        // I4/I5 skip law: a cap that hides its excess is a cap that lies).
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("капка")));
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("rename-cap (2)")));
+        // A cap that fired also means NOTHING was armed: no pair, and no base for a
+        // file the walk never reached.
+        QCOMPARE(window_->renamePairCount(), 0);
+        QVERIFY(window_->openFile(i5Abs(repo.root, QStringLiteral("n3.txt"))));
+        QCOMPARE(window_->gitBaseFaceForPath(i5Abs(repo.root, QStringLiteral("n3.txt"))),
+                 QStringLiteral("untracked"));
+        // THE RESTORATION LAW: one process runs every slot, and a cap left lowered
+        // is a lie the next slot inherits.
+        i6RestoreRenameCaps();
+        window_->openProject(repo.root);
+        QCOMPARE(window_->renameDeletedKept(), 4); // the SAME tree at the shipped
+        QCOMPARE(window_->renameAddedKept(), 4);   // caps: nothing refused
+        QCOMPARE(window_->renameFaceForPath(i5Abs(repo.root, QStringLiteral("n3.txt"))),
+                 QStringLiteral("rename-dissimilar")); // looked, and said so
+    }
+
+    void i6BinaryAndOversizeRefuseOnBothSidesBeforeAnyCompute()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the HEAD side of a pair needs a blob");
+        // THE HOLE J2's opening found, pinned shut on BOTH sides: before this car
+        // only `headBlob` refused an over-size or binary side, and the pairing's
+        // OTHER side is an untracked file read from DISK. "Binary refuses BEFORE any
+        // compute" is only true if both readers gate, so the pin is the pair of
+        // faces AND the number zero — zero computes is the proof the gate ran first.
+        const I5Repo diskSide = i5MakeRepo({
+            {QStringLiteral("gone.txt"), i6Lines(10, "gN")},
+            {QStringLiteral("keep.txt"), QByteArray("keep\n")},
+        });
+        QVERIFY(QFile::remove(i5Abs(diskSide.root, QStringLiteral("gone.txt"))));
+        i5WriteInRepo(diskSide.root, QStringLiteral("bin.bin"),
+                      QByteArray("head\n") + QByteArray("\0", 1) + QByteArray("tail\n\0more\n"));
+        window_->openProject(diskSide.root);
+        const QString binAbs = i5Abs(diskSide.root, QStringLiteral("bin.bin"));
+        QCOMPARE(window_->renameFaceForPath(binAbs), QStringLiteral("rename-binary"));
+        QCOMPARE(window_->renameComputes(), 0); // THE GATE RAN BEFORE THE ARITHMETIC
+        QCOMPARE(window_->renamePairCount(), 0);
+
+        const I5Repo headSide = i5MakeRepo({
+            // THE NULs MUST BE REAL: QByteArray("A\0B\0") from a char* is
+            // strlen-truncated to "A", and the leg would then pin NOTHING (the
+            // fixture's own first version did exactly that, and the app answered
+            // `rename-dissimilar` — a fixture that does not test what it names is
+            // the vacuous-pass class this car refuses).
+            {QStringLiteral("binold.bin"), QByteArray("A\0B\0C\0D\n", 9)},
+            {QStringLiteral("keep.txt"), QByteArray("keep\n")},
+        });
+        QVERIFY(QFile::remove(i5Abs(headSide.root, QStringLiteral("binold.bin"))));
+        i5WriteInRepo(headSide.root, QStringLiteral("fresh.txt"), i6Lines(6, "fN"));
+        window_->openProject(headSide.root);
+        const QString freshAbs = i5Abs(headSide.root, QStringLiteral("fresh.txt"));
+        QCOMPARE(window_->renameFaceForPath(freshAbs), QStringLiteral("rename-binary"));
+        QCOMPARE(window_->renameComputes(), 0);
+
+        // THE SIZE GATE ON THE DISK SIDE, made to FIRE by the cap door (the I4
+        // mutation-control precedent: a cap leg that cannot be made to fire with a
+        // small fixture is a leg that never fired at all). The SAME number moves
+        // BOTH sides, because the face owns it and the disk reader reads it back —
+        // there is no second copy of the number anywhere in this car.
+        window_->setGitCapsForTest(40, IdeWindow::kGitStatusMaxEntries,
+                                   IdeWindow::kGitWaitTimeoutMs);
+        const I5Repo bigDisk = i5MakeRepo({
+            {QStringLiteral("small.txt"), i6Lines(4, "tN")},
+            {QStringLiteral("keep.txt"), QByteArray("keep\n")},
+        });
+        QVERIFY(QFile::remove(i5Abs(bigDisk.root, QStringLiteral("small.txt"))));
+        i5WriteInRepo(bigDisk.root, QStringLiteral("newbig.txt"), i6Lines(20, "bignN"));
+        window_->openProject(bigDisk.root);
+        const QString bigAbs = i5Abs(bigDisk.root, QStringLiteral("newbig.txt"));
+        QCOMPARE(window_->renameFaceForPath(bigAbs), QStringLiteral("rename-too-large"));
+        QCOMPARE(window_->renameComputes(), 0); // again: the gate, not the arithmetic
+        QCOMPARE(window_->renamePairCount(), 0);
+        // THE SAME LOWERED CAP also refuses the HEAD side of the very same pair —
+        // one number, two sides, no drift between them.
+        QVERIFY(window_->renameRefusals().join(QLatin1Char('\n'))
+                    .contains(QStringLiteral("rename-too-large")));
+        window_->setGitCapsForTest(IdeWindow::kGitBlobMaxBytes,
+                                   IdeWindow::kGitStatusMaxEntries,
+                                   IdeWindow::kGitWaitTimeoutMs);
+        window_->openProject(bigDisk.root);
+        QCOMPARE(window_->renameFaceForPath(bigAbs), QStringLiteral("rename-dissimilar"));
+        // THE RESTORED CAP LOOKS AGAIN — and now the answer is a LOOKED-AT name, not
+        // a gate name: the pair was computed, so `rename-computes` is non-zero.
+        QCOMPARE(window_->renameComputes(), 1);
+    }
+
+    void i6CoarseComputeIsNeverAVerdict()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the pair needs a HEAD side");
+        // CAR J1'S FACT, READ AND NOT ASSUMED: an exhausted compute reports the
+        // SHAPE and the search giving up, it never rewrites the cost — and a Σ from
+        // an exhausted run can be COARSER (larger) than the true D, which would
+        // UNDERSTATE a similarity the app is about to divide by. A number the layer
+        // gave up on is not a verdict, so this is NOT a rename, and the NAME says
+        // why instead of hiding the pair.
+        const I5Repo repo = i5MakeRepo({
+            {QStringLiteral("big.txt"), i6Lines(1200, "AN")},
+            {QStringLiteral("keep.txt"), QByteArray("keep\n")},
+        });
+        QVERIFY(QFile::remove(i5Abs(repo.root, QStringLiteral("big.txt"))));
+        i5WriteInRepo(repo.root, QStringLiteral("newbig.txt"), i6Lines(1200, "BN"));
+        window_->openProject(repo.root);
+        const QString newAbs = i5Abs(repo.root, QStringLiteral("newbig.txt"));
+        // THE PAIR IS BIG ENOUGH THAT THE LAYER'S OWN AUTO BUDGET GIVES UP. The
+        // budget NUMBER is single-sourced in RenameMap.cpp (a copy here would be a
+        // second truth), so what this slot pins is the FACE and the count, never a
+        // threshold.
+        QCOMPARE(window_->renameFaceForPath(newAbs), QStringLiteral("rename-coarse"));
+        QCOMPARE(window_->renamePairCount(), 0);
+        QCOMPARE(window_->renameSimilarityPermilleFor(newAbs), -1); // no verdict,
+        // no number — the door refuses to hand back a score the layer gave up on
+        QCOMPARE(window_->renameComputes(), 1); // it DID look, and it said so
+        QVERIFY(window_->openFile(newAbs));     // THE TAB'S OWN TRUTH LINE carries
+        QCOMPARE(window_->gitBaseFaceForPath(newAbs), QStringLiteral("untracked"));
+        QVERIFY(window_->renameFaceForPath(newAbs) != QStringLiteral("rename-coarse")
+                || !window_->gitBaseSummary().contains(QStringLiteral("git: изменений нет")));
+        // AND THE FACE IS NEITHER OF THE OTHER TWO NAMES: `dissimilar` would claim a
+        // measured verdict the layer never returned, `cap` would claim the walk
+        // never looked. The three faces are three different facts.
+        QVERIFY(window_->renameFaceForPath(newAbs) != QStringLiteral("rename-dissimilar"));
+        QVERIFY(window_->renameFaceForPath(newAbs) != QStringLiteral("rename-cap"));
+    }
+
+    void i6PairingRunsOnlyAtTheDefinedTriggersAndNeverOnAWatcher()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the trigger legs need a repository");
+        // THE SPAWN POLICY, carried from I5 by NAME and pinned for the pairing:
+        // THREE triggers (project open / the manual door / after a TASK RUNS), NO
+        // watcher, NO polling, NO per-keystroke re-pair. A disk change is INVISIBLE
+        // until a trigger fires — the honest limit of a face that refuses to poll,
+        // and the reason the manual door exists at all.
+        const QByteArray base = i6Lines(40, "vN");
+        const I5Repo repo = i5MakeRepo({
+            {QStringLiteral("v.txt"), base},
+            {QStringLiteral("keep.txt"), QByteArray("keep\n")},
+        });
+        // THE TASK CONFIG, written BEFORE the project door and COMMITTED: car I4's
+        // law is that the config is READ at openProject, and committing it keeps the
+        // scratch repo's status map about the FILES this slot is about — an
+        // untracked `.qmn/tasks.json` would itself be an added CANDIDATE row and the
+        // counts below would pin the config file instead of the rename.
+        i4WriteTasks(repo.root, QStringLiteral(R"({"tasks":[
+            {"label":"noop","command":"@FAKE@","args":[],"problemMatcher":"none",
+             "cwd":"${WORKSPACE_ROOT}"}]})"));
+        i5CommitAll(repo.root, QStringLiteral("tasks"));
+        const QString oldAbs = i5Abs(repo.root, QStringLiteral("v.txt"));
+        const QString newAbs = i5Abs(repo.root, QStringLiteral("v2.txt"));
+        QVERIFY(QFile::rename(oldAbs, newAbs));
+        i5WriteInRepo(repo.root, QStringLiteral("v2.txt"), i6Mutate(base, {3, 11}));
+        window_->openProject(repo.root);
+        QCOMPARE(window_->renameSimilarityPermilleFor(newAbs), 900); // D=4, denom 40
+        QCOMPARE(window_->renameComputes(), 1);
+        QVERIFY(window_->openFile(newAbs)); // a TAB door spends a blob read, never a
+        QCOMPARE(window_->renameComputes(), 1); // pairing pass — this is the number
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QVERIFY2(i5MarksSettled(editor), "the marks never settled");
+        // TYPING IS NOT A TRIGGER: keystrokes move the marks INSIDE the view from
+        // the cached base, and the pair table does not move (the view's own
+        // debounce, never a re-pair).
+        editor->insertTextAt(TextPosition{0, 0}, QStringLiteral("typed line\n"));
+        QVERIFY2(i5MarksSettled(editor), "typing never settled the marks");
+        QCOMPARE(window_->renameComputes(), 1);
+        QCOMPARE(window_->renameSimilarityPermilleFor(newAbs), 900);
+        // NOW THE DISK CHANGES UNDERNEATH the pair (12 changed lines: D=24, a
+        // similarity of 400) and NOTHING is re-derived, because no trigger fired.
+        i5WriteInRepo(repo.root, QStringLiteral("v2.txt"),
+                      i6Mutate(base, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}));
+        // OPENING ANOTHER TAB IS NOT A TRIGGER EITHER: the tab door spends a blob
+        // read for the file it opens, and a pairing pass there would be a watcher in
+        // disguise — one spawn per file open, forever. The stale number below is the
+        // proof the pass did NOT run (an injected pass at this door answers 400 and
+        // the name `rename-dissimilar`; J2's control list names that run).
+        QVERIFY(window_->openFile(i5Abs(repo.root, QStringLiteral("keep.txt"))));
+        QCOMPARE(window_->renameSimilarityPermilleFor(newAbs), 900); // the SAME
+        // stale number, pinned so "we do not poll" cannot silently become "we poll"
+        // (a watcher would have answered 400 here, and the app would have spawned a
+        // blob read per change nobody asked for)
+        QVERIFY2(i5MarksSettled(editor), "the marks never settled after the disk edit");
+        QCOMPARE(editor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+        // THE MANUAL DOOR IS A TRIGGER: the same tree, the same files, one ask —
+        // and the number moves, which is the proof the pass actually ran.
+        QVERIFY(window_->refreshGit());
+        QCOMPARE(window_->renameSimilarityPermilleFor(newAbs), -1);
+        QCOMPARE(window_->renameFaceForPath(newAbs), QStringLiteral("rename-dissimilar"));
+        QCOMPARE(window_->renameComputes(), 1); // the NEW pass's count, one pair
+        // THE THIRD TRIGGER: A RUN FINISHED. The pairing re-derives because the
+        // status map was re-read for the run, NOT because anything else asked —
+        // restore the content first, and the pair comes back with NO explicit
+        // refreshGit call anywhere below.
+        i5WriteInRepo(repo.root, QStringLiteral("v2.txt"), i6Mutate(base, {3, 11}));
+        // THE RUN IS THE TRIGGER: nothing below calls refreshGit, and the config was
+        // folded at the project door above.
+        QVERIFY(window_->runTask(QStringLiteral("noop")));
+        QVERIFY2(i4RunFinished(), "the noop task never finished");
+        QVERIFY2(waitUntil([this, newAbs] {
+                     return window_->renameSimilarityPermilleFor(newAbs) == 900;
+                 }),
+                 "the finished run never re-paired: the third trigger is part of "
+                 "the pairing's spawn policy, not only of the status map's");
+        // AND THE GIT CHROME STILL NEVER STEALS THE RUN'S STATUS BAR (I5's law,
+        // re-ridden for this car's line): the pairing lives in the dock's label.
+        QVERIFY(window_->statusBar()->currentMessage().contains(QStringLiteral("задача")));
+        QVERIFY(window_->gitSummary().contains(QStringLiteral("переименования")));
+        QVERIFY(!window_->gitSummary().contains(QStringLiteral("задача")));
+    }
+
+    void i6ProjectSwitchRetiresEveryPair()
+    {
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the pair needs a repository to retire from");
+        // A PAIR is one root's truth, exactly like a status map and a base: the
+        // project-switch law retires it, and a pair from the old tree never poses as
+        // an answer about the new one (the lie this car refuses is the same lie one
+        // level deeper — a base armed from a path that belongs to another project).
+        const QByteArray base = i6Lines(30, "zN");
+        const I5Repo repoA = i5MakeRepo({
+            {QStringLiteral("z.txt"), base},
+            {QStringLiteral("keep.txt"), QByteArray("keep\n")},
+        });
+        const QString oldAbs = i5Abs(repoA.root, QStringLiteral("z.txt"));
+        const QString newAbs = i5Abs(repoA.root, QStringLiteral("z2.txt"));
+        QVERIFY(QFile::rename(oldAbs, newAbs));
+        i5WriteInRepo(repoA.root, QStringLiteral("z2.txt"), i6Mutate(base, {5}));
+        window_->openProject(repoA.root);
+        QCOMPARE(window_->renamePairCount(), 1);
+        QVERIFY(window_->openFile(newAbs));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QVERIFY2(i5MarksSettled(editor), "the marks never settled");
+        QCOMPARE(window_->gitBaseFaceForPath(newAbs), QString()); // ARMED from the
+        QVERIFY(window_->gitBaseSummary().contains(oldAbs)); // other path
+
+        const QString other = temp_->filePath(QStringLiteral("notaproject"));
+        QVERIFY(QDir().mkpath(other));
+        writeFile(QStringLiteral("stray.txt"), "one\ntwo\n");
+        window_->openProject(other);
+        // EVERY PAIR FACE GOES: the table, the per-path answers, the from-path
+        // truth, and the stripe the app armed from it.
+        QCOMPARE(window_->renamePairCount(), 0);
+        QCOMPARE(window_->renameGitNamedCount(), 0);
+        QCOMPARE(window_->renameOldPathFor(newAbs), QString());
+        QCOMPARE(window_->renameSimilarityPermilleFor(newAbs), -1);
+        QCOMPARE(window_->renameFaceForPath(newAbs), QStringLiteral("rename-unseen"));
+        // no pairing
+        // answer at all: the NEW root has its own truth, and it is not this path's
+        QCOMPARE(window_->changeCount(), 0); // the marks go with the base (I5's law)
+        QVERIFY(!window_->gitBaseSummary().contains(oldAbs)); // the FROM-PATH
+        // sentence cannot survive the switch either — a sentence about a base the
+        // app no longer has is exactly the invention this gate refuses
+        QVERIFY(window_->gitBaseSummary().contains(QStringLiteral("git:")));
+    }
+
+    void i6ViewHeadersCarryNoVcsWordAndOneAppTuConsumesTheDiffLayer()
+    {
+        // THE LAYERING LAW PINNED AS DATA, not as a promise in a comment (the car
+        // I5 sentence — "the idea that src/view may talk to git IS a violation" —
+        // gets its teeth here, and J2 extends it to the word "rename"). The scan
+        // reads the view's OWN public headers and counts the VCS words in a line of
+        // CODE; comments are where the view states the law out loud ("the view
+        // knows nothing about version control") and are excluded on purpose,
+        // because the claim is about what the view DECLARES.
+        const QString src = QStringLiteral(QMN_TEST_SRC_DIR);
+        QVERIFY2(QDir(src).exists(), qPrintable(src)); // the configure-time face
+        int scanned = 0;
+        QDirIterator viewIt(src + QLatin1String("/view"),
+                            QStringList{QStringLiteral("*.hpp")}, QDir::Files);
+        while (viewIt.hasNext()) {
+            viewIt.next();
+            QFile file(viewIt.filePath());
+            QVERIFY2(file.open(QIODevice::ReadOnly),
+                     qPrintable(QStringLiteral("unreadable: ") + viewIt.filePath()));
+            const QString text = QString::fromUtf8(file.readAll());
+            QStringList shouters;
+            int includeDiff = 0;
+            for (const QString& raw : text.split(QLatin1Char('\n'))) {
+                const QString code = raw.section(QLatin1String("//"), 0, 0);
+                const QStringList pieces = i6VcsPieces(code);
+                if (!pieces.isEmpty())
+                    shouters << QStringLiteral("%1: %2").arg(pieces.join(","), code.trimmed());
+                if (code.contains(QStringLiteral("#include \"diff/")))
+                    ++includeDiff;
+            }
+            QVERIFY2(shouters.isEmpty(),
+                     qPrintable(QStringLiteral("a VCS PIECE in a line of code in ")
+                                + viewIt.filePath() + QStringLiteral(" -> ")
+                                + shouters.join(" | ")));
+            // AND no diff type crosses a public view header either: the view
+            // PRIVATE-links the layer (M10) and its headers name none of it.
+            QVERIFY2(includeDiff == 0, qPrintable(viewIt.filePath()));
+            ++scanned;
+        }
+        QVERIFY2(scanned >= 5, "the scan saw almost no headers: the zero above "
+                               "would be a scan over an empty directory");
+        // THE POSITIVE CONTROLS, in the same slot and with the SAME scan: the app's
+        // own files DO carry the words, so the zero over the view is a fact and not
+        // a broken regex.
+        const QStringList renamePieces = i6VcsPieces(QStringLiteral(
+            "class RenameMap { QString renameOrigin() const; }"));
+        QVERIFY(renamePieces.contains(QStringLiteral("rename")));
+        const QStringList gitPieces = i6VcsPieces(QStringLiteral(
+            "class GitFace { Blob headBlob(); QString repoRoot_; }"));
+        QVERIFY(gitPieces.contains(QStringLiteral("git")));
+        // AND the same scan over the REAL app headers finds the words where they
+        // belong — an inline control, because a helper reading a file can be broken
+        // in a way that reports zero everywhere.
+        QFile appHeader(src + QLatin1String("/app/GitFace.hpp"));
+        QVERIFY(appHeader.open(QIODevice::ReadOnly));
+        QStringList appShouters;
+        for (const QString& raw
+             : QString::fromUtf8(appHeader.readAll()).split(QLatin1Char('\n')))
+            appShouters += i6VcsPieces(raw.section(QLatin1String("//"), 0, 0));
+        QVERIFY2(!appShouters.isEmpty(),
+                 "the same scan sees nothing in the app's OWN git header: the zero "
+                 "over the view headers would be a broken scan, not a clean view");
+        // THE CONSUMER IS EXACTLY ONE TU: the pairing. Every app TU that consumes
+        // the promoted layer includes it; the window's own TU does not, because the
+        // window speaks RenameMap's plain-Qt doors and never names a diff type.
+        int consumers = 0;
+        QDirIterator appIt(src + QLatin1String("/app"),
+                           QStringList{QStringLiteral("*.cpp")}, QDir::Files);
+        QStringList who;
+        while (appIt.hasNext()) {
+            appIt.next();
+            QFile file(appIt.filePath());
+            if (file.open(QIODevice::ReadOnly)
+                && QString::fromUtf8(file.readAll()).contains(
+                    QStringLiteral("#include \"diff/"))) {
+                ++consumers;
+                who << QFileInfo(appIt.filePath()).fileName();
+            }
+        }
+        QVERIFY2(consumers == 1, qPrintable(QStringLiteral("diff consumers: ")
+                                            + who.join(QLatin1Char(','))));
+    }
+
+    // THE J2 MUTATION CONTROLS, RECORD — not a test, a pointer, so the runs are
+    // findable where the pins are. Every control ran against the built tree and was
+    // REVERTED BY A TARGETED PATCH of the injected text, never by `git checkout
+    // <path>` (machine J1 recorded what a checkout does to a path that carries the
+    // car's uncommitted work), and after each revert the UNPATCHED slot went GREEN
+    // again — so the failures are the mutations, not the environment. The full run
+    // witness sits in PLAN's J2 record; 17 runs, 16 with teeth, 1 retired as VACUOUS
+    // and NAMED (and the pin it forced, at C12).
+    //   C1  arm door keeps the pair but DISCARDS its answer -> i6GitNamedRename…
+    //       FAILS at the arm leg, and the failure is THE LIE: the door answers
+    //       `no-blob` for a file whose base sits at another path, so the moved file
+    //       gets no gutter at all
+    //   C2  GitFace's parser back to `++i` (skip the `R ` row's original path, car
+    //       I5's shape) -> i6GitNamedRename… FAILS at pair count 0; and the
+    //       arithmetic cannot rescue it, because an `R ` row is EXCLUDED from the
+    //       candidate pools by construction
+    //   C3  Σ spelled as `hunks.size()` instead of the hunk COUNTS -> the
+    //       cross-witness equality in i6WorktreeRename… FAILS (pair count 0: the
+    //       bogus Σ sinks the similarity under the threshold, which is the loudest
+    //       possible way to say "the D the app divides by is the D the layer said").
+    //       The coarse slot did NOT react to this injection — recorded plainly, the
+    //       exhausted flag is read separately from the sum
+    //   C4  the `budgetExhausted` flag IGNORED (a coarse Σ is a verdict) ->
+    //       i6CoarseCompute… FAILS: the face turns into `rename-dissimilar`, i.e.
+    //       the app states a MEASURED similarity that the layer refused to finish
+    //   C5  the REVERSE-ambiguity check removed (only the forward direction refuses)
+    //       -> i6Ambiguity… FAILS at the split leg: both tabs would be armed from
+    //       the SAME old blob, the pairing playing favorites with nothing named
+    //   C6  the candidate cap removed -> i6RenameCaps… FAILS at seen-vs-kept (kept
+    //       answers 4 where the cap claims 2)
+    //   C7  the pair-compute cap removed -> i6RenameCaps… FAILS at `computes == 3`
+    //       (it answers 4: the cap is what cut the fourth pair)
+    //   C8  the DISK-side byte cap AND NUL test removed -> i6BinaryAndOversize…
+    //       FAILS at the too-large leg
+    //   C8b only the NUL test removed, the byte cap stays -> the SAME slot FAILS at
+    //       the binary leg: the face becomes `rename-dissimilar`, i.e. the pair was
+    //       fed to the arithmetic before anything said "binary" — the half-true
+    //       sentence the opening named, made visible
+    //   C9  the disk reader keeps its OWN copy of the cap number (the class constant
+    //       instead of the face's live `blobMaxBytes()`) -> the SAME slot FAILS at
+    //       the too-large leg: the cap door would move one side and not the other.
+    //       This is the second-set-of-numbers the cap law forbids, found BY the pin
+    //       that lowers the cap
+    //   C10 the pairing pass moved into the tab door (a watcher in disguise) ->
+    //       i6PairingRunsOnlyAt… FAILS at the stale-number leg: opening another tab
+    //       re-pairs, so the door answers -1 where the honest face is the stale 900
+    //       (one spawn per file open, forever)
+    //   C11 the project switch without the empty pairing rebuild -> i6ProjectSwitch…
+    //       FAILS: the pair table survives into the new project and
+    //       `renameOldPathFor` answers a path from a tree the window no longer owns
+    //   C12 a VCS word FUSED into a view identifier (`int renameHack() const;` in
+    //       CodeEditor.hpp) — FIRST RUN VACUOUS, NAMED: the scan used a
+    //       word-boundary regex, which never sees a word fused into an identifier,
+    //       and the injection sailed through GREEN. THE PIN WAS THEN REPAIRED to
+    //       IDENTIFIER PIECES (split at the camelCase/`_` seams): the same substring
+    //       list now shouts at `renameHack` AND stays silent over the view's own
+    //       honest `GutterDigits` ("dig-GIT-s") and `captureName` ("capt-REName").
+    //       Re-run: FAILS naming the header. Two more shapes ran on the repaired
+    //       scan — C12b `repoRootFor` (piece "repo") and C15 `int git() const; int
+    //       untracked() const;` (pieces "git", "untracked") — both with teeth
+    //   C13 the diff layer `#include`d by a SECOND app TU (the window itself) ->
+    //       i6ViewHeaders… FAILS at the consumer count: "diff consumers:
+    //       RenameMap.cpp,IdeWindow.cpp" — the packaging law of this car, seen from
+    //       the source side
+    //   C14 the pairing's refusal removed from the tab's truth line -> i6Ambiguity…
+    //       FAILS at the two-truth-lines pin: the `rename-ambiguous` file and the
+    //       `rename-dissimilar` file become the SAME untracked sentence, i.e. the
+    //       refusal stops being visible in the file's own line
+    //
+    // THE FIXTURE DEFECTS the drills caught (each one pinned a NOTHING-ELES fixture,
+    // and each is recorded because the next car's fixture inherits the lesson):
+    //   F1 `QByteArray::replace` MUTATES: the first `i6Lines` helper returned 40
+    //      copies of the SAME line. A diff over duplicated lines is a tie-break
+    //      lottery, and the pin that died named "insert vs modify" — the LAYER was
+    //      innocent, the FIXTURE was not. A copy per line is now the helper's shape.
+    //   F2 `QByteArray("A\0B\0C\n")` from a char* is strlen-truncated to "A", so the
+    //      HEAD-side binary fixture committed TEXT and the leg pinned nothing (the
+    //      app answered `rename-dissimilar`, which is what made it visible). The size
+    //      form `QByteArray("A\0B\0C\0D\n", 9)` is used now.
+    //   F3 a `.qmn/tasks.json` written into a SCRATCH GIT REPO and left uncommitted
+    //      is itself an added CANDIDATE row — a task-config leg would pair the
+    //      config file. The config is written AND COMMITTED.
+    //   F4 the arm door at a line-0 change is a tie-break, not the user's story: an
+    //      edit at the first line has no anchor above it, so the layer may answer an
+    //      insert + a delete for the same Σ. Kind pins live at INTERIOR edits.
+    //   F5 an UNOPENED path answers the ABSENT reading `no-blob` at the base door
+    //      (car I5's law), so a pin about `untracked` must open the tab first.
+    //   F6 the WORKED-OUT face of this car's own discovery: `faceFor` answering ""
+    //      for a path it never considered wore the same face as a STANDING PAIR. The
+    //      name `rename-unseen` was ADDED because a door that cannot tell "the app
+    //      vouches for this pair" from "the app never looked" lies by silence — and
+    //      the arm door now reads `oldPathFor` directly instead of inferring a pair
+    //      from an empty face.
+    //
+    // AND THE INCIDENT THIS FILE OWNS, because it is the reason the revert law
+    // exists: a scripted region edit on this file COPIED ~65 000 characters of it
+    // (a python `index()` pair evaluated in the wrong order), which the compiler
+    // reported as a wall of "cannot be overloaded" errors. It was repaired by
+    // deleting the copied region, and the repair was PROVEN with a diff against
+    // HEAD — 842 added lines, ZERO deleted. The law that comes out of it: any
+    // scripted text surgery on a file that carries the car's uncommitted work is
+    // followed by a diff-vs-HEAD count, and never by a checkout.
 
     // THE MUTATION CONTROLS, RECORD — not a test, a pointer, so the runs are
     // findable where the pins are (PLAN's I5 close record names each failure):
