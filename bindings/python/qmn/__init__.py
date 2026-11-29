@@ -88,6 +88,20 @@ LspHub = _ext.qmn.glue.LspHub
 ProjectSession = _ext.qmn.glue.ProjectSession
 DapHub = _ext.qmn.glue.DapHub
 
+# GATE 4 car I6 machine J3 (2026-11-29): the DIFF layer crosses. These are the
+# layer's own doors - hunks WITHOUT a widget, the consumer-ask the opening named
+# (`Monaco.open_diffs` is the VIEW's two-column mode and was never an answer to
+# "give me hunks"). THE FLATTENING IS NOT NEW API: the bound types live at their
+# real module paths (`_qmn.qmn.diff.LineDiff`) and the shim only mirrors the two
+# OWNER CLASSES, exactly as `CodeEditor.BaseChange` rides inside `CodeEditor` -
+# the nested records (`Hunk`/`Row`/`Result`, `Token`/`Span`/`Result`) arrive as
+# attributes of the classes, never as separate shim names. THE SHIM'S `Monaco`
+# GETS NOTHING: qtmonaco's audited face carries no diff arithmetic, so an invented
+# `Monaco.diff_lines` would be the fake parity hook the parity test exists to
+# refuse (pinned both ways in bindings/tests/parity_monaco.py).
+LineDiff = _ext.qmn.diff.LineDiff
+WordDiff = _ext.qmn.diff.WordDiff
+
 
 class Monaco(CodeEditor):
     """The native drop-in for ``qtmonaco.Monaco`` (1-based, qtmonaco-shaped).
@@ -417,4 +431,5 @@ class Monaco(CodeEditor):
 
 
 __all__ = ["CodeEditor", "CodeEditorTheme", "CodeDocument", "DapHub",
-           "LspHub", "Monaco", "ProjectSession", "TextPosition"]
+           "LineDiff", "LspHub", "Monaco", "ProjectSession", "TextPosition",
+           "WordDiff"]

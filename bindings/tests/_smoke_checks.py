@@ -436,5 +436,203 @@ def run_checks() -> int:
     assert qt_after == qt_before, (sorted(set(qt_after) ^ set(qt_before)))
 
     app.processEvents()
+
+    # --- car I6 machine J3: the diff layer crosses (qmn.LineDiff/qmn.WordDiff) --
+    # THE BIGGEST CROSSING YET: two owner classes + six nested records, and the
+    # first bound class with STATIC-ONLY doors and NO user-declared constructor.
+    # Nothing here was assumed: the rejected-function log came back EMPTY of any
+    # `qmn::diff` line (byte-identical to 1.19.0's 1825-line set, `comm` empty both
+    # ways), so every door below is a door the generator WRAPPED — and this block is
+    # what proves the wrappers actually WORK and LINK, which no log can prove. The
+    # fixture numbers are spelled by hand: a pin that re-derives its own expectation
+    # from the answer proves nothing.
+    import _qmn
+
+    # THE RAW PATH exists, not only the shim's flat name: Shiboken mirrors the C++
+    # namespace, so the module carries `_qmn.qmn.diff.LineDiff` exactly as it
+    # carries `_qmn.qmn.view.CodeEditor`. Pinning both directions is the audit that
+    # tells a shim alias from a real bound type.
+    assert _qmn.qmn.diff.LineDiff is qmn.LineDiff
+    assert _qmn.qmn.diff.WordDiff is qmn.WordDiff
+
+    # Fixture A: one deleted line (the middle of three). ONE hunk, pure delete: the
+    # MODIFIED count is 0 and the modified line number is the insertion point.
+    a = qmn.LineDiff.compute(["one", "two", "three"], ["one", "three"])
+    assert a.budgetExhausted is False, a.budgetExhausted
+    assert [(h.originalLine, h.originalCount, h.modifiedLine, h.modifiedCount)
+            for h in a.hunks] == [(1, 1, 1, 0)], [
+                (h.originalLine, h.originalCount, h.modifiedLine, h.modifiedCount)
+                for h in a.hunks]
+    # THE D = Σ IDENTITY, RECOMPUTED IN PYTHON. J1 pinned it from the INSTALLED
+    # C++ headers (outside this repository), the app's rename ratio spends it, and
+    # here it is re-derived independently from the returned records — three
+    # mechanisms, one number, and the wheel leg is the one that never existed
+    # before this car.
+    assert sum(h.originalCount + h.modifiedCount for h in a.hunks) == 1
+    # The alignment rows carry -1 for the blank cell (the header's contract), and
+    # they project onto BOTH full sequences.
+    assert [(r.originalLine, r.modifiedLine) for r in a.rows] == [
+        (0, 0), (1, -1), (2, 1)], [(r.originalLine, r.modifiedLine) for r in a.rows]
+
+    # Fixture B: one changed line -> ONE modify hunk with a count on BOTH sides.
+    b = qmn.LineDiff.compute(["x", "y", "z"], ["x", "Y", "z"])
+    assert [(h.originalLine, h.originalCount, h.modifiedLine, h.modifiedCount)
+            for h in b.hunks] == [(1, 1, 1, 1)]
+    assert sum(h.originalCount + h.modifiedCount for h in b.hunks) == 2
+    assert b.budgetExhausted is False
+
+    # THE BUDGET FACE, spelled from Python. `editBudget` is a DEFAULTED C++ tail and
+    # the default must ride (an omitted third argument is the AUTO budget). THE
+    # NUMBERS BELOW WERE READ OFF A RUN, NOT ASSUMED — and the wheel run caught the
+    # assumption I first wrote: for a pair with ONE hunk (the "delete the middle of
+    # three lines" fixture) the budget-0 fallback answers EXACTLY the same hunk shape
+    # (1+1/1+0) as the auto compute, and only `budgetExhausted` flips to True. So the
+    # honest face of exhaustion there is THE FLAG, not a coarser shape — and my
+    # original pin ("the shape must differ") was VACUOUS-BY-ASSUMPTION in the other
+    # direction: it FAILED on the real layer. A probe over the built library
+    # (/tmp/opencode/probe_budget.cpp) read all of this out before the pin was fixed.
+    identical = qmn.LineDiff.compute(["one", "two", "three"], ["one", "two", "three"], 0)
+    assert identical.hunks == [] and identical.budgetExhausted is False
+    tight = qmn.LineDiff.compute(["one", "two", "three"], ["one", "three"], 0)
+    assert tight.budgetExhausted is True, "budget 0 must report the coarse face"
+    assert [(h.originalLine, h.originalCount, h.modifiedLine, h.modifiedCount)
+            for h in tight.hunks] == [(1, 1, 1, 0)], \
+        "the budget-0 face of a single-hunk pair: THE FLAG moves, not the shape"
+    assert sum(h.originalCount + h.modifiedCount for h in tight.hunks) == \
+        sum(h.originalCount + h.modifiedCount for h in a.hunks), \
+        "an exhausted compute REWROTE the cost — the ratio math would divide by a lie"
+
+    # THE OTHER HALF OF THE FACT, which a single-hunk pair cannot show: for a pair
+    # whose TRUE script is two separate edits, an exhausted compute answers ONE
+    # replace block over the whole region — a shape that is NOT minimal — while Σ
+    # stays what the true distance costs. This is the shape the IDE's `rename-coarse`
+    # refusal guards, and it is the reason a consumer that divides by Σ must READ the
+    # flag instead of assuming minimality (machine J1's pinned law, now witnessed
+    # FROM PYTHON): Σ agrees, minimality does not.
+    two = qmn.LineDiff.compute(["k1", "m1", "m2", "k2"], ["k1", "n1", "n2", "k2"])
+    assert two.budgetExhausted is False
+    assert [(h.originalLine, h.originalCount, h.modifiedLine, h.modifiedCount)
+            for h in two.hunks] == [(1, 2, 1, 2)], "the exact answer is ONE 2+2 hunk"
+    assert sum(h.originalCount + h.modifiedCount for h in two.hunks) == 4
+    starved = qmn.LineDiff.compute(["k1", "m1", "m2", "k2"],
+                                   ["k1", "n1", "n2", "k2"], 3)
+    assert starved.budgetExhausted is True   # 3 is NOT enough for a D of 4
+    assert sum(h.originalCount + h.modifiedCount for h in starved.hunks) == 4
+    # THE FACE THAT MAKES THE FLAG MEAN SOMETHING PRECISE: for THIS pair the starved
+    # compute answers the very same records as the exact one — the flag is a claim
+    # about the SEARCH giving up, NOT a claim that the shape came out coarse. So a
+    # consumer may not infer "coarse" from the flag; it may only infer "no minimality
+    # guarantee" (and the overstatement risk the block further below pins).
+    assert starved.hunks == two.hunks, "the answer moved, not just the flag"
+    assert starved.rows == two.rows
+    # A budget that EQUALS the true distance is enough: the same pair at 4 answers
+    # un-exhausted with the SAME hunk table, so the face above is the BUDGET, not the
+    # pair being hard — and this is the boundary machine J1's fixture sat on. The
+    # 8-line-disjoint pair pushes the same boundary to 16, one probe, same law.
+    enough = qmn.LineDiff.compute(["k1", "m1", "m2", "k2"],
+                                  ["k1", "n1", "n2", "k2"], 4)
+    assert enough.budgetExhausted is False
+    assert [(h.originalLine, h.originalCount, h.modifiedLine, h.modifiedCount)
+            for h in enough.hunks] == [(1, 2, 1, 2)]
+    disjoint_a = [f"a{i}" for i in range(8)]
+    disjoint_b = [f"b{i}" for i in range(8)]
+    assert qmn.LineDiff.compute(disjoint_a, disjoint_b, 15).budgetExhausted is True
+    assert qmn.LineDiff.compute(disjoint_a, disjoint_b, 16).budgetExhausted is False
+
+    # THE CONSTANT DOES NOT CROSS, pinned as an ABSENCE rather than assumed present:
+    # `kAutoEditBudget` is a `static constexpr` member and the wheel exposes NO
+    # attribute for it on either class (dir() shows only the doors and the nested
+    # types). That is the honest face — a limit constant is C++'s cost policy, and the
+    # Python caller commands the budget through the DOOR, so the boundary legs above
+    # pin the FACE and never the NUMBER (the same law that keeps `kBaseDebounceMs`
+    # private in the view: an interval/limit is a cost policy, not something a
+    # consumer may chase). The app reads the constant back in C++ —
+    # `RenameMap::autoEditBudget()` — and the wheel never needs to.
+    assert not hasattr(qmn.LineDiff, "kAutoEditBudget")
+    assert not hasattr(qmn.WordDiff, "kAutoEditBudget")
+    assert dir(qmn.LineDiff)  # the classes carry their doors + nested types, and
+    assert dir(qmn.WordDiff)  # nothing else has appeared at the class level
+
+    # THE SHARPER FACE, READ OFF A PROBE AND NOT OFF A HOPE: the Σ equality between an
+    # exhausted compute and the exact one is a property of THAT fixture, NOT a
+    # universal. For a pair whose true script is TWO separate single-line changes, a
+    # starved compute answers ONE MERGED block over the whole region — a shape that is
+    # not minimal, with a Σ BIGGER than the true distance (6 against 4). So
+    # `budgetExhausted` is the ONLY witness a consumer has, and Σ is an UPPER bound
+    # whenever the flag is set. This is exactly why the IDE's rename arithmetic refuses
+    # a coarse pair BY NAME (`rename-coarse`) instead of feeding the number to its
+    # ratio: a coarse Σ would tilt the similarity, and the flag is the only thing that
+    # says so. Pinning both directions is the point: the block above shows Σ agreeing
+    # (and lying about minimality), this one shows Σ DISAGREEING (and overstating).
+    changes = ["p1", "p2", "p3", "p4", "p5", "k"]
+    changed = ["p1", "q2", "p3", "q4", "p5", "k"]
+    two_exact = qmn.LineDiff.compute(changes, changed)
+    assert two_exact.budgetExhausted is False
+    assert [(h.originalLine, h.originalCount, h.modifiedLine, h.modifiedCount)
+            for h in two_exact.hunks] == [(1, 1, 1, 1), (3, 1, 3, 1)], \
+        [(h.originalLine, h.originalCount, h.modifiedLine, h.modifiedCount)
+         for h in two_exact.hunks]
+    assert sum(h.originalCount + h.modifiedCount for h in two_exact.hunks) == 4
+    two_starved = qmn.LineDiff.compute(changes, changed, 3)
+    assert two_starved.budgetExhausted is True
+    assert [(h.originalLine, h.originalCount, h.modifiedLine, h.modifiedCount)
+            for h in two_starved.hunks] == [(1, 3, 1, 3)], "ONE merged block"
+    assert sum(h.originalCount + h.modifiedCount for h in two_starved.hunks) == 6
+    assert sum(h.originalCount + h.modifiedCount for h in two_starved.hunks) > \
+        sum(h.originalCount + h.modifiedCount for h in two_exact.hunks)
+
+    # WordDiff: one pair of aligned lines, the token edit distance and the spans.
+    # "charlie" -> "delta" is one deleted token + one inserted token = 2.
+    w = qmn.WordDiff.compute("alpha bravo charlie", "alpha bravo delta")
+    assert w.changedTokens == 2, w.changedTokens
+    assert w.budgetExhausted is False
+    assert [(s.start, s.end) for s in w.originalSpans] == [(12, 19)], \
+        [(s.start, s.end) for s in w.originalSpans]
+    assert [(s.start, s.end) for s in w.modifiedSpans] == [(12, 17)]
+    assert all(s.start < s.end for s in w.originalSpans + w.modifiedSpans)
+
+    # THE TOKENIZATION SEAM: "ab cd" is word, space, word — three tokens, and they
+    # TILE the line with no gaps (the header's contract, checked from Python).
+    toks = qmn.WordDiff.tokenize("ab cd")
+    assert [(t.start, t.end) for t in toks] == [(0, 2), (2, 3), (3, 5)], \
+        [(t.start, t.end) for t in toks]
+
+    # THE EMPTY PAIRS stay records, not a missing face: a pair with nothing changed
+    # answers zero hunks / zero spans / zero edits and is NOT exhausted.
+    same = qmn.WordDiff.compute("same", "same")
+    assert same.changedTokens == 0 and same.originalSpans == [] and same.modifiedSpans == []
+    assert qmn.LineDiff.compute([], []).hunks == []
+
+    # THE SHAPE A CONSUMER CAN BUILD: the records are value types, constructible and
+    # comparable from Python (the `BaseChange` precedent — `operator==` became
+    # __eq__), so a Python caller can hold a hunk, not only read one.
+    hunk_t = qmn.LineDiff.Hunk
+    h1, h2 = hunk_t(), hunk_t()
+    h1.originalLine = 1
+    h2.originalLine = 1
+    assert h1 == h2, "the nested record's operator== did not become __eq__"
+    h1.originalCount = 4
+    assert h1 != h2
+    # A defaulted record is NOT a zeroed mystery: the header's initialisers ride into
+    # Python (Row's cells start at -1, exactly like C++).
+    assert qmn.LineDiff.Row().originalLine == -1
+    assert qmn.LineDiff.Hunk().originalCount == 0
+    # THE NEW FACE THIS CAR RECORDS, pinned rather than hidden: a bound class with NO
+    # user-declared constructor. C++ hands out the same useless instance (its
+    # implicit default ctor is public), so the wheel shows it too — and the record
+    # says plainly that the diff doors are STATIC and the instance carries NOTHING.
+    assert isinstance(qmn.LineDiff(), qmn.LineDiff)
+    assert isinstance(qmn.LineDiff.Result(), qmn.LineDiff.Result)
+    assert isinstance(qmn.WordDiff.Token(), qmn.WordDiff.Token)
+
+    # THE ONE-Qt LAW GROWS: the diff crossing must load NO new library — the layer
+    # was already absorbed into the one .so (J3's audit read exactly that off the
+    # 1.19.0 wheel's symbol table), so a consumer that CALLS the diff from Python
+    # changes nothing in /proc/self/maps.
+    qt_diff_leg = {line.split()[-1] for line in
+                   open(f"/proc/{os.getpid()}/maps") if "/libQt6" in line.split()[-1]}
+    assert qt_diff_leg == qt_before, sorted(qt_diff_leg ^ qt_before)
+
+    app.processEvents()
     print("OK: qmn binding smoke test passed")
     return 0

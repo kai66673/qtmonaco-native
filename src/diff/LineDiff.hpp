@@ -39,6 +39,17 @@ public:
         int originalCount = 0; // deletions, 0 for a pure insert
         int modifiedLine = 0;
         int modifiedCount = 0; // insertions, 0 for a pure delete
+
+        // GATE 4 car I6 machine J3 (added by a CONSUMER ASK, the clause the car's
+        // opening allowed for this layer): the wheel's smoke pin needs a record it
+        // can compare, and the binding turns operator== into __eq__ for EVERY other
+        // bound record (BaseChange, HighlightSpan, TextEdit - nine of them) but could
+        // not for these six. Without operator==, Python list comparisons of NON-EMPTY
+        // hunk lists fall back to identity and any such pin is VACUOUS - the J3 wheel
+        // run caught exactly that. Value semantics with value equality is the shape
+        // the whole bound record set already has; the operator is additive, touches
+        // no arithmetic, and C++20 supplies the != inversion for free.
+        bool operator==(const Hunk&) const = default;
     };
 
     // One row of the alignment table: one visual slot of the diff view.
@@ -46,12 +57,16 @@ public:
     struct Row {
         int originalLine = -1;
         int modifiedLine = -1;
+
+        bool operator==(const Row&) const = default; // J3, see Hunk
     };
 
     struct Result {
         QVector<Hunk> hunks;           // maximal change blocks, increasing
         QVector<Row> rows;             // alignment table, one entry per visual slot
         bool budgetExhausted = false;  // a budget/cap replace fallback happened
+
+        bool operator==(const Result&) const = default; // J3, see Hunk
     };
 
     // editBudget: max edits (insertions + deletions) the search may use;

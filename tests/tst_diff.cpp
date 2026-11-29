@@ -614,6 +614,62 @@ private slots:
         verifyCommonInvariants(same, different, r, Q_FUNC_INFO);
     }
 
+    void exhaustedFlagIsAboutTheSearchNotTheShape()
+    // GATE 4 car I6 machine J3 — the fact the WHEEL leg found, now pinned at the
+    // LIBRARY face so the Python witness has a C++ one under it. Machine J1 pinned
+    // "an exhausted result does not lie about COST" from one fixture (the k1/m1/m2/k2
+    // pair: budget 0 and the AUTO compute answer the same Σ=4). J3's Python legs
+    // probed FURTHER and J1's sentence is only half the face, so this slot pins BOTH
+    // halves, read off the engine rather than off the hope:
+    //   (1) the flag is a claim about the SEARCH, not about the ANSWER: for a pair
+    //       whose minimal script is already ONE block, a starved compute answers the
+    //       SAME hunks with the SAME Σ and only the flag moves — so "exhausted" never
+    //       means "this shape is coarse", it means "no minimality guarantee";
+    //   (2) Σ IS AN UPPER BOUND ONCE THE FLAG IS SET, and it can OVERSTATE: for a pair
+    //       whose true script is two separate single-line edits, the fallback answers
+    //       ONE merged block whose Σ (6) is BIGGER than the true distance (4). A
+    //       consumer that divides by Σ must READ the flag first — which is exactly what
+    //       the IDE's rename arithmetic does: a coarse pair is refused BY NAME
+    //       (`rename-coarse`, pinned in tst_ide), never fed to the similarity ratio.
+    // The invariant half still holds: verifyCommonInvariants checks the fallback rows
+    // still project onto both sequences, so a coarse answer is a VALID alignment, just
+    // not a minimal one.
+    {
+        // (1) same shape, same Σ, only the flag moves.
+        const QStringList c { QStringLiteral("k1"), QStringLiteral("m1"),
+                              QStringLiteral("m2"), QStringLiteral("k2") };
+        const QStringList d { QStringLiteral("k1"), QStringLiteral("n1"),
+                              QStringLiteral("n2"), QStringLiteral("k2") };
+        const auto exact = LineDiff::compute(c, d);
+        const auto starved = LineDiff::compute(c, d, 3);  // one short of this pair's D
+        const auto enough = LineDiff::compute(c, d, 4);   // the boundary the probe read
+        QVERIFY(!exact.budgetExhausted);
+        QVERIFY(starved.budgetExhausted);
+        QVERIFY(!enough.budgetExhausted);
+        QVERIFY(exact.hunks == starved.hunks);            // the ANSWER is untouched;
+        QVERIFY(exact.rows == starved.rows);              // only the flag differs
+        QCOMPARE(totalEdits(starved), totalEdits(exact));
+        QVERIFY(totalEdits(starved) == 4);
+
+        // (2) Σ overstates: two separate single-line edits collapse into one block.
+        const QStringList g { QStringLiteral("p1"), QStringLiteral("p2"),
+                              QStringLiteral("p3"), QStringLiteral("p4"),
+                              QStringLiteral("p5"), QStringLiteral("k") };
+        const QStringList h { QStringLiteral("p1"), QStringLiteral("q2"),
+                              QStringLiteral("p3"), QStringLiteral("q4"),
+                              QStringLiteral("p5"), QStringLiteral("k") };
+        const auto twoExact = LineDiff::compute(g, h);
+        const auto twoStarved = LineDiff::compute(g, h, 3);
+        QVERIFY(!twoExact.budgetExhausted);
+        QVERIFY(twoStarved.budgetExhausted);
+        QCOMPARE(twoExact.hunks.size(), 2);               // the true script is two
+        QCOMPARE(twoStarved.hunks.size(), 1);             // the fallback is one block
+        QVERIFY(totalEdits(twoStarved) > totalEdits(twoExact)); // 6 against 4: Σ OVERSTATES
+        QVERIFY(totalEdits(twoExact) == 4);
+        QVERIFY(totalEdits(twoStarved) == 6);
+        verifyCommonInvariants(g, h, twoStarved, Q_FUNC_INFO);  // still a valid walk
+    }
+
     void autoBudgetGuardOnHugeChurn()
     {
         // Unbudgeted, but two essentially unrelated 3000-line documents
@@ -924,6 +980,73 @@ private slots:
         }
         const qint64 elapsed = timer.elapsed();
         QVERIFY2(elapsed < 800, qPrintable(QStringLiteral("cap storm took %1 ms").arg(elapsed)));
+    }
+
+    void boundRecordFacesCarryValueEquality()
+    // GATE 4 car I6 machine J3. The six nested records of the promoted layer went
+    // into the WHEEL, and every OTHER bound record in this binding crosses with
+    // `operator==` (Shiboken turns it into __eq__ — the BaseChange smoke pin reads
+    // it). These six had none, and the wheel's own smoke caught that: a Python
+    // comparison of two NON-EMPTY hunk lists falls back to identity, so any such pin
+    // is VACUOUS — the pin cannot fail, which is the class of nothing-this-car
+    // refuses. The operators are additive (the car's opening clause: a new face in
+    // this layer only when a consumer of THIS car asks — and the wheel leg asked) and
+    // touch no arithmetic. This slot pins the operators AT THE LIBRARY FACE so the
+    // wheel's __eq__ pin has a C++ witness underneath it: a header that drops an
+    // operator here would fail HERE first, not at import.
+    {
+        // The named locals below are NOT decoration: a braced init-list inside
+        // QVERIFY's parens is split by the PREPROCESSOR at its commas ("macro
+        // QVERIFY passed 4 arguments"), which is a trap this file's own style
+        // avoids everywhere — the record comparisons need locals to read at all.
+        const LineDiff::Hunk one{1, 1, 1, 0};
+        const LineDiff::Hunk same{1, 1, 1, 0};
+        const LineDiff::Hunk otherModifiedLine{1, 1, 2, 0};
+        const LineDiff::Hunk otherOriginalLine{0, 1, 1, 0};
+        const LineDiff::Hunk otherOriginalCount{1, 0, 1, 0};
+        const LineDiff::Hunk otherModifiedCount{1, 1, 1, 5};
+        const LineDiff::Row cells{-1, 2};
+        const LineDiff::Row cellsOther{0, 2};
+        QVERIFY(one == same);
+        QVERIFY(one != otherModifiedLine);   // EVERY field participates: five
+        QVERIFY(one != otherOriginalLine);   // single-field flips, five refusals
+        QVERIFY(one != otherOriginalCount);
+        QVERIFY(one != otherModifiedCount);
+        QVERIFY(cells == cells);
+        QVERIFY(cells != cellsOther);        // the -1 blank cell is an ordinary
+
+        // A defaulted record is not a zeroed one (the wheel pins the same fact from
+        // Python): Row's cells default to -1, and equality reads those defaults.
+        const LineDiff::Row blank;
+        QVERIFY(blank.originalLine == -1 && blank.modifiedLine == -1);
+        QVERIFY(blank == LineDiff::Row{});
+        QVERIFY(LineDiff::Hunk{} == LineDiff::Hunk{});
+
+        // Record-of-records equality: Result compares its QVector members, which is
+        // what makes a Python list comparison of hunks mean anything.
+        const auto deleted = LineDiff::compute({QStringLiteral("a"),
+                                                QStringLiteral("b")},
+                                               {QStringLiteral("a")});
+        const auto sameAgain = LineDiff::compute({QStringLiteral("a"),
+                                                  QStringLiteral("b")},
+                                                 {QStringLiteral("a")});
+        QVERIFY(deleted == sameAgain);                 // deterministic engine, and
+        QVERIFY(deleted != LineDiff::Result{});        // records carry real payloads
+        QVERIFY(deleted.hunks == sameAgain.hunks);
+        QVERIFY(deleted.rows == sameAgain.rows);
+        QVERIFY(!deleted.hunks.isEmpty());             // (the witnesses above compare
+                                                       //  records, not emptiness)
+        QVERIFY(WordDiff::tokenize(QStringLiteral("ab cd")).size() == 3);
+        const WordDiff::Token tokA{0, 2};
+        const WordDiff::Token tokSame{0, 2};
+        const WordDiff::Span spanA{3, 5};
+        const WordDiff::Span spanShort{3, 4};
+        QVERIFY(tokA == tokSame);
+        QVERIFY(spanA != spanShort);
+        const auto w1 = WordDiff::compute(QStringLiteral("x y"), QStringLiteral("x z"));
+        const auto w2 = WordDiff::compute(QStringLiteral("x y"), QStringLiteral("x z"));
+        QVERIFY(w1 == w2);
+        QVERIFY(w1 != WordDiff::Result{});
     }
 };
 

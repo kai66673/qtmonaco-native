@@ -263,6 +263,56 @@ def check_parity() -> int:
     assert qmn.CodeEditor.BaseChange().kind == qmn.CodeEditor.BaseChangeKind.Modify
     # the record's documented default (a DEFAULTED record is not a zeroed one)
 
+    # --- car I6 machine J3 (1.20.0): the DIFF layer is an honest ABSENCE on the
+    #   shim, and a REAL presence on the raw classes — the pair read BOTH ways. --
+    # PLAN's I6 opening decision (b): qtmonaco's audited face carries NO diff
+    # ARITHMETIC at all (its `open_diffs` is a two-column VIEW mode, not hunks), so
+    # the shim's `Monaco` class grows NOTHING for this car, and a name like
+    # `diff_lines` would be exactly the fake parity hook this test exists to refuse.
+    # The wheel's diff surface is the RAW layer (`qmn.LineDiff` / `qmn.WordDiff`),
+    # pinned present below — so the absence is a shim decision, not a codegen drop
+    # (J3's rejected-function log carries ZERO `qmn::diff` lines, byte-identical to
+    # 1.19.0's 1825-line set: everything the layer ships crossed).
+    for j3_shim in (
+        "diff_lines",
+        "diff_words",
+        "compute_diff",
+        "diff_hunks",
+        "line_diff",
+        "word_diff",
+        "tokenize",
+        "set_diff",
+    ):
+        assert not hasattr(ed, j3_shim), j3_shim
+        assert not hasattr(qmn.Monaco, j3_shim), j3_shim
+    for j3_root in (
+        "diff_lines",
+        "diff_words",
+        "LineDiffResult",
+        "Hunk",
+        "Row",
+        "Token",
+        "Span",
+    ):
+        assert not hasattr(qmn, j3_root), j3_root  # the module root carries NO
+        # diff record of its own: the records are NESTED in the owner classes, like
+        # every other bound record (I5's `BaseChange`), and the root keeps only
+        # TextPosition plus the classes.
+    for j3_raw in (
+        "compute",          # LineDiff.compute / WordDiff.compute — the doors the
+        "Hunk",             # whole crossing exists for, reachable FROM PYTHON
+        "Row",
+        "Result",
+    ):
+        assert hasattr(qmn.LineDiff, j3_raw), j3_raw
+    for j3_raw in ("compute", "tokenize", "Token", "Span", "Result"):
+        assert hasattr(qmn.WordDiff, j3_raw), j3_raw
+    assert qmn.LineDiff.compute and qmn.WordDiff.compute and qmn.WordDiff.tokenize
+    # THE FLATTENING IS NOT NEW API (the I5 shape): the owner classes are mirrored,
+    # the nested records ride INSIDE them, never at the module root.
+    assert not hasattr(qmn.LineDiff, "diff_lines")
+    assert not hasattr(qmn.WordDiff, "diff_words")
+
     # --- M8 parity wrap (1.8.0): custom actions + workspace config ---------
     # The two hooks whose semantics survive the native stack. The trigger
     # itself is a Qt-menu event that would block an offscreen run in

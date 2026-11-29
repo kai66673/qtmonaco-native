@@ -105,11 +105,35 @@ set(_generated
     "${_gen_dir}/qmn_glue_lsphub_wrapper.cpp"
     "${_gen_dir}/qmn_glue_lsphub_serverspec_wrapper.cpp"
     "${_gen_dir}/qmn_glue_projectsession_wrapper.cpp"
+    # car I6 machine J3 (2026-11-29): the diff NAMESPACE layer (`qmn::diff` enters
+    # the module's namespace tree, so the generator emits its namespace TU exactly
+    # like `qmn_wrapper.cpp` / `qmn_view_wrapper.cpp` / `qmn_glue_wrapper.cpp`).
+    "${_gen_dir}/qmn_diff_wrapper.cpp"
     # car E machine E2 (2026-11-24): DapHub on the shelf. PREDICTED from
     # the pattern (DapHub adds no value-type, so exactly ONE new TU) and
     # CONFIRMED against the E2 --codegen file list before any compiling —
     # the same confirmation ritual that killed the 1.6.1/1.7.0 drift.
-    "${_gen_dir}/qmn_glue_daphub_wrapper.cpp")
+    "${_gen_dir}/qmn_glue_daphub_wrapper.cpp"
+    # GATE 4 car I6 machine J3 (2026-11-29): the diff layer crosses — the biggest
+    # crossing yet (two owner classes + six nested records = EIGHT bound types), and
+    # the FIRST car since G3 to edit all THREE codegen copies (typesystem, this list,
+    # and the hand-reproduced CLI in build_in_container.sh). These EIGHT TU names are
+    # PREDICTED from the established pattern — one wrapper per bound TYPE, lowercased,
+    # prefixed by namespace + owning class (the `qmn_view_codeeditor_basechange`
+    # shape) — and must be CONFIRMED against the `--codegen` file list BEFORE any
+    # compiling, the confirmation ritual that killed both the 1.6.1 drift (listed
+    # without a header: generation errors) and the 1.7.0 drift (typesystem yes, TU
+    # list no: configures CLEAN and only explodes at import with "undefined symbol:
+    # init_qmn_..."). The names below were checked against the generator's own output
+    # and the record says which of them the generator actually produced.
+    "${_gen_dir}/qmn_diff_linediff_wrapper.cpp"
+    "${_gen_dir}/qmn_diff_linediff_hunk_wrapper.cpp"
+    "${_gen_dir}/qmn_diff_linediff_row_wrapper.cpp"
+    "${_gen_dir}/qmn_diff_linediff_result_wrapper.cpp"
+    "${_gen_dir}/qmn_diff_worddiff_wrapper.cpp"
+    "${_gen_dir}/qmn_diff_worddiff_token_wrapper.cpp"
+    "${_gen_dir}/qmn_diff_worddiff_span_wrapper.cpp"
+    "${_gen_dir}/qmn_diff_worddiff_result_wrapper.cpp")
 
 # The macro forwards -I only for the listed QT_MODULES, and Qt6::Widgets'
 # interface carries [include, include/QtWidgets]; CodeEditor.hpp itself includes
@@ -143,6 +167,14 @@ shiboken_generator_create_binding(
                       "${PROJECT_SOURCE_DIR}/src/glue/LspHub.hpp"
                       "${PROJECT_SOURCE_DIR}/src/glue/ProjectSession.hpp"
                       "${PROJECT_SOURCE_DIR}/src/glue/DapHub.hpp"
+                      # car I6 J3 (2026-11-29): the two diff headers enter the parser's
+                      # LISTED set. The listed set decides which types are GENERATED,
+                      # so a typesystem entry whose header is absent here is the 1.6.1
+                      # drift shape ("type ... specified in typesystem, but not
+                      # defined"), while a listed header with no typesystem entry is
+                      # harmless (only the SHIM/pre-existing types ride it).
+                      "${PROJECT_SOURCE_DIR}/src/diff/LineDiff.hpp"
+                      "${PROJECT_SOURCE_DIR}/src/diff/WordDiff.hpp"
     GENERATED_SOURCES ${_generated}
     QT_MODULES        Widgets
     SHIBOKEN_EXTRA_OPTIONS

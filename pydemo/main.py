@@ -49,7 +49,7 @@ from PySide6.QtWidgets import (
 # PySide6.QtWidgets BEFORE the _qmn extension (the wrapper resolves its
 # QWidget base through shiboken's converter registry) and flattens
 # _qmn.qmn.view.* to qmn.CodeEditor / qmn.CodeEditorTheme.
-from qmn import CodeEditor, CodeEditorTheme
+from qmn import CodeEditor, CodeEditorTheme, LineDiff, WordDiff
 
 APP_TITLE = "qtmonaco-native \u2014 \u0434\u0435\u043c\u043e\u043d\u0441\u0442\u0440\u0430\u0446\u0438\u044f (Python)"
 
@@ -88,6 +88,109 @@ def read_text_file(path: str) -> tuple[str, str]:
     # errors="replace" mirrors QString::fromUtf8's U+FFFD substitution.
     text = raw.decode("utf-8", "replace")
     return text.replace("\r\n", "\n").replace("\r", "\n"), ""
+
+
+def walk_hunks(a_path: str, b_path: str) -> int:
+    """THE CAR I6 J3 FACE: the layer's hunks walked IN PYTHON, no widget in sight.
+
+    This door exists because the opening named the consumer-ask (PLAN's owner
+    decision (b)): raw `qmn.LineDiff`/`qmn.WordDiff` for code that wants hunks
+    WITHOUT a view — `Monaco.open_diffs` is the two-column VIEW mode and was never
+    an answer to that question. So this is the crossing's LIVE foot: a real Python
+    consumer of the eight bound types, running against the shipped wheel.
+
+    WHAT IT PINS AS IT PRINTS (the numbers are spelled here, not read back from the
+    library): `D = Σ(originalCount + modifiedCount)` recomputed IN PYTHON — the
+    THIRD independent witness of the identity machine J1 pinned from the INSTALLED
+    C++ headers and the one the IDE's rename ratio math spends (a C++ derivation
+    outside this repository, the app's use, and here a Python re-derivation from the
+    returned records). A pair with NO hunk prints "изменений нет" and is NOT a
+    failure: zero hunks is the truth about identical files, the same posture as
+    `--git-report`'s reported refusals.
+
+    EXIT CODES (the I4 task-runner law, not a new invention): 0 = the walk RAN (a
+    reported zero-hunk pair is the truth); 1 = the ASK was impossible (a file could
+    not be read). The caps below are named constants, and their excess is COUNTED
+    AND SHOWN — the I4/I5 skip law riding its third face.
+    """
+    kReportHunksMax = 20   # hunk rows printed before the "ещё N" line
+
+    text_a, err_a = read_text_file(a_path)
+    text_b, err_b = read_text_file(b_path)
+    if err_a:
+        print(f"дифф: не удалось прочитать «{a_path}»: {err_a}")
+        return 1
+    if err_b:
+        print(f"дифф: не удалось прочитать «{b_path}»: {err_b}")
+        return 1
+
+    # The loader above already folded CRLF to LF, so these are the SAME line
+    # sequences the C++ diff would see for these bytes — no second folding rule.
+    lines_a = text_a.split("\n")
+    lines_b = text_b.split("\n")
+    if lines_a and lines_a[-1] == "":
+        lines_a.pop()  # a trailing newline is not an extra empty line
+    if lines_b and lines_b[-1] == "":
+        lines_b.pop()
+
+    result = LineDiff.compute(lines_a, lines_b)
+    total_edits = sum(h.originalCount + h.modifiedCount for h in result.hunks)
+    print(f"дифф: «{a_path}» ({len(lines_a)} строк) против «{b_path}» "
+          f"({len(lines_b)} строк)")
+    print(f"  hunks: {len(result.hunks)} · D = Σ(originalCount+modifiedCount) = "
+          f"{total_edits} · budgetExhausted: {result.budgetExhausted}")
+    if not result.hunks:
+        print("  изменений нет (истина, а не отказ)")
+        return 0
+
+    printed = 0
+    for index, hunk in enumerate(result.hunks):
+        if printed >= kReportHunksMax:
+            print(f"  (капка: не показаны {len(result.hunks) - printed} hunks)")
+            break
+        printed += 1
+        kind = "replace"
+        if hunk.originalCount == 0:
+            kind = "insert"
+        elif hunk.modifiedCount == 0:
+            kind = "delete"
+        print(f"  #{index} {kind} "
+              f"оригинал:{hunk.originalLine}+{hunk.originalCount} "
+              f"изменённый:{hunk.modifiedLine}+{hunk.modifiedCount}")
+
+    # THE ALIGNMENT ROWS, counted rather than dumped: they are the diff view's one
+    # slot per row, and a consumer can walk them without ever building a widget.
+    blanks_a = sum(1 for r in result.rows if r.originalLine < 0)
+    blanks_b = sum(1 for r in result.rows if r.modifiedLine < 0)
+    print(f"  строк выравнивания: {len(result.rows)} "
+          f"(пустых ячеек: оригинал {blanks_a}, изменённый {blanks_b})")
+
+    # WORD-LEVEL SPANS for ONE pair of modified lines — the deterministic choice is
+    # the FIRST hunk with a count on BOTH sides, because that is the only shape
+    # where the word engine has a question to answer. No such hunk prints the honest
+    # absence instead of inventing a pair.
+    modify = next((h for h in result.hunks
+                   if h.originalCount > 0 and h.modifiedCount > 0), None)
+    if modify is None:
+        print("  слова: нет пары изменённых строк (нет modify-hunk)")
+    else:
+        spans = WordDiff.compute(lines_a[modify.originalLine],
+                                 lines_b[modify.modifiedLine])
+        print(f"  слова (строка {modify.originalLine} против "
+              f"{modify.modifiedLine}): changedTokens={spans.changedTokens} "
+              f"budgetExhausted={spans.budgetExhausted}")
+        for s in spans.originalSpans:
+            print(f"    удалено [{s.start};{s.end})")
+        for s in spans.modifiedSpans:
+            print(f"    вставлено [{s.start};{s.end})")
+
+    # THE TOKENIZER, one line, as the seam the layer exposes: token edges tile the
+    # line, and a consumer can re-derive them from the text (the header's contract).
+    tokens = WordDiff.tokenize(lines_a[0]) if lines_a else []
+    print(f"  tokenize(первая строка): {len(tokens)} токенов, "
+          f"покрытие = {sum(t.end - t.start for t in tokens)} из "
+          f"{len(lines_a[0]) if lines_a else 0} единиц")
+    return 0
 
 
 def demo_default_code_font() -> QFont:
@@ -518,7 +621,20 @@ def main() -> int:
         "--exit-after-ms", type=int, default=None, metavar="MS",
         help="quit automatically after the given delay (headless smoke runs)",
     )
+    parser.add_argument(
+        "--diff-hunks", nargs=2, metavar=("A", "B"), default=None,
+        help="print the diff layer's hunks for two text files and exit "
+             "(car I6 J3: the layer's doors WITHOUT a widget; exit 0 = the walk "
+             "ran, a zero-hunk pair is the truth, exit 1 = a file was unreadable)",
+    )
     args = parser.parse_args()
+
+    # THE HEADLESS DOOR FIRST, before any QApplication: this face touches no widget
+    # by design — that is the whole consumer-ask the crossing exists for — and it
+    # doubles as the wheel's live proof that the eight diff types import, LINK and
+    # ANSWER from Python. Running it before the GUI also keeps a refusal cheap.
+    if args.diff_hunks is not None:
+        return walk_hunks(args.diff_hunks[0], args.diff_hunks[1])
 
     app = QApplication(sys.argv)
     QApplication.setApplicationName("qmn-pydemo")

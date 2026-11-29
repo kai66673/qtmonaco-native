@@ -46,11 +46,17 @@ public:
     struct Token {
         int start = 0; // [start, end) UTF-16 code units, line-local
         int end = 0;
-    };
 
+        bool operator==(const Token&) const = default; // GATE 4 car I6 J3: the
+    };                                                 // wheel's record pins ask
+                                                       // for comparability, the
+                                                       // LineDiff::Hunk reason
+                                                       // verbatim
     struct Span {
         int start = 0; // [start, end) UTF-16 code units, line-local
         int end = 0;
+
+        bool operator==(const Span&) const = default; // J3, see Token
     };
 
     struct Result {
@@ -58,6 +64,8 @@ public:
         QVector<Span> modifiedSpans; // inserted-token spans (MODIFIED line coords)
         int changedTokens = 0;       // token edit distance (deletions + insertions)
         bool budgetExhausted = false;
+
+        bool operator==(const Result&) const = default; // J3, see Token
     };
 
     // editBudget: max token edits the search may use; 0 means "the

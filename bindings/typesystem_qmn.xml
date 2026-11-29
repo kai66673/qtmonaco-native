@@ -179,6 +179,45 @@
         </object-type>
       </namespace-type>
 
+      <!-- GATE 4 car I6 machine J3 (2026-11-29): the diff layer crosses. THE
+           BIGGEST CROSSING YET - TWO owner classes + SIX nested records = EIGHT
+           bound types - and the first crossing of a class with STATIC-ONLY doors
+           and NO user-declared constructor. No remove rules: every door speaks
+           plain Qt (`QStringList`/`QString`/`int`), and the records' members are
+           ints, bools and QVectors of records - the shapes the binding already
+           carries (`TextPosition` proved a non-QObject owner class wraps; the
+           nine nested records + I5's `BaseChange` proved nested value-types and
+           QVector<record> <-> list). What is NEW and gets pinned from Python,
+           never assumed: (1) a bound class with NO constructor - C++'s IMPLICIT
+           default ctor surfaces as a Python no-op, and that is recorded as the
+           face rather than removed, because C++ hands out the same useless
+           instance and the wheel does not hide what the C++ surface does; (2) a
+           static method RETURNING a record by VALUE that CONTAINS a QVector of
+           nested records (LineDiff::Result inside LineDiff, WordDiff::Result
+           inside WordDiff); (3) the `editBudget` DEFAULTED tail - the C++
+           default must survive into Python as a default arg, since passing an
+           explicit 0/`-1`/N is the whole point of the coarse-vs-exact face.
+           The shim mirrors the two CLASSES (the nesting records ride inside
+           them, exactly as `BaseChange` rides inside `CodeEditor`), and the
+           qtmonaco parity test pins the HONEST-ABSENCE PAIR: the `qmn.Monaco`
+           shim has NO diff-arithmetic name at all (qtmonaco's audited face
+           carries none), while raw `qmn.LineDiff`/`qmn.WordDiff` DO. -->
+      <namespace-type name="diff">
+        <value-type name="LineDiff">
+            <include file-name="diff/LineDiff.hpp" location="global"/>
+            <value-type name="Hunk"/>
+            <value-type name="Row"/>
+            <value-type name="Result"/>
+        </value-type>
+
+        <value-type name="WordDiff">
+            <include file-name="diff/WordDiff.hpp" location="global"/>
+            <value-type name="Token"/>
+            <value-type name="Span"/>
+            <value-type name="Result"/>
+        </value-type>
+      </namespace-type>
+
       <!-- G3: the glue shelf (src/glue, exported qmn::glue). Both ctors
            stay Python-visible (the app builds a hub/session - unlike the
            editor-owned view QObjects); the session<->hub pointers are raw
