@@ -7782,12 +7782,12 @@ WHAT THE GATE DELIVERED, read off its own seven cars in six versions:
   the view TEXT. THE VIEW STAYED VCS-BLIND FOR THE WHOLE GATE: zero diff types in a
   public view header, zero spawns, and the identifier-piece grep is a PIN WITH TEETH,
   not a hope.
-- **ctest grew EXACTLY TWICE across the gate and stopped at TEN entries** — `search`
-  (I1) and `fuzzy` (I2), both guiless like `textbuffer` and `diff`; every other car
-  rode an existing binary, and the far-side family (`fakeserver`, `dapfake`,
+- **ctest grew by EXACTLY THREE ENTRIES across the gate — 7 → 10 — and stopped
+  there**: `ide` (I0, offscreen), `search` (I1) and `fuzzy` (I2), the last two guiless
+  like `textbuffer` and `diff`; every other car rode an existing binary, and the far-side family (`fakeserver`, `dapfake`,
   `faketask`) is support-target turf. `tst_ide` grew 11 → 70 slots, `tst_codeeditor`
   to 305 passed / 0 failed / 2 skipped, `tst_diff` to 27 slots, `tst_search` to 19
-  legs, and the suite read 10/10 at every one of the gate's six close rituals.
+  legs, and the suite read 10/10 at every one of the gate's six close rituals. (The count's first reading of this sentence, written from memory, said "exactly twice" and forgot the `ide` entry I0 brought — corrected against `tests/CMakeLists.txt` at `v1.14.0` vs `HEAD`, which is the witness.)
 - **THE CULTURE THE GATE FROZE.** The frozen surface widened only additively and the
   gate's three widenings all arrived as LEDGER CATCHES, never as feature
   conveniences; every cap is a class constant a test can NAME with the skip COUNTED

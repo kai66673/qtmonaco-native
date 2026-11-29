@@ -265,9 +265,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   versions, five ledger fares all paid (#1 `setSelection`, #2 `startList` +
   `fileListed`, #3 the `qmn::diff` promotion, #4 `baseMarksPending`, #5 the wheel's
   diff-link shape), three library seams earned by an app ask rather than promoted on a
-  theory (`src/search/`, `src/fuzzy/`, the promoted `qmn::diff`), and ctest grew
-  EXACTLY TWICE across the whole gate — `search` at I1, `fuzzy` at I2 — stopping at TEN
-  entries. The gate's DECLINES are listed as data so no later train reads them as
+  theory (`src/search/`, `src/fuzzy/`, the promoted `qmn::diff`); ctest grew by
+  EXACTLY THREE entries across the gate — `ide` at I0, `search` at I1, `fuzzy` at I2,
+  i.e. 7 → 10 — and stopped there (read off `tests/CMakeLists.txt` at `v1.14.0` against
+  `HEAD`, not from memory: an earlier draft of this bullet said "exactly twice" and
+  missed the `ide` entry). The gate's DECLINES are listed as data so no later train reads them as
   oversights: no terminal, no blame, no grapheme segmentation, no watcher or polling,
   no auto-run tasks, no dirty-buffer coordinate re-mapping, no per-producer replace
   door, no `requestWorkspaceSymbol`, and no ctest entry for any live ritual.
