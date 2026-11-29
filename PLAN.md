@@ -4,17 +4,38 @@ Working plan for qtmonaco-native. Milestones map to the `README.md` roadmap
 (M0…M13) and obey the constraints in `AGENTS.md` (layering rule, Shiboken-
 wrappable public API, no vision ⇒ numeric assertions only). Toolchain facts
 that were *measured* (container, Qt download, macro gotchas, single-Qt rule)
-live in `AGENTS.md` — this file is the phase plan, not the fact log.
+live in `AGENTS.md` — this file is the phase/gate record, not the fact log.
+Since 2026-11-30 the file IS the record of history too: closed gates stay
+in place (the car close records carry the binding laws, the LEDGER, the
+named caps and the fixture lessons), and a careful compaction pass trimmed
+only superseded planning prose — the pre-compaction whole (7895 lines) is
+retrievable from git (`fb9c82d`) and from the read-only witness copy.
 
-## Status (2026-11-09, baseline `9666f71`)
+## Status (current at the 2026-11-30 compaction; the original 2026-11-09
+## status line is superseded — it described the project at baseline `9666f71`
+## with "next up: Phase A", long since done)
 
-Done: **M0** spike (piece table + painter + caret + typing + v-scroll + perf
-stats), caret-drift fix (fractional cell metrics), **M1** selections, bench
-tool, **Phase B** thin binding spine (wheel + single-QtCore ABI proof),
-**M4 engine decision** (vendored tree-sitter). Next up: **Phase A — M1b
-clipboard**, then Phase C.
+GATE 1 froze the editor API at tag `v1.0`; GATE 1.5 closed at `v1.5.0`;
+GATE 2 closed at `v1.9.0`/`v1.9.1`; GATE 3 closed at `v1.14.0…v1.20.0`
+(S2/Py DEFERRED by owner decision); GATE 4 — the IDE dogfood train —
+CLOSED 2026-11-29 at tag `v1.20.0` with the LEDGER's five catches all
+CLOSED and NO open entry. **NO TRAIN IS OPEN: the next gate (the owner
+has named the train USE) opens only when its opening record is written
+into this file, and that writing is preceded by THIS compaction pass.**
+Deferred / owner-excluded seeds the opening record will read: symbol
+quick-open behind `LspHub::requestWorkspaceSymbol`, per-producer
+diagnostics (the LspHub/tasks coexistence limit), the grapheme train
+(still owner-excluded per gate), a blame train standing on the exported
+`qmn::diff` (exclusion now LIFTED — see the USE opening), GATE 3's
+S2/Py, and the inlay-hint fixes (paint-policy + display mode). The
+gate history below is read top-down: GATE 1 → 1.5 → 2 → 3 → 4.
 
 ## Product model — two gates + interlude (decided 2026-11-09; 1.5 added 2026-11-12)
+
+> NOTE (2026-11-30 compaction): this section is kept as the DECISION it was —
+> the gates that actually opened later (3, 4) each carry their own opening and
+> close records below; where this 2026-11-09 sketch and the shipped reality
+> diverge, the gate records win.
 
 **Gate 1 — Code Editor v1.** A complete, self-sufficient native editor
 widget: graphemes/IME, undo/redo + multiple carets, syntax highlighting,
