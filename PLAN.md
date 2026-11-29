@@ -6953,6 +6953,8 @@ wrapper by hand.
   `qmn.Monaco` (NO `diff_lines`/`diff_words`/any invented snake_case) pinned both
   ways. THE RUNNER LAW rides (a check FILE with no `__main__` guard is NOT a run —
   I5's recorded blemish).
+
+
 - **CLOSE.** Two package literals 1.19.0 → 1.20.0 (CMakeLists + pyproject) + the
   FOURTH literal (pydemo's wheel path-dep) + wheel rebuild → smoke + parity + the
   new controls against the REPAIRED wheel, cwd=/tmp, repo off `sys.path`; the
@@ -7126,6 +7128,68 @@ repository asks the layer and gets an answer, not because a CMake line changed.*
   close, when the wheel's link face (catch #5) and the Python consumer exist too; the
   AGENTS/README/CHANGELOG wording about the export moves at that close, not now.
 
+
+**J2 OPENED 2026-11-29 — the measurement and a scratch-repo PROBE ran before the
+  design, and the probe found a face the stub's wording blurred.**
+
+- **THE COST CURVE (the caps' authority, the I5 posture).** A bench over REAL
+  repository text with rename-style mutations (delete/change/insert a fraction of
+  lines, deterministic, no RNG), linked against the built `qmn_diff`, one
+  `LineDiff::compute` per pair: 432-line pair ≈ 0 ms, 777/777 ≈ 0 ms, 4 146-line
+  heavy-mutation pair 2 ms, 7 212 lines 5 ms, **10 950 lines 14 ms**; and the
+  pair-LOOP cost, heaviest 4k leg repeated — **10 pairs 27 ms, 25 pairs 65 ms, 50
+  pairs 135 ms, 100 pairs 272 ms** (each iteration also re-reads and re-mutates,
+  so those are upper bounds on the compute alone). Every `similarity` in that run
+  sits between 0.86 and 0.99 and NO leg exhausted the 2048-edit auto budget, i.e.
+  the arithmetic answers MINIMAL at repository sizes — the regime the 0.70
+  threshold lives in. So the pairing is cheap for ordinary files and the risk is a
+  MULTIPLICATION of pairs, not one big pair: hence a cap on PAIRS, and the pair's
+  own size bounded by the caps that already exist (the 4 MiB blob cap refuses a
+  huge pair before any compute). Wall-clock again — a run class, never a budget.
+- **THE PROBE, a scratch repo in `/tmp/opencode/renametest`, and what it CHANGED
+  about the design.** `git status --porcelain -z` reports TWO different shapes for
+  what a user calls "I renamed a file", and only ONE of them needs this car's
+  arithmetic: a STAGED rename arrives as git's OWN pair — `R  sub_rename_me.txt`
+  followed by the NUL-separated ORIGINAL path `old.txt` — while a rename the user
+  made in the working tree and never staged arrives as an UNRELATED PAIR OF ROWS:
+  ` D x.txt` (worktree-side delete) and `?? x2.txt` (untracked new file), with
+  NOTHING linking them. The stub's sentence ("the status map's `D`-rows and the
+  untracked/added rows are the CANDIDATES") describes the second case only, and it
+  would have THROWN AWAY the first: the parser at `GitFace.cpp:236-283` reads a
+  rename entry, then `++i` SKIPS the original path on purpose ("the map keys on
+  the path the user sees now") — the truth git already paid for is discarded. J2
+  reads it back into a `renameOrigin(absPath)`-shaped door INSTEAD of re-deriving
+  it, and **a git-declared rename gets NO threshold and NO arithmetic at all** —
+  git named the pair, so the app repeats it, and the 0.70 constant is only ever
+  consulted where git stayed silent. Inventing a similarity for a pair git already
+  named is the same invention this gate refuses, wearing a number.
+- **THE CAPS, NAMED, each with a counted-and-shown skip face:** **THE OWNER ANSWERED
+  THE NUMBERS AT J2'S OPENING (2026-11-29), FROM THE CURVE ABOVE: 20 candidates PER
+  SIDE (`kRenameCandidateMax`) and 100 pair COMPUTES per pass (`kRenamePairMax`)** —
+  the curve puts 100 heavy 4k-pairs at ~0.3 s and the 11k-line single pair at 14 ms,
+  so the cap bounds the MULTIPLICATION at a cost a trigger can pay; a candidates-per-
+  side cap (the D-rows and the added-rows each bounded), a PAIR-COMPUTE cap (the
+  multiplication the measurement above bounds — 100 pair computes, which the bench
+  puts at ~0.14 s for 4k-line pairs and ~0.7 s for the 11k-line leg at the worst
+  mutation strength, at ONE of the three defined triggers and never on a
+  keystroke), and the pair's SIZE gate which REUSES the existing 4 MiB blob cap on
+  the HEAD side and adds the SAME two gates (byte cap + the NUL-bytes binary test)
+  on the WORKING side, because today only `headBlob` refuses a binary and an
+  untracked new file is read from disk, not from git — an ungated disk side would
+  make the "binary refuses BEFORE any compute" pin half-true. THE CAP DIVISION
+  STAYS THREE CURRENCIES AND STAYS PINNED: bytes at the git face, LINES at the
+  view's marks, PAIRS at the pairing.
+- **THE LAYERING READ, stated before the first line of J2 code:** the arithmetic
+  lives in the APP (the window/pair-map TU), which now links `qmn::diff` DIRECTLY,
+  and `GitFace` STAYS what I5 shipped — a client of NO qmn layer, three read-only
+  calls, plain strings in and out. The pairing needs the NEW side's text, and that
+  text comes from the WORKING FILE on disk (the same read the tab does), not from
+  git: no fourth git call, no new kind of call, and the OLD side reuses
+  `headBlob`. And the arming law rides whole: the view gets a plain STRING through
+  `setBaseText`, the word "rename" never enters a view type, and the pin for that
+  is a GREP over the view's own public headers asserting the absence — a law pinned
+  as DATA, not a promise in a comment.
+
 **OPEN QUESTIONS this car owes the owner (asked at the machine that asks, never
 answered by the car itself): J2'S TWO ARE ANSWERED — asked at J1's close on
 2026-11-29 and decided by the owner before a line of J2 code: the rename
@@ -7134,6 +7198,180 @@ borrow it) and `--git-report` DOES grow the rename face with the caps counted an
 shown.** J3'S QUESTION IS STILL OPEN — whether `pydemo` grows a leg that walks the
 hunks (a live foot for the consumer-ask, the I5 lesson being that a crossing with
 a real consumer is a crossing with a face) — DECIDED at J3's opening.
+
+**J2 CLOSED 2026-11-29 — the rename arithmetic is app code, its face is the moved
+file's gutter, and every refusal in the vocabulary names itself.**
+
+- **WHAT SHIPPED (five files touched, one TU born).** `src/app/RenameMap.{hpp,cpp}`
+  — the pairing, QtCore-only, the ONLY TU in the app that includes `diff/` (a pin,
+  not a hope: control C13 shows a second consumer shouting). `GitFace` stays a
+  client of NO qmn layer and grows four read doors plus `statusPathsAbsolute()`
+  and `blobMaxBytes()` — and one parser change that is the whole opening's find:
+  the `R ` row's NUL-separated original path is KEPT, not skipped, and exposed as
+  `renameOrigin`/`renameNewPaths`/`renameOldPaths`; `forgetRepo()` clears the
+  pairs with the rest of the repository face. `IdeWindow` grows `rebuildRenameMap()`
+  called ONLY at the three defined triggers (project open / the manual door /
+  after a task run — NO watcher, NO polling, the I5 limit carried by NAME), the
+  ARM DOOR NOW PAIR-FIRST (the base for a moved file comes from the OLD path's
+  blob; asking `headBlob` about the new path answers `no-blob`, true of the path
+  and false of the file), the old-side blob reads MEMOIZED per pass, the
+  `rename-` vocabulary, three sentence-makers (one each: the from-path truth,
+  NAME→sentence, the counted summary line — the drift car I5 recorded is what
+  that law prevents), `renameArmedFrom_` for the tab's truth line, and
+  `setRenameCapsForTest` (the `setGitCapsForTest` precedent). The caps and the
+  threshold are class constants a test can NAME: `kRenameMinSimilarityPermille`
+  700 over `1000×(denom−D)/denom`, `denom = max(lines(old), lines(new))`,
+  `D = Σ hunk(originalCount+modifiedCount)` — the Σ identity machine J1 pinned
+  from the INSTALLED headers, used here for the first time — plus
+  `kRenameCandidateMax` 20 (PER SIDE) and `kRenamePairMax` 100, both owner-chosen
+  at the opening from the curve. `LineDiff::kAutoEditBudget` is READ back
+  (`RenameMap::autoEditBudget()`) — no second copy of the layer's number lives in
+  the app, and control C9 proves the same law on the window's own disk-side cap.
+- **THE TWO-FACES FACT, as the opening found it and the code now honours it:** a
+  git-declared pair is READ BACK with NO threshold and NO arithmetic — the witness
+  is the live report's own line over a scratch repo: `пара: renamed.txt <-
+  old.txt (1000‰, git)` with **сравнено пар 0**, zero computes, while the
+  working-tree case (` D x` + `?? x2`, nothing linking them) runs the arithmetic:
+  the same report over a heavier worktree fixture answers `875‰` for the accepted
+  pair and `rename-dissimilar` for a 10-scattered-change near-miss. The arithmetic
+  never touches a pair git already named — repeating a truth git paid for is not
+  a guess, and inventing a similarity for it is the invention this gate refuses.
+- **EVERY REFUSAL HAS A WITNESS (the live `--git-report`, NEVER a ctest entry;
+  logs archived at `/tmp/opencode/i6-j2-report-scratch.log` and
+  `i6-j2-report-thisrepo.log`):** `rename-ambiguous` forward (one new file, two
+  deleted twins that BOTH clear the bar: 1 refusal) and reverse (one deleted file,
+  two new files that both look like it — a split — 2 refusals, the likelier real
+  case); `rename-coarse` where `budgetExhausted` is TRUE and the sentence names
+  the layer's own budget ("бюджет 2048 правок") — the live face needs a
+  1200×1200 fully-disjoint pair, a 400×400 random pair does NOT exhaust and
+  answers `rename-dissimilar` (measured, recorded); `rename-binary` and
+  `rename-too-large` on the DISK side (the opening's new gates: the 4 MiB cap +
+  the NUL-bytes test, applied to the working file too, because only `headBlob`
+  refused a binary before this car); `rename-cap` counted and shown on both sides
+  ("капка: не смотрели 300 пар", "20 …из 25…"); `rename-no-candidate`,
+  `rename-unreadable`, `rename-empty-pair`. **Over THIS repository the honest
+  answer is ZERO rename candidates** — the report at the car's own tree reads
+  `пар 0 · сравнено пар 0` and prints `rename-no-candidate (3)` for exactly the
+  three untracked files the car itself is adding, exit 0: a reported refusal is
+  the truth, never a failure. The report's OWN caps are named too
+  (`kReportRenamePairsMax` 12 / `kReportRenameRefuseMax` 12) and their excess
+  prints.
+- **THE HONEST ABSENCE THE CAR FOUND — the `rename-unseen` face.** The first
+  `faceFor` answered `""` for a path the pass never considered, which is the SAME
+  face a STANDING PAIR answers: a door that cannot tell "the app vouches for this
+  pair" from "the app never looked" lies by silence. The name
+  `rename-unseen` joined the vocabulary, the arm door now reads `oldPathFor`
+  directly instead of inferring a pair from an empty face, and the tab's truth
+  line prints only a REFUSAL sentence (an ordinary tracked file gets silence —
+  nothing was asked of it, nothing to explain). This is the car's own
+  face-foundation lesson, and it is pinned as data: `keep.txt` answers
+  `rename-unseen` in the ambiguity slot.
+- **THE SPEND, MEASURED TWICE (wall-clock, never a budget).** The cost curve
+  re-ran on the final tree (`/tmp/opencode/i6-j2-costcurve.log`): the 10 950-line
+  single pair 14 ms, the 4 519-line pair 1–3 ms, 100 heavy pairs 300 ms. And the
+  finding the pairing's shape turns on: at these sizes the ARITHMETIC IS NOT THE
+  COST — a blob read is a `git show` spawn at 2.7–4.3 ms (car I5's measured
+  pair), so up to 20 old-side reads per pass ≈ 50–90 ms of SPAWN against ≤ 300 ms
+  of arithmetic AT the cap and typically ~1 ms below it. Hence the memoization
+  (each old path's blob read once per pass) and the candidate cap: the caps bound
+  the spawn multiplication, which is the only way this work gets expensive.
+- **THE CONTROLS: 17 RUNS, 16 WITH TEETH, 1 RETIRED AS VACUOUS AND NAMED**
+  (witness `/tmp/opencode/i6-j2-controls.md` + `i6-j2-controls-b.md`; every
+  revert is a TARGETED PATCH of the injected text — never `git checkout <path>`
+  while that path carries the car's work, the machine-J1 law — and after every
+  revert the UNPATCHED slot went GREEN again, so the failures are the mutations):
+  C1 the arm door keeps the pair but throws its answer away → the moved file
+  answers `no-blob` and gets no gutter at all (the lie, visible); C2 the parser
+  back to skipping the `R ` original path → pair count 0, and the arithmetic
+  cannot rescue it because an `R ` row is EXCLUDED from the candidate pools by
+  construction; C3 Σ spelled as the hunk COUNT instead of the counts' sum → the
+  cross-witness pair dies (the slot that compares the app's Σ against the VIEW's
+  marks is what catches it; the coarse slot did NOT react — recorded plainly);
+  C4 the `budgetExhausted` flag ignored → the face turns into a MEASURED
+  similarity the layer refused to finish; C5 the reverse-ambiguity check removed
+  → two tabs armed from the SAME old blob, favorites with nothing named; C6/C7
+  each cap removed → the counted-and-shown numbers lie (kept answers 4 where the
+  cap claims 2; computes answers 4 where the cap cut the 4th); C8 the disk-side
+  byte cap + NUL test removed, and C8b ONLY the NUL test removed → the half-true
+  sentence the opening named, made visible as `rename-dissimilar` where
+  `rename-too-large`/`rename-binary` must answer; C9 the disk reader keeps its OWN
+  copy of the cap constant → the test door moves one side and not the other —
+  the second set of numbers the cap law forbids, FOUND BY THE PIN that lowers the
+  cap; C10 the pairing pass moved into the tab door (a watcher in disguise) → the
+  stale-number leg dies, one spawn per file open forever; C11 the project switch
+  without the empty pairing rebuild → a pair table answering paths from a tree the
+  window no longer owns; **C12 FIRST RUN VACUOUS AND NAMED** — the grep-as-data
+  scan used a word-boundary regex, `int renameHack() const;` sailed through
+  GREEN because a boundary never sees a word fused into an identifier — THE PIN
+  WAS THEN REPAIRED to IDENTIFIER PIECES (the camelCase/`_` seams), which is the
+  only reading that both catches `renameHack` and stays silent over the view's own
+  honest vocabulary (`GutterDigits` is "dig-GIT-s", `captureName` is
+  "capt-REName", both shouters under a plain substring scan: 9 false hits);
+  re-run with teeth, plus C12b (`repoRootFor`, piece "repo") and C15 (`int
+  git() const; int untracked() const;`) — both FAIL the pin naming the header;
+  C13 the diff layer `#include`d by a SECOND app TU → the consumer-count leg names
+  both files; C14 the refusal removed from the tab's truth line → the
+  `rename-ambiguous` and `rename-dissimilar` files collapse into ONE untracked
+  sentence (which is also how the truth-line pin gets teeth WITHOUT quoting
+  prose: two files, same base face, different pairing answer, different line).
+- **THE FIXTURE DEFECTS THE DRILLS CAUGHT, recorded because the next car's
+  fixture inherits the lesson** (each pinned NOTHING-ELES before it was fixed):
+  F1 `QByteArray::replace` MUTATES — the first `i6Lines` helper returned 40 copies
+  of the SAME line, and a diff over duplicated lines is a tie-break lottery; the
+  failing pin named "insert vs modify" and the LAYER was innocent, the FIXTURE
+  was not; F2 `QByteArray("A\0B\0C\n")` from a char* is strlen-truncated — the
+  HEAD-side binary fixture committed TEXT and pinned nothing, the size form
+  `QByteArray("A\0B\0C\0D\n", 9)` is used now; F3 an uncommitted
+  `.qmn/tasks.json` inside a scratch git repo is itself an added CANDIDATE row —
+  the config is written AND COMMITTED; F4 a line-0 edit is a tie-break, not the
+  user's story (no anchor above it, the layer may answer insert+delete for the
+  same Σ) — kind pins live at INTERIOR edits; F5 an UNOPENED path answers the
+  ABSENT reading `no-blob` at the base door (car I5's law) — an `untracked` pin
+  must open the tab first; F6 the `rename-unseen` face above. And a real
+  one-line app defect the live report caught BEFORE any test: a backslash-`%%` in
+  the dissimilar sentence — GCC swallowed it as an unknown escape and the face
+  printed "70%%"; the sentence names the constant now ("ниже 700‰").
+- **THE INCIDENT THIS CAR OWNS, and the law that came out of it:** a scripted
+  region edit on `tests/tst_ide.cpp` COPIED ~65 000 characters of the file (a
+  python `index()` pair evaluated in the wrong order), which the compiler shouted
+  about as a wall of "cannot be overloaded" errors — and the control script's own
+  C8/C9/C10 anchors matched the COPIED region, so a control that appeared to
+  target the tab door actually hit the re-arm loop. The repair was deleting the
+  copied region and was PROVEN with a diff against HEAD: 842 added lines, ZERO
+  deleted. The law: any scripted text surgery on a file that carries the car's
+  uncommitted work is followed by a diff-vs-HEAD add/delete count — and never by
+  a checkout.
+- **THE GEOMETRY/VIEW LAW HELD AS DATA, not as a promise:** slot
+  `i6ViewHeadersCarryNoVcsWordAndOneAppTuConsumesTheDiffLayer` scans every public
+  view header's LINES OF CODE (comments excluded — the view's headers STATE the
+  law out loud on purpose) for VCS pieces in identifier names, and asserts ZERO
+  `#include "diff/` lines; then it runs the SAME scan over `src/app/GitFace.hpp`
+  as an INLINE CONTROL — the zero over the view headers means nothing if the scan
+  sees nothing anywhere. `qmn_ide_app` now links `qmn_diff` PRIVATE (the I1
+  `qmn::search` precedent: the app IS the consumer); the view's link stays
+  PRIVATE-in-build-tree with ZERO diff types in its public headers, and the tree
+  chrome (`GitStatusDelegate`, `gitTreeColorFor`) was NOT touched — the `RM` row
+  answers car I5's `modified` face exactly as before, pinned at the tab slot.
+  NO new view API, NO new chord, NO new ctest entry, no tree-face change.
+- **THE FAR SIDE AND THE COUNTS:** tst_ide grew 59 → 70 lines (9 `i6…` slots: the
+  git-named arm with ZERO arithmetic + the user-mark table byte-pinned (ONE modify
+  block at lines 3–4, ONE insert at 12), the worktree pair as the CROSS-WITNESS
+  (the app's Σ and the view's marks over the same pair, plus the threshold's
+  both-sides refusal), ambiguity both directions, the caps seen-vs-kept in BOTH
+  directions, the coarse pair never a verdict, the disk/HEAD binary + oversize
+  legs refusing BEFORE any compute, the trigger law with the stale-number leg and
+  the tab door as a non-trigger, and the project-switch retirement); `tests/
+  CMakeLists.txt` hands the test `QMN_TEST_SRC_DIR` for the grep-as-data leg.
+  **ctest STAYS TEN entries at 10/10** (the pairing adds no binary — last full
+  run 134.63 s, wall-clock, never a budget). The live ritual over THIS repo and
+  six scratch repos ran green on the final tree (logs above), and the cost curve
+  re-ran green. **Catch #3 STILL OPEN** — the wheel's link home for the library is
+  J3, and the car's close is where a catch records CLOSED. **J3 IS THE OPEN
+  MACHINE**: probe-first codegen+import (catch #5 is REAL since 1.19.0 and the
+  probe is its FIRST leg), the three codegen copies, the eight bound types (two
+  owner classes + six nested records), the shim gets NOTHING (qtmonaco has no diff
+  arithmetic — an invented `Monaco.diff_lines` would be a fake parity hook), and
+  the pydemo question answered at the opening.
 
 **RISKS:** Shiboken's binding of STATIC-ONLY, non-QObject classes is untested
 territory for this project — J3's probe-first order exists for that risk; the
