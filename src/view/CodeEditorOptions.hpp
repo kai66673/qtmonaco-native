@@ -128,6 +128,22 @@ public:
     void setSoftWrapEnabled(bool enabled);
     bool softWrapEnabled() const;
 
+    // U0 (train USE) inlay display mode (default ALWAYS = today's behavior
+    // MINUS the overlap the anchor policy now removes; Off and WhileCtrl are
+    // the opt-ins). Off paints nothing; Always paints every hint the anchor
+    // policy allows; WhileCtrl paints that same set only while the view
+    // holds a bare Ctrl down (the view owns that counter — press/release of
+    // Key_Control, autoRepeat ignored, focus-out resets — because the global
+    // modifier query reads stale offscreen, the gate-opening probe's face).
+    // The policy (CodeEditor.hpp, anchor-fit rule + the two count doors) is
+    // the other half of this knob: hiding is PAINT POLICY, the fed list is
+    // never rewritten (the producers own setInlayHints). The enum type is
+    // nested in CodeEditor (an options-nested scoped enum would need this
+    // header from CodeEditor.hpp — a cycle; the friend-door storage + the
+    // I5 nested-enum crossing shape live at the CodeEditor declaration).
+    void setInlayHintsMode(CodeEditor::InlayHintsMode mode);
+    CodeEditor::InlayHintsMode inlayHintsMode() const;
+
 Q_SIGNALS:
     // Emitted by the editor's setters (NOT here) after the change has
     // been applied — so handlers can read the NEW value through this
@@ -145,6 +161,7 @@ Q_SIGNALS:
     void readOnlyChanged(bool readOnly);
     void indentGuidesEnabledChanged(bool enabled); // M21
     void softWrapEnabledChanged(bool enabled);     // M25
+    void inlayHintsModeChanged(CodeEditor::InlayHintsMode mode); // U0 (15th)
     void codeFontChanged(const QFont& font);     // M20 (M17 knob)
     void zoomFactorChanged(double factor);       // M20 (clamped value)
 

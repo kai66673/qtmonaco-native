@@ -437,6 +437,43 @@ public:
     void setInlayHints(const QVector<InlayHint>& hints);
     QVector<InlayHint> inlayHints() const { return inlayHints_; }
 
+    // U0 (train USE): the inlay DISPLAY mode — the TYPE of the 15th knob on
+    // options() (M19 rule: the PUBLIC door lives on the options object only;
+    // the editor-side setter below is the friend door that stores it). The
+    // enum is nested HERE: an options-nested scoped enum would need this
+    // header from CodeEditor.hpp (a cycle — nested scoped enums cannot be
+    // forward-declared), and THIS is exactly the I5 nested-enum shape the
+    // U0 opening cited for the one-line wheel crossing (BaseChangeKind lives
+    // in this class and crosses in the owner's TU). Default Always — the
+    // shipped behavior minus the text overlap the policy below now removes;
+    // Off / WhileCtrl are opt-in (the new-knob default-OFF discipline still
+    // reads true: the only default-ON part is what already shipped).
+    enum class InlayHintsMode { Off, Always, WhileCtrl };
+    Q_ENUM(InlayHintsMode)
+
+    // U0's counted-AND-shown face, read as plain ints (no signal, no new
+    // geometry): paintedInlayHintCount() classifies the WHOLE fed list (not
+    // just the viewport rows) under the CURRENT mode + Ctrl state: a hint
+    // counts painted iff (a) the mode allows painting right now, (b) its
+    // line has a row (fold-hidden lines answer hidden — they have no row to
+    // draw on; visibleIndexOfModelLine is the existing slot-space door,
+    // valid under wrap and diff alike), and (c) its anchor passes the
+    // anchor-fit rule (EOL anchor, or a whitespace run at least as long as
+    // the label; an anchor sitting ON text is the measured 93% face —
+    // hidden, never shifted or clamped: the label is ABSENT until U1's
+    // virtual space). hidden = fed - painted. Off answers 0/fed; WhileCtrl
+    // without Ctrl held answers 0/fed and with Ctrl the policy numbers.
+    // Both doors compute from CURRENT truth on demand — the same numbers
+    // the next paint pass will ink — so they answer identically on painted
+    // and never-painted views of one document (the CAR D identity law; a
+    // last-paint cache would have made that a lie). The anchor test reads
+    // the document's MODEL line: wrap and fold geometry do not enter it.
+    // These doors never feed and the view NEVER rewrites the fed list —
+    // hiding is paint policy only (the single-writer law: LspHub/DapHub own
+    // setInlayHints).
+    int paintedInlayHintCount() const;
+    int hiddenInlayHintCount() const;
+
     // (2) Whole-line bands, drawn UNDER selections. Inclusive 0-based
     // range (the binding subtracts 1 from qtmonaco's 1-based pair; end<
     // start is swapped). Getters report -1 when unset.
@@ -1236,6 +1273,10 @@ signals:
 protected:
     void paintEvent(QPaintEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
+    // U0: the ONLY consumer is the WhileCtrl hint mode's own Ctrl counter
+    // (the press half rides keyPressEvent; releases close it; focus-out
+    // resets). Everything else keeps flowing to QWidget unchanged.
+    void keyReleaseEvent(QKeyEvent* event) override;
     void inputMethodEvent(QInputMethodEvent* event) override;
     QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
     void mousePressEvent(QMouseEvent* event) override;
@@ -1448,6 +1489,15 @@ private:
     // §M25) and the frozen-surface note about the row doors' UNITS.
     void setSoftWrapEnabled(bool enabled);
     bool softWrapEnabled() const { return softWrapEnabled_; }
+    // U0: the inlay-mode knob lives here (editor PRIVATE) exactly like the
+    // M19-M25 knobs; CodeEditorOptions owns the public door + the signal.
+    // The policy itself is not a knob: it runs at every paint and at the
+    // two public count doors, always (the producer-blind law — DapHub's
+    // EOL value hints pass it free without a special case).
+    void setInlayHintsMode(InlayHintsMode mode);
+    InlayHintsMode inlayHintsMode() const { return inlayHintsMode_; }
+    bool inlayHintsModeAllowsPaint() const; // mode + this view's Ctrl counter
+    bool inlayHintFitsAnchor(const InlayHint& h) const; // the anchor-fit rule
     friend class CodeEditorOptions;
     friend class CodeEditorAccessible; // M11: the a11y bridge reads the live
                                        // model/caret/geometry state directly
@@ -1883,6 +1933,11 @@ private:
     // the HighlightEngine's latency precedent (kWrapBudgetMs) — resize
     // storms cost the budget, never an O(document) sweep.
     bool softWrapEnabled_ = false; // the 14th knob (options() door)
+    InlayHintsMode inlayHintsMode_ = InlayHintsMode::Always; // the 15th (U0)
+    int ctrlHeldCount_ = 0; // U0 WhileCtrl: OWN Ctrl counter — press/release
+                            // of Key_Control (autoRepeat ignored), clamped at
+                            // 0, reset at focus-out (the global modifier query
+                            // reads stale offscreen — the probe's face)
     int appliedWrapWidth_ = 0;     // the h-window width the updateScrollBarRange
                                    // watcher last saw (change detection only:
                                    // plans key their own width, live checks

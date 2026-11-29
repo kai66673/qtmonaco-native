@@ -3241,6 +3241,16 @@ measurements section — they are WHY the face exists, not a budget.
   signal; DEFAULT `Always` — the shipped behavior minus the overlap the policy
   now removes; `Off` is the opt-in, matching the default-OFF discipline of every
   new knob since Gate 1.5.
+  **NESTING CORRECTED AT U0-1 (same live-record exception as the wheel-note
+  fix above): an options-nested scoped enum is IMPOSSIBLE — CodeEditorOptions.hpp
+  includes CodeEditor.hpp, and a nested scoped enum cannot be forward-declared,
+  so the editor could not store a value of a type owned by the (later-included)
+  options header. The enum is nested in `CodeEditor` instead — literally the
+  I5 `BaseChangeKind` shape the opening cited for the crossing (one
+  `<enum-type>` line, rides the owner's existing TU, zero new `_generated`
+  files), and the PUBLIC door stays options-only (M19 rule; the editor-side
+  setter is the friend door, the `setSoftWrapEnabled` pattern). The crossing
+  arithmetic and the default-`Always` law are UNCHANGED.**
 - VIEW-NUTS ONLY: the view keeps its own Ctrl counter (press/release of
   `Key_Control`, autoRepeat-ignored, reset at focus-out), and applies mode +
   anchor policy AT PAINT: a hint is paintable iff its anchor is at EOL, or the
@@ -3251,10 +3261,21 @@ measurements section — they are WHY the face exists, not a budget.
   fed list (not just the viewport rows), so the doors answer identically on
   painted and offscreen windows of one document (CAR D law: per-surface paint
   must not split one truth).
+  **U0-1 CLARIFICATION (recorded at the site — the law's teeth made it): the
+  doors COMPUTE from current truth on demand rather than reading a last-paint
+  cache — a never-painted view (the tst reality: no paintEvent ever) would
+  answer 0/0 from a cache, and that is exactly the split the CAR D law
+  forbids; the on-demand numbers equal what the next paint pass will ink.
+  And a hint on a fold-hidden line (no row to ink — visibleIndexOfModelLine,
+  the existing slot door, valid under wrap and diff alike) answers HIDDEN:
+  "wrap- and fold-independent" governs the TEXT reading of the anchor rule,
+  never a claim that a line with no row can paint.**
 - THE COUNTS ARE READ DOORS, not signals: `paintedInlayHintCount()` /
   `hiddenInlayHintCount()` (int) on the view — they answer the last paint-pass
   classification under the current mode (mode change repaints and refreshes
-  them; Off answers painted=0, hidden=all). NO new signal, NO new geometry or
+  them; Off answers painted=0, hidden=all; the U0-1 clarification above says
+  what "last paint-pass" means in this car's implementation — the same
+  numbers, computed from current truth on demand). NO new signal, NO new geometry or
   mapping primitive (the frozen surface: two int doors on an already-bound
   class + one enum knob — the additive-widening shape of catch #1/#4).
 - THE VIEW NEVER CALLS `setInlayHints` — hiding is paint-policy only; the fed

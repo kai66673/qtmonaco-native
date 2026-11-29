@@ -348,6 +348,20 @@ private slots:
     void themeRoleOverrideMovesTheBaseMarkInk();
     void eachViewOfOneDocumentCarriesItsOwnBaseMarks();
 
+    // GATE 5 car U0: the inlay DISPLAY mode (the 15th options knob) + the
+    // anchor paint policy + the counted-and-shown doors. The contract is the
+    // CodeEditor.hpp blocks (mode enum + the two count doors) + PLAN's U0
+    // opening record. Every leg is state/numbers — no vision, and the fed
+    // list's byte-equality is the single-writer law's pin.
+    void inlayModeKnobRoundTripsAndSignalsQuietly();
+    void inlayAnchorPolicyHidesTextOverlapsAndCountsThem();
+    void inlayCountsAnswerWholeFeedOnTwoViewsAlike();
+    void inlayFoldedAwayHintsCountHiddenAndReturnOnUnfold();
+    void inlayModeOffHidesAllAndNeverRewritesTheFeed();
+    void inlayWhileCtrlArmsWithOwnCtrlCounterFaces();
+    void inlayTabRunAnchorsCountConservativelyNeverOverlay();
+    void inlayPolicyPaintInkProbeHidesTheRefusedAnchor();
+
     // Find & replace (M6, Phase D4). DoD: match ranges as model ranges
     // (numeric assertions incl. surrogate safety); replace-all is ONE
     // undoable D1 action with a confirm step; match highlights ride the
@@ -13806,5 +13820,336 @@ void TestCodeEditor::storedWorkspaceConfigurationStaysOpaqueAndSignalsOnce()
 //     BaseChangeModified — the ink pin rides a MODIFY hunk, so nothing observed
 //     changed. It is listed here because an unreported vacuous control is worse
 //     than the gap it was meant to close; run 6 above is its replacement.
+
+// --- GATE 5 car U0: inlay display mode + the anchor paint policy ----------
+// Contract: the CodeEditor.hpp mode-enum + count-door blocks and PLAN's U0
+// opening record. The two symptoms this car fixes: hints painted OVER text
+// (the M5 anchor promise live clangd broke: 93 % anchored on text) and no
+// display setting at all. Pins are numbers and vectors — the fed list's
+// byte-equality proves the view hides by PAINT POLICY only (the producers
+// own setInlayHints: the single-writer/fed-bit law).
+
+void TestCodeEditor::inlayModeKnobRoundTripsAndSignalsQuietly()
+{
+    // The 15th knob on options() (M19 shape: no flat public setter), the
+    // default Always, and the no-op rule the other M19+ setters share.
+    CodeEditorOptions* opt = editor->options();
+    using Mode = CodeEditor::InlayHintsMode;
+    QCOMPARE(opt->inlayHintsMode(), Mode::Always); // shipped behavior default
+    QSignalSpy spy(opt, &CodeEditorOptions::inlayHintsModeChanged);
+    opt->setInlayHintsMode(Mode::Off);
+    QCOMPARE(opt->inlayHintsMode(), Mode::Off);
+    QCOMPARE(spy.size(), 1);
+    opt->setInlayHintsMode(Mode::Off); // same-value set: silent (M19 rule)
+    QCOMPARE(spy.size(), 1);
+    opt->setInlayHintsMode(Mode::WhileCtrl);
+    QCOMPARE(opt->inlayHintsMode(), Mode::WhileCtrl);
+    QCOMPARE(spy.size(), 2);
+    // The signal carries the NEW value and arrives on the OPTIONS object —
+    // the editor emits it there (the two-doors-one-room pattern).
+    QCOMPARE(spy.at(1).at(0).toInt(), int(Mode::WhileCtrl));
+    opt->setInlayHintsMode(Mode::Always);
+    QCOMPARE(opt->inlayHintsMode(), Mode::Always);
+}
+
+void TestCodeEditor::inlayAnchorPolicyHidesTextOverlapsAndCountsThem()
+{
+    // Faces of the anchor-fit rule (all under the default Always mode):
+    // anchored ON text, ws-run fits the label, ws-run too short, EOL anchors
+    // (the Dap-style ones ride free — producer-blind, a face not an
+    // exception), and an out-of-document line. hidden = fed - painted.
+    editor->setPlainText(QStringLiteral(
+        "aaa bbb\n"     // 0: a hint ON 'b' (col 4) is the 93 % face
+        "aaa   bbb\n"   // 1: run of 3 spaces at col 3 fits a 2-char label
+        "aaa  bbb\n"    // 2: run of 2 spaces refuses a 3-char label
+        "aaa\n"));      // 3: two EOL anchors (col == size, col > size)
+    using Hint = CodeEditor::InlayHint;
+    const QVector<Hint> fed{
+        Hint{0, 4, QStringLiteral("X")},   // on text: hidden
+        Hint{1, 3, QStringLiteral("ab")},  // 3-run >= 2: painted
+        Hint{2, 3, QStringLiteral("abc")}, // 2-run <  3: hidden
+        Hint{3, 3, QStringLiteral("= 1")}, // EOL at col == line size: painted
+        Hint{3, 9, QStringLiteral("x")},   // past EOL: painted
+        Hint{9, 0, QStringLiteral("gone")},// no such line: hidden
+    };
+    editor->setInlayHints(fed);
+    QCOMPARE(editor->paintedInlayHintCount(), 3);
+    QCOMPARE(editor->hiddenInlayHintCount(), 3);
+    // THE single-writer pin: the doors and the policy NEVER touch the fed
+    // list — after every classification it is byte-identical (an isEmpty()
+    // shortcut here would be the vacuous reading this law refuses).
+    QCOMPARE(editor->inlayHints(), fed);
+    // A paint run with the policy live must not disturb the counts either
+    // (the doors answer current truth, not a paint-pass residue).
+    editor->grab();
+    QCOMPARE(editor->paintedInlayHintCount(), 3);
+    QCOMPARE(editor->hiddenInlayHintCount(), 3);
+    // Editing the TEXT reclassifies: typing a space at the line-2 anchor
+    // turns its 2-run into a 3-run — the label now fits.
+    editor->setPosition({2, 3});
+    QTest::keyClick(editor, Qt::Key_Space);
+    QCOMPARE(editor->paintedInlayHintCount(), 4);
+    QCOMPARE(editor->hiddenInlayHintCount(), 2);
+}
+
+void TestCodeEditor::inlayCountsAnswerWholeFeedOnTwoViewsAlike()
+{
+    // Two CAR D laws at once: the doors classify the WHOLE fed list (not
+    // just the viewport rows), and views of ONE document answer identically
+    // — including a never-painted view (the doors compute from current
+    // truth, so no last-paint cache can make the hidden view lie).
+    QString text;
+    for (int i = 0; i < 200; ++i)
+        text += QStringLiteral("line %1\n").arg(i);
+    editor->setPlainText(text);
+    QVERIFY(editor->visibleLineCount() < 100); // ~21 rows at 600x400:
+    QVERIFY(editor->firstVisibleLine() + editor->visibleLineCount() < 199);
+    // the tail line has NO row — the doors count it anyway (WHOLE feed, not
+    // the viewport rows)
+
+    CodeEditor joined(editor->document(), nullptr); // the attach ctor
+    using Hint = CodeEditor::InlayHint;
+    const QVector<Hint> fed{
+        Hint{0, 0, QStringLiteral("// top")},      // col 0 on 'l': on text
+        Hint{199, 8, QStringLiteral(" // tail")},  // EOL, 180 rows down
+    };
+    editor->setInlayHints(fed);
+    joined.setInlayHints(fed); // the hub fans feeds out per view (car D/E)
+
+    QCOMPARE(editor->paintedInlayHintCount(), 1);
+    QCOMPARE(editor->hiddenInlayHintCount(), 1);
+    QCOMPARE(joined.paintedInlayHintCount(), editor->paintedInlayHintCount());
+    QCOMPARE(joined.hiddenInlayHintCount(), editor->hiddenInlayHintCount());
+    // The mode is PER VIEW (an options knob rides the editor): joining a
+    // second view with Off changes only that view's answer.
+    joined.options()->setInlayHintsMode(CodeEditor::InlayHintsMode::Off);
+    QCOMPARE(joined.paintedInlayHintCount(), 0);
+    QCOMPARE(joined.hiddenInlayHintCount(), 2);
+    QCOMPARE(editor->paintedInlayHintCount(), 1); // the owner unaffected
+}
+
+void TestCodeEditor::inlayFoldedAwayHintsCountHiddenAndReturnOnUnfold()
+{
+    // The fold face: a hint whose line has NO row counts hidden (there is
+    // nothing to ink), and the fold's own FIRST line stays paintable. The
+    // return on unfold is SYNCHRONOUS — the doors answer current truth, no
+    // re-arm, no race (the I5 base-marks posture, the same law).
+    editor->setPlainText(QStringLiteral(
+        "int main(void) {\n"
+        "    if (x) {\n"
+        "        return 0;\n"
+        "    }\n"
+        "    return 1;\n"
+        "}\n"));
+    editor->setLanguage(QStringLiteral("c"));
+    editor->grab();
+    QVERIFY(editor->isFoldable(0));
+    using Hint = CodeEditor::InlayHint;
+    editor->setInlayHints({
+        Hint{0, 16, QStringLiteral(" // fn")},  // fold start line: keeps a row
+        Hint{2, 17, QStringLiteral(" // away")},// inside the collapsed run
+    });
+    QCOMPARE(editor->paintedInlayHintCount(), 2);
+    QVERIFY(editor->foldLine(0));
+    QCOMPARE(editor->paintedInlayHintCount(), 1);
+    QCOMPARE(editor->hiddenInlayHintCount(), 1);
+    QVERIFY(editor->unfoldLine(0));
+    QCOMPARE(editor->paintedInlayHintCount(), 2);
+    QCOMPARE(editor->hiddenInlayHintCount(), 0);
+}
+
+void TestCodeEditor::inlayModeOffHidesAllAndNeverRewritesTheFeed()
+{
+    // Off is the mode face, NOT a feed wipe: painted=0, hidden=fed, and the
+    // fed list byte-identical before/after (a view that cleared the feed
+    // would also silently kill the hub's fed bit for the IDE's
+    // recommendation gate — U0-2 reads that bit through the producers).
+    editor->setPlainText(QStringLiteral(
+        "aaa\n"
+        "aaa   bbb\n"));
+    using Hint = CodeEditor::InlayHint;
+    const QVector<Hint> fed{
+        Hint{1, 3, QStringLiteral("ab")}, // would paint under Always
+        Hint{1, 9, QStringLiteral("z")},  // EOL at col == line size: the same
+    };
+    editor->setInlayHints(fed);
+    QCOMPARE(editor->paintedInlayHintCount(), 2); // the Always baseline
+    editor->options()->setInlayHintsMode(CodeEditor::InlayHintsMode::Off);
+    QCOMPARE(editor->paintedInlayHintCount(), 0);
+    QCOMPARE(editor->hiddenInlayHintCount(), 2);
+    QCOMPARE(editor->inlayHints(), fed);
+    editor->grab(); // paint with the mode gate; state, not pixels
+    QCOMPARE(editor->inlayHints(), fed);
+    // Back to Always: the SAME table answers again (no re-feed needed).
+    editor->options()->setInlayHintsMode(CodeEditor::InlayHintsMode::Always);
+    QCOMPARE(editor->paintedInlayHintCount(), 2);
+    QCOMPARE(editor->hiddenInlayHintCount(), 0);
+}
+
+void TestCodeEditor::inlayWhileCtrlArmsWithOwnCtrlCounterFaces()
+{
+    // The WhileCtrl faces, one per probe law (probe_ctrl_offscreen.log):
+    // detection is by KEY (the global modifier query reads stale offscreen),
+    // autoRepeat presses do NOT double-arm (a held Ctrl re-emits the press —
+    // counting them would leave the layer ON after a real single release),
+    // focus-out zeroes the counter (the release can be stolen by a window
+    // switch), and a stray release clamps at zero. The negative control at
+    // the end re-runs the Ctrl flow the keyPressEvent hook rides through.
+    editor->setPlainText(QStringLiteral(
+        "aaa\n"
+        "aaa   bbb\n"));
+    using Hint = CodeEditor::InlayHint;
+    using Mode = CodeEditor::InlayHintsMode;
+    editor->setInlayHints({Hint{1, 3, QStringLiteral("ab")}});
+    editor->options()->setInlayHintsMode(Mode::WhileCtrl);
+    QCOMPARE(editor->paintedInlayHintCount(), 0); // not held: hidden
+    QCOMPARE(editor->hiddenInlayHintCount(), 1);
+
+    auto key = [](QEvent::Type type, bool autoRepeat) {
+        return QKeyEvent(type, Qt::Key_Control, Qt::ControlModifier,
+                         QString(), autoRepeat);
+    };
+    { // press (genuine), then an autoRepeat echo, then ONE release:
+        QKeyEvent press = key(QEvent::KeyPress, false);
+        QTEST_ASSERT(QApplication::sendEvent(editor, &press));
+        QCOMPARE(editor->paintedInlayHintCount(), 1); // held: the policy set
+        QCOMPARE(editor->hiddenInlayHintCount(), 0);
+        QKeyEvent echo = key(QEvent::KeyPress, true); // isAutoRepeat: ignored
+        QTEST_ASSERT(QApplication::sendEvent(editor, &echo));
+        QKeyEvent release = key(QEvent::KeyRelease, false);
+        QTEST_ASSERT(QApplication::sendEvent(editor, &release));
+        QCOMPARE(editor->paintedInlayHintCount(), 0); // single release CLOSED
+    }
+    { // press and KEEP holding, then focus-out zeroes:
+        QKeyEvent press = key(QEvent::KeyPress, false);
+        QTEST_ASSERT(QApplication::sendEvent(editor, &press));
+        QCOMPARE(editor->paintedInlayHintCount(), 1);
+        QFocusEvent out(QEvent::FocusOut, Qt::OtherFocusReason);
+        QTEST_ASSERT(QApplication::sendEvent(editor, &out));
+        QCOMPARE(editor->paintedInlayHintCount(), 0);
+        QKeyEvent stray = key(QEvent::KeyRelease, false); // the stolen release
+        QTEST_ASSERT(QApplication::sendEvent(editor, &stray));
+        QCOMPARE(editor->paintedInlayHintCount(), 0);    // clamped, never armed
+        // ...and the clamp has TEETH: the next genuine press must re-arm.
+        // (A release that decremented below zero would answer 0 here.)
+        QKeyEvent rePress = key(QEvent::KeyPress, false);
+        QTEST_ASSERT(QApplication::sendEvent(editor, &rePress));
+        QCOMPARE(editor->paintedInlayHintCount(), 1);
+        QKeyEvent endHold = key(QEvent::KeyRelease, false);
+        QTEST_ASSERT(QApplication::sendEvent(editor, &endHold));
+    }
+    // NEGATIVE CONTROL (the Alt+J shape from I5): the bare-Ctrl hook must not
+    // disturb the ordinary Ctrl flow — Ctrl+Z still UNDOes after a
+    // press/release pair rode the new branch.
+    editor->options()->setInlayHintsMode(Mode::Always);
+    QTest::keyClicks(editor, "ab");
+    const QString typed = editor->toPlainText();
+    QVERIFY2(typed.startsWith(QStringLiteral("ab")), "the fixture typing died");
+    QTest::keyClick(editor, Qt::Key_Z, Qt::ControlModifier); // one undo
+    QVERIFY(editor->toPlainText() != typed); // flow intact: the hook ate nothing
+}
+
+void TestCodeEditor::inlayTabRunAnchorsCountConservativelyNeverOverlay()
+{
+    // The tab face (frozen at the opening): the run counts CHARACTERS
+    // against the label's code units, SAFE in the conservative direction —
+    // every space/tab advances at least one mono cell, so a passing count
+    // can never overlay, and a hint that ONLY a tab's grid advance would fit
+    // is a counted-and-shown skip, never an overlap. The run's cell width
+    // is deliberately NOT measured (a new geometry primitive — the frozen
+    // surface law).
+    editor->setPlainText(QStringLiteral(
+        "\treturn;\n"      // col 0 is a tab; its run is ONE char
+        "\tcode\t\t\n"));  // cols 5,6 are tabs; their run is TWO chars
+    using Hint = CodeEditor::InlayHint;
+    const QVector<Hint> fed{
+        Hint{0, 0, QStringLiteral("ab")}, // 1-char tab run < 2: SKIPPED even
+                                          // though the tab advances 4 cells
+        Hint{0, 0, QStringLiteral("z")},  // 1-char run >= 1: painted (safe)
+        Hint{1, 5, QStringLiteral("ok")}, // 2 tab chars >= 2: painted
+    };
+    // Both anchors on line 0: the fixture keeps fed sorted.
+    editor->setInlayHints({fed[1], fed[2], fed[0]});
+    const QVector<Hint> sorted = editor->inlayHints(); // re-fed in sorted order
+    QCOMPARE(editor->paintedInlayHintCount(), 2);
+    QCOMPARE(editor->hiddenInlayHintCount(), 1);
+    QCOMPARE(editor->inlayHints(), sorted); // the single-writer pin again
+}
+
+void TestCodeEditor::inlayPolicyPaintInkProbeHidesTheRefusedAnchor()
+{
+    // The PAINT half of the policy, pinned as numbers (no vision here). The
+    // probe is a PIXEL DIFF of two frames whose ONLY state difference is the
+    // hint layer: caret/blink (the blink timer never starts without focus),
+    // the current-line wash and the chrome are byte-identical between the
+    // frames, so every differing pixel is hint ink — this also sidesteps the
+    // glyph-AA fragility that kept every earlier ink probe in this file to
+    // solid fills and rectangles. Two-sided by construction: the painted
+    // hint MUST produce diff pixels on its row (the probe is not blind —
+    // without this half the absence pin below would be a vacuous
+    // zero-everywhere pass), and a refused anchor must produce NOTHING on
+    // its own row (no shift, no clamp — the label is ABSENT).
+    using Theme = qmn::view::CodeEditorTheme;
+    editor->theme()->setColor(Theme::Role::InlayHints, QColor(250, 250, 7));
+    editor->setPlainText(QStringLiteral(
+        "aaa   bbb\n"  // 0: EOL anchor -> PAINTS
+        "ccc ddd\n")); // 1: anchor ON 'd' -> hidden, never shifted, never inked
+    using Hint = CodeEditor::InlayHint;
+    editor->setInlayHints({
+        Hint{0, 9, QStringLiteral("= 42")},
+        Hint{1, 4, QStringLiteral("ZZ")},
+    });
+    const int lh = editor->lineHeight();
+    const auto countDiffAll = [](const QImage& a, const QImage& b) {
+        int n = 0;
+        for (int y = 0; y < a.height(); ++y)
+            for (int x = 0; x < a.width(); ++x)
+                if (a.pixel(x, y) != b.pixel(x, y))
+                    ++n;
+        return n;
+    };
+    const auto bandDiff = [this, lh](const QImage& a, const QImage& b, int line) {
+        const int slot = editor->visibleIndexOfModelLine(line);
+        if (slot < 0)
+            return -1; // fixture guard: caller compares the slot back
+        int n = 0;
+        for (int y = slot * lh + 6; y < slot * lh + lh - 7; ++y)
+            for (int x = 0; x < a.width(); ++x)
+                if (a.pixel(x, y) != b.pixel(x, y))
+                    ++n;
+        return n;
+    };
+
+    const QImage with = editor->grab().toImage(); // Always: one painted + one hidden
+    editor->options()->setInlayHintsMode(CodeEditor::InlayHintsMode::Off);
+    const QImage without = editor->grab().toImage(); // Off: the layer is gone
+
+    QVERIFY2(bandDiff(with, without, 0) > 0,
+             "the probe is blind: the painted EOL hint made no pixels move");
+    QVERIFY2(bandDiff(with, without, 1) == 0,
+             "the refused on-text hint inked pixels on its own row — the "
+             "policy gate is not the PAINT half's, only the counters'");
+
+    // WhileCtrl through the SAME diff lens: held -> the painted set returns;
+    // released -> zero. The events ride the same synthetic press/release the
+    // state leg uses.
+    auto key = [](QEvent::Type type) {
+        return QKeyEvent(type, Qt::Key_Control, Qt::ControlModifier,
+                         QString(), false);
+    };
+    editor->options()->setInlayHintsMode(CodeEditor::InlayHintsMode::WhileCtrl);
+    {
+        QKeyEvent press = key(QEvent::KeyPress);
+        QTEST_ASSERT(QApplication::sendEvent(editor, &press));
+        const QImage held = editor->grab().toImage();
+        QVERIFY(bandDiff(held, without, 0) > 0);  // held: the set paints again
+        QCOMPARE(bandDiff(held, without, 1), 0);  // the refused anchor stays refused
+        QKeyEvent release = key(QEvent::KeyRelease);
+        QTEST_ASSERT(QApplication::sendEvent(editor, &release));
+        const QImage let = editor->grab().toImage();
+        QCOMPARE(countDiffAll(without, let), 0);  // released: back to NOTHING
+    }
+}
+
 QTEST_MAIN(TestCodeEditor)
 #include "tst_codeeditor.moc"

@@ -168,4 +168,18 @@ bool CodeEditorOptions::softWrapEnabled() const
     return editor_->softWrapEnabled();
 }
 
+// U0 (train USE): the 15th knob. Thin delegation like every other door —
+// the editor stores the mode, repaints, and emits this object's signal
+// (see CodeEditor::setInlayHintsMode); the mode's OTHER half, the anchor
+// policy and the two count doors, is the editor's own (CodeEditor.hpp).
+void CodeEditorOptions::setInlayHintsMode(CodeEditor::InlayHintsMode mode)
+{
+    editor_->setInlayHintsMode(mode);
+}
+
+CodeEditor::InlayHintsMode CodeEditorOptions::inlayHintsMode() const
+{
+    return editor_->inlayHintsMode();
+}
+
 } // namespace qmn::view

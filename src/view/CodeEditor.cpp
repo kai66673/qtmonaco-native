@@ -7500,13 +7500,21 @@ void CodeEditor::paintEvent(QPaintEvent*)
     // M5 layer 3: inlay hints on top, without re-flowing the text (the
     // caller anchors them into existing whitespace; re-flow later is a
     // rendering refinement, not an API change).
-    if (!inlayHints_.isEmpty()) {
+    // U0 (train USE) fixed that last clause into a CHECK, not a promise:
+    // the mode gate decides whether the layer paints at all, and the
+    // anchor-fit rule decides per hint — an anchored-ON-text hint is
+    // simply ABSENT (counted and shown by the two count doors), never
+    // overlaid and never shifted. The fed list itself is untouched here
+    // and everywhere (the producers own that door).
+    if (!inlayHints_.isEmpty() && inlayHintsModeAllowsPaint()) {
         p.setPen(theme_->ink(Role::InlayHints)); // fallback: PlaceholderText
         for (const InlayHint& h : inlayHints_) {
             if (h.line < first)
                 continue;
             if (h.line > last)
                 break; // sorted by line
+            if (!inlayHintFitsAnchor(h))
+                continue; // U0: refused anchor — hidden, not shifted
             const GeoSlot* gs = hitLine(h.line);
             if (softWrapEnabled_) {
                 // M25 machine 2: a hint is a zero-width span — it rides the
@@ -7947,6 +7955,97 @@ void CodeEditor::setInlayHints(const QVector<InlayHint>& hints)
     });
     inlayHints_ = std::move(v);
     update();
+}
+
+// U0 (train USE): the friend door behind the 15th options() knob. Same
+// no-op rule as every M19+ setter (same-value sets stay silent); the paint
+// pass re-runs through the new mode gate, and the options object's signal
+// fires here (the two-doors-one-room pattern, CodeEditorOptions.hpp).
+void CodeEditor::setInlayHintsMode(InlayHintsMode mode)
+{
+    if (mode == inlayHintsMode_)
+        return;
+    inlayHintsMode_ = mode;
+    update();
+    emit options_->inlayHintsModeChanged(mode);
+}
+
+// U0's mode gate: does the current mode (+ this view's own Ctrl counter —
+// the global modifier query reads stale offscreen, the probe's face) allow
+// the hint layer to paint at all? The anchor-fit rule below judges the
+// individual hints; the two halves meet in the paint pass and in the count
+// doors, never by rewriting the fed list (single-writer law).
+bool CodeEditor::inlayHintsModeAllowsPaint() const
+{
+    switch (inlayHintsMode_) {
+    case InlayHintsMode::Off:
+        return false;
+    case InlayHintsMode::WhileCtrl:
+        return ctrlHeldCount_ > 0;
+    case InlayHintsMode::Always:
+        break;
+    }
+    return true;
+}
+
+// U0's anchor-fit rule for ONE fed hint — the fix for the symptom the gate
+// opened on: the M5 comment promised "the caller anchors them into existing
+// whitespace" and live clangd anchors 93 % of hints ON TEXT, so the promise
+// was a lie. Three faces answer, none touching the fed list:
+//  - a line with no row (fold-hidden, out-of-document) answers false —
+//    nothing of it can ink (visibleIndexOfModelLine is the existing
+//    slot-space door, valid under wrap and diff alike — zero new mapping
+//    primitive);
+//  - an anchor at or past EOL answers TRUE — right of the last glyph there
+//    is nothing to overlay (this is how DapHub's EOL value hints ride the
+//    same rule free: producer-blind, a face not an exception);
+//  - otherwise the anchor must sit on a whitespace run at least as long as
+//    the label; anchored ON text, or a run too short, is false — the label
+//    is HIDDEN, never shifted or clamped (its space is U1's virtual space).
+// The run counts CHARACTERS against the label's code units; that test is
+// SAFE in the conservative direction under the tab grid (every space/tab
+// advances at least one mono cell, so a passing char count can never
+// overlap; a hint that only a tab's advance would fit is a counted-and-
+// shown skip, never a lie — measuring the run's cells would need a new
+// geometry primitive, which the frozen surface law forbids).
+bool CodeEditor::inlayHintFitsAnchor(const InlayHint& h) const
+{
+    if (visibleIndexOfModelLine(h.line) < 0)
+        return false;
+    const QString line = buffer_.lineText(h.line);
+    const int col = std::max(h.col, 0);
+    if (col >= line.size())
+        return true; // EOL anchor: free space
+    const QChar at = line.at(col);
+    if (at != QLatin1Char(' ') && at != QLatin1Char('\t'))
+        return false; // on text: the 93 % face — hidden
+    int run = 0;
+    while (col + run < line.size()
+           && (line.at(col + run) == QLatin1Char(' ')
+               || line.at(col + run) == QLatin1Char('\t')))
+        ++run;
+    return run >= h.text.size();
+}
+
+// U0's counted-AND-shown face (contract at the CodeEditor.hpp declaration).
+// Computed from CURRENT truth on demand: the numbers are exactly what the
+// next paint pass will ink, and a view that never received a paint event
+// answers the same as one that did (the CAR D identity law — a last-paint
+// cache would have made a never-painted view answer 0/0, a lie).
+int CodeEditor::paintedInlayHintCount() const
+{
+    if (!inlayHintsModeAllowsPaint())
+        return 0;
+    int painted = 0;
+    for (const InlayHint& h : inlayHints_)
+        if (inlayHintFitsAnchor(h))
+            ++painted;
+    return painted;
+}
+
+int CodeEditor::hiddenInlayHintCount() const
+{
+    return int(inlayHints_.size()) - paintedInlayHintCount();
 }
 
 void CodeEditor::setHighlightedLines(int startLine, int endLine)
@@ -9150,6 +9249,22 @@ void CodeEditor::keyPressEvent(QKeyEvent* event)
         || key == Qt::Key_ScrollLock;
     if (diff_ && !copyShortcut && !modifierOnly)
         clearDiffOriginalSelection();
+    // U0 (train USE): the WhileCtrl face needs to know whether Ctrl is
+    // down, and the gate-opening probe (probe_ctrl_offscreen.log) recorded
+    // why the global modifier query cannot answer that here: offscreen it
+    // reads STALE after a release, and a held Ctrl re-emits the press with
+    // isAutoRepeat. So the view keeps its OWN counter: Key_Control press/
+    // release by KEY (not by modifiers()), autoRepeat ignored, clamped at
+    // zero on release, zeroed at focus-out (a release that never arrives —
+    // an alt+tab steal — cannot hold the layer on forever). The counter
+    // arms nothing else: Key_Control claims no entry in the frozen chord
+    // table, and a bare Ctrl press keeps flowing down its existing
+    // modifier-only path (event->ignore at the Ctrl switch's default).
+    if (key == Qt::Key_Control && !event->isAutoRepeat()) {
+        ++ctrlHeldCount_;
+        if (inlayHintsMode_ == InlayHintsMode::WhileCtrl && !inlayHints_.isEmpty())
+            update(); // the 0 -> 1 edge flips the hint layer on
+    }
     if (copyShortcut) {
         copy();
         finish();
@@ -10944,7 +11059,26 @@ void CodeEditor::focusOutEvent(QFocusEvent*)
     caretOn_ = false;
     blinkTimer_.stop();
     hidePopupsForInteraction(); // M8 m6: popups die with the focus (PLAN)
+    // U0: Ctrl held at focus-out must NOT keep the WhileCtrl hint layer
+    // painted in a view the user left — and the release may never arrive
+    // (window deactivation steals it). The counter zeroes with the focus;
+    // a stray later release then clamps at 0 (never negative, never armed).
+    // The unconditional update() below already repaints the un-armed layer.
+    ctrlHeldCount_ = 0;
     update();
+}
+
+// U0: the release half of the view's own Ctrl counter (the press half and
+// the WHY live at the site in keyPressEvent). Every other release keeps
+// flowing to QWidget untouched.
+void CodeEditor::keyReleaseEvent(QKeyEvent* event)
+{
+    if (event->key() == Qt::Key_Control && !event->isAutoRepeat()) {
+        ctrlHeldCount_ = std::max(0, ctrlHeldCount_ - 1);
+        if (inlayHintsMode_ == InlayHintsMode::WhileCtrl && !inlayHints_.isEmpty())
+            update(); // the 1 -> 0 edge flips the hint layer off
+    }
+    QWidget::keyReleaseEvent(event);
 }
 
 } // namespace qmn::view
