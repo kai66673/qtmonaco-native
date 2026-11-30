@@ -19,7 +19,8 @@ policy (CLOSED 2026-11-30 at 1.21.0 — see the U0 bullet below)** → **U1 virt
 space (DEFERRED BY THE OWNER AT ITS OWN OPENING, 2026-11-30, zero code written —
 see the U1 bullet below)** → U2 settings (app file + `.qmn/settings.json`, with
 LEDGER catch #6: THE IDE HAS NO SAVE FACE AND EVERY TAB OPENS DIRTY — **THE OPEN
-CAR, OPENED 2026-12-01 WITH ITS OPENING RECORD WRITTEN BEFORE ANY CODE — see the
+CAR, OPENED 2026-12-01 WITH ITS OPENING RECORD WRITTEN BEFORE ANY CODE, AND ITS
+FIRST MACHINE U2-1 (THE LANGUAGE FACTORY REGISTRY) CLOSED THE SAME DAY — see the
 U2 bullet below**) → U3 the
 diff TAB (blame and the diff panel are owner-LIFTED exclusions at this opening)
 → U4 blame per-tab mode. Read that opening record before any USE work, AND
@@ -863,6 +864,51 @@ steps PROBE-OK on clangd 23.1.5) →
   first `u2_ts_split` run printed (487 / 506 ms for the cpp `query_new`, 37 ms for
   c's) is a one-off: two re-runs of the SAME binary read 60–64 ms and 4.6–5.4 ms —
   the car D law re-taught, an interleaved pair from one build, never a lone run.
+  **U2-1 (THE LANGUAGE FACTORY REGISTRY) CLOSED 2026-12-01 — the view half, and THE
+  OWNER'S SHAPE IS NOW CODE:** `LangEntry` IS the factory record (a RECIPE — grammar
+  pointer + query TEXT + fold node names + role overrides + a PRODUCT pointer null
+  until an engine asks), `HighlightEngine::Language` is the compiled IMMUTABLE half
+  and its CONSTRUCTOR is the parse, `internQuery` keys compiled queries by
+  (**grammar pointer**, **source bytes**) and NOTHING is ever freed — the layer now
+  carries ONE `ts_query_new` site and ZERO `ts_query_delete` sites, so never-delete
+  is a property of the code, not a comment — and `applyQueries` only RE-ADOPTS: two
+  interned pointers plus two per-engine COPIES (the capture-kind table and the pattern
+  predicates stay per-engine, the compile is shared). The product is per LANGUAGE ID
+  (role overrides are per id), the compiled query is shared ACROSS ids by
+  (grammar, text) — that split is why a color knob costs nothing. THE ORACLE is the
+  internal, non-installed, non-bound `internedQueryCount()`: process-wide, never
+  resets, so every pin reads a DELTA, and it bumps once per `ts_query_new` EXECUTED —
+  an interned hit never moves it, which is what gives the cost legs teeth. THE PAIR
+  (interleaved 3+3 and 4+4, each side linked against its OWN worktree baseline — the
+  model-bench law, never "now vs a number in a file"): 12 cpp documents' language
+  attach **60.7–70.9 ms/tab → 5.2–5.9 ms/tab**, with the FIRST document still paying
+  the whole attach (61.5–70.6 ms) because laziness means someone pays, exactly once
+  per (language, query text); through the IDE's own `openFile` door **67.8–73.3 →
+  9.3–9.6 ms/tab** (the opening's "≈0.89 s for 12 cpp tabs" confirmed as the before
+  side); and VmHWM over those 12 tabs **83.4–83.8 MB → 75.9–76.0 MB** — read exactly:
+  that is TWELVE per-engine compiled query sets gone, NOT twelve interned entries,
+  since the opening's ~14–16 KB is the MARGINAL cost of one MORE interned entry in a
+  warm process, a different quantity. SEVEN control runs, SIX with teeth (the product
+  kept across a recipe write / the intern lookup bypassed / the GRAMMAR dropped from
+  the intern key / the factory made EAGER / the table made a throwaway / the
+  repaired-C-V5 re-run); **C-V5 ("a null compile answer is not interned") read VACUOUS
+  on its first run and the reason is real — two documents of one id never reach the
+  intern table twice because the per-entry PRODUCT CACHE answers them — so the PIN was
+  repaired (a RECIPE EDIT drops the product and forces the ask back to the table), not
+  the control retired.** THE PIN DEFECT THE SLOT'S OWN FAILING LEG CAUGHT FIRST: a
+  registry write instantiates NOTHING (its own laziness), so reading the counter
+  straight after `registerGrammar`/`setCaptureRole` is VACUOUS — every cost leg forces
+  the engine pass (`grab`/`highlightSpans`) BEFORE the counter read, and the slot
+  carries that ordering law. U2-1 moved NO version literal, added NO ctest entry,
+  touched NO binding and NO installed header (`HighlightEngine.hpp` is neither, so the
+  three copies are untouched and the close's codegen audit is EXPECTED
+  BYTE-IDENTICAL), and the opening's `kSessionMaxTabs` rationale ("~3 ms/tab attach")
+  was corrected AT THE SITE to the measured 9.3–9.6 ms/tab — the correction riding the
+  commit, not a silent rewrite. `tst_codeeditor` grew one slot / 41 assertions / 7 legs
+  (**313 → 314 passed, 0 failed, 2 skipped**, the 2 the pre-existing X11-primary pair),
+  ctest STAYS TEN at 10/10 (this machine's tree ran 140.09 s and then 145.13 s —
+  wall-clock, a run class, never a budget), and the baseline worktree was REMOVED
+  once the pair was taken.
 - The frozen surface widens **only additively** (Gate 1.5 precedent): no new
   view mapping/geometry primitives. **GATE 4 LEDGER catch #1 (car I1,
   2026-11-28) made the first such widening actually NEEDED:
@@ -1235,7 +1281,23 @@ Include headers relative to `src/` (CMake adds `src/` as a PUBLIC include dir):
   doors (`registerGrammar`/`loadGrammar`/`grammarAddress`/`unregisterGrammar`/
   `setCaptureRole`) type-erase the parser as a `qintptr` ADDRESS —
   tree-sitter types stay out of the public header; loaded grammar
-  libraries are NEVER unloaded.
+  libraries are NEVER unloaded. **Since GATE 5 car U2 machine U2-1 the entry IS a
+  FACTORY record, not a compiled language:** `LangEntry` keeps the recipe (grammar
+  pointer + query TEXT + fold-node names + role overrides) plus a product pointer
+  that is null until an engine asks, and `HighlightEngine::Language` — view-internal,
+  never public, never bound — is the compiled IMMUTABLE half whose CONSTRUCTOR is the
+  only place a `ts_query_new` happens (one call site, ZERO `ts_query_delete` sites in
+  the layer). Compiled queries are INTERNED by (grammar pointer, source bytes) and
+  NEVER freed, and a superseded `Language` is dropped WITHOUT being freed (an engine
+  may hold what it handed out): the same never-unload stance as the grammar
+  libraries, recorded as a leak SHAPE. So `setCaptureRole` costs NO recompile (the
+  text is unchanged; the kind table and predicates rebuild, ~0.04 ms), a NEW query
+  TEXT or grammar pays exactly ONE compile for the recipe rather than one per
+  document, and a language nobody opens compiles NOTHING. The mutable half — parser,
+  tree, viewport windows, folds, spans, dirty bits — stays per engine.
+  `internedQueryCount()` is the test oracle (internal seam, process-wide, never
+  resets: pins read DELTAS, and a registry write instantiates NOTHING, so an engine
+  pass must be FORCED before the counter is read).
 
 ## Build & test (C++ host path)
 

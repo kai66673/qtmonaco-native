@@ -307,6 +307,7 @@ private slots:
     void setLanguageUnknownFallsBackToPlain();
     void availableLanguagesShipsPinnedGrammars();
     void grammarRegistryRegistersUpsertsRolesAndUnplugs();
+    void languageObjectIsLazySharedAndAColorKnobCompilesNothing();
     void pythonSpansMapToModelOffsets();
     void jsonSpansMapToModelOffsets();
     void javascriptSpansMapToModelOffsets();
@@ -5561,6 +5562,151 @@ void TestCodeEditor::grammarRegistryRegistersUpsertsRolesAndUnplugs()
     QCOMPARE(CodeEditor::grammarAddress(QStringLiteral("pyext")), qintptr(0));
 
     // --- leave the process-wide table EXACTLY as we found it --------------
+    QCOMPARE(CodeEditor::availableLanguages(), baseline);
+}
+
+// --- GATE 5 car U2 machine U2-1: THE LANGUAGE OBJECT (the owner's shape) ---
+// The registry holds language-CLASS FACTORIES, not language objects: "парсинг
+// query происходит при инстанцировании объекта класса (в конструкторе), по
+// необходимости, лениво" (PLAN's U2 opening record). The compiled ts_query_new
+// results are INTERNED by (grammar, source bytes) and NEVER freed, so a second
+// document pays nothing and A COLOR KNOB pays nothing. The oracle is the
+// process-wide compile counter — NEVER wall-clock (car I4's law: an interval is
+// a cost policy, never a number a test chases) — and every leg reads a DELTA:
+// the counter never resets and QTEST_MAIN runs every slot in ONE process. Every
+// id and every query TEXT here is minted by this slot, because a vendored id's
+// compiles may have happened in an earlier slot and a delta around a pair this
+// slot does not own would mean nothing.
+void TestCodeEditor::languageObjectIsLazySharedAndAColorKnobCompilesNothing()
+{
+    const QStringList baseline = CodeEditor::availableLanguages();
+    const qintptr cpp = CodeEditor::grammarAddress(QStringLiteral("cpp"));
+    const qintptr json = CodeEditor::grammarAddress(QStringLiteral("json"));
+    QVERIFY(cpp != 0);
+    QVERIFY(json != 0);
+
+    // (string_literal) and (number_literal) are CPP node names — the second half
+    // of this slot needs a query that is TRUE for cpp and FALSE for json.
+    const QString q1 = QStringLiteral("(string_literal) @string");
+    const QString q2 = QStringLiteral("(string_literal) @string (number_literal) @number");
+    const QStringList foldFn({QStringLiteral("function_definition")});
+
+    // --- LEG 1: LAZY. Registering a factory compiles NOTHING at all. -------
+    const int c0 = HighlightEngine::internedQueryCount();
+    QVERIFY(CodeEditor::registerGrammar(QStringLiteral("u2a"), cpp, q1, foldFn));
+    QCOMPARE(HighlightEngine::internedQueryCount(), c0); // the table holds a RECIPE, nothing compiled
+    QCOMPARE(CodeEditor::grammarAddress(QStringLiteral("u2a")), cpp); // the entry is live
+
+    // --- LEG 2: the FIRST view that NAMES the language pays, exactly once --
+    // two compiles for the recipe: the highlights text + the composed fold
+    // query (the two ts_query_new calls the opening measured at ~90% of the
+    // whole per-document attach: 53-61 ms + 9-11 ms of a 67-90 ms total).
+    editor->setPlainText(QStringLiteral("int f(int a) { return \"x\" + 42; }\n"));
+    editor->setLanguage(QStringLiteral("u2a"));
+    const int c1 = HighlightEngine::internedQueryCount();
+    QCOMPARE(c1 - c0, 2);
+    QCOMPARE(countKind(allSpans(editor), TK::String), 1);
+    QVERIFY(!editor->language().isEmpty());
+
+    // --- LEG 3: the SECOND document of the same language pays NOTHING. -----
+    // The old shape paid the full attach per document (measured: six fresh
+    // documents, ~65-77 ms EACH). Now the second one adopts pointers.
+    {
+        CodeEditor second;
+        second.setPlainText(QStringLiteral("int g() { return \"y\" + 7; }\n"));
+        second.setLanguage(QStringLiteral("u2a"));
+        QCOMPARE(HighlightEngine::internedQueryCount(), c1); // ZERO new compiles
+        QCOMPARE(countKind(allSpans(&second), TK::String), 1); // and it paints
+    }
+
+    // --- LEG 4: THE COLOR KNOB COSTS NO COMPILE. setCaptureRole changes the
+    // ROLE TABLE, not the query text, so the interned queries ride and only
+    // the cheap half rebuilds. Without the interning this knob would pay the
+    // 53-61 ms highlights compile for every attached document — the exact
+    // defect machine U2-1 exists to refuse. The engine pass is FORCED FIRST: a
+    // registry write alone instantiates nothing (LEG 1's laziness), so reading
+    // the counter before the reconcile would be VACUOUS — this slot caught that
+    // with a real failing leg (the q2 write below read 0 compiles until a view
+    // was made to ask).
+    QVERIFY(CodeEditor::setCaptureRole(QStringLiteral("u2a"), QStringLiteral("string"),
+                                       TK::Comment));
+    {
+        const auto spans = allSpans(editor); // the reconcile happens HERE
+        QCOMPARE(countKind(spans, TK::String), 0);   // the live tab...
+        QCOMPARE(countKind(spans, TK::Comment), 1);  // ...recolored, no rebind
+    }
+    QCOMPARE(HighlightEngine::internedQueryCount(), c1); // ZERO — the whole point
+    QVERIFY(CodeEditor::clearCaptureRole(QStringLiteral("u2a"), QStringLiteral("string")));
+    {
+        const auto spans = allSpans(editor);
+        QCOMPARE(countKind(spans, TK::String), 1); // and back, again ZERO compiles
+    }
+    QCOMPARE(HighlightEngine::internedQueryCount(), c1);
+
+    // --- LEG 5: a NEW QUERY TEXT costs exactly ONE compile, and the intern
+    // table is a TABLE, not a last-value cache: A -> B -> A pays 1, not 2.
+    QVERIFY(CodeEditor::registerGrammar(QStringLiteral("u2a"), cpp, q2, foldFn));
+    {
+        const auto spans = allSpans(editor); // pays the ONE new-text compile here
+        QCOMPARE(countKind(spans, TK::Number), 1); // the live tab re-lights
+        QCOMPARE(countKind(spans, TK::String), 1);
+    }
+    QCOMPARE(HighlightEngine::internedQueryCount(), c1 + 1); // the new text, once
+    QVERIFY(CodeEditor::registerGrammar(QStringLiteral("u2a"), cpp, q1, foldFn));
+    {
+        const auto spans = allSpans(editor);
+        QCOMPARE(countKind(spans, TK::Number), 0); // q1 is back...
+    }
+    QCOMPARE(HighlightEngine::internedQueryCount(), c1 + 1); // ...q1 is INTERNED: no second compile
+
+    // --- LEG 6: THE KEY IS THE PAIR, NOT THE TEXT. The same bytes under a
+    // DIFFERENT grammar are a DIFFERENT query — the node-type table belongs to
+    // the grammar. (string_literal) is a cpp node the json grammar does not
+    // know, so its compile FAILS; the null answer is interned too, which is
+    // what makes a broken recipe cost ONE compile instead of one per document.
+    QVERIFY(CodeEditor::registerGrammar(QStringLiteral("u2j"), json, q1, {}));
+    {
+        CodeEditor j;
+        j.setPlainText(QStringLiteral("{\"k\": \"v\"}\n"));
+        j.setLanguage(QStringLiteral("u2j"));
+        QCOMPARE(HighlightEngine::internedQueryCount(), c1 + 2); // the SAME bytes, recompiled — the grammar is in the key
+        QVERIFY(allSpans(&j).isEmpty()); // a null answer is PLAIN TEXT, honestly, never a crash
+        CodeEditor j2;
+        j2.setPlainText(QStringLiteral("{\"k\": \"v2\"}\n"));
+        j2.setLanguage(QStringLiteral("u2j"));
+        QCOMPARE(HighlightEngine::internedQueryCount(), c1 + 2); // the NULL ANSWER IS INTERNED: one broken compile per recipe, not per document
+        QVERIFY(allSpans(&j2).isEmpty());
+        // The leg control C-V5 taught for: the two documents above are covered by
+        // the PER-ENTRY PRODUCT CACHE, so "the null answer is not interned" read
+        // VACUOUS through them. A RECIPE EDIT drops the product, so the ask below
+        // reaches the intern table again — and there the interned NULL is what
+        // keeps a broken recipe at ONE compile forever.
+        QVERIFY(CodeEditor::setCaptureRole(QStringLiteral("u2j"), QStringLiteral("string"), TK::Comment));
+        CodeEditor j3;
+        j3.setPlainText(QStringLiteral("{\"k\": \"v3\"}\n"));
+        j3.setLanguage(QStringLiteral("u2j"));
+        QCOMPARE(HighlightEngine::internedQueryCount(), c1 + 2); // the drop costs NOTHING — the failure is remembered
+        QVERIFY(allSpans(&j3).isEmpty());
+    }
+
+    // --- LEG 7: unplug + re-register re-ADOPTS, it does not re-PARSE. The
+    // superseded Language object is never freed (an engine may still hold what
+    // it handed out) and the interned text is found again by its key.
+    QVERIFY(CodeEditor::unregisterGrammar(QStringLiteral("u2a")));
+    QVERIFY(allSpans(editor).isEmpty()); // the unplug lands on the NEXT engine pass...
+    QVERIFY(editor->language().isEmpty()); // ...and unplugs the editor (the same face the slot above pins)
+    QVERIFY(CodeEditor::registerGrammar(QStringLiteral("u2a"), cpp, q1, foldFn));
+    {
+        CodeEditor again;
+        again.setPlainText(QStringLiteral("int h() { return \"z\"; }\n"));
+        again.setLanguage(QStringLiteral("u2a"));
+        QCOMPARE(HighlightEngine::internedQueryCount(), c1 + 2); // ZERO: the recipe was seen before
+        QCOMPARE(countKind(allSpans(&again), TK::String), 1);
+    }
+
+    // --- leave the process-wide table EXACTLY as we found it --------------
+    QVERIFY(CodeEditor::unregisterGrammar(QStringLiteral("u2a")));
+    QVERIFY(CodeEditor::unregisterGrammar(QStringLiteral("u2j")));
     QCOMPARE(CodeEditor::availableLanguages(), baseline);
 }
 

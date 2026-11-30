@@ -223,6 +223,13 @@ struct HighlightEngine::LangEntry {
                            // are filtered by composeFoldQuery
     QHash<QString, int> roles; // capture name -> TokenKind int; rides
                                // ABOVE the fixed kindForCapture table
+    // THE PRODUCT POINTER (U2-1): this entry IS the factory record — every
+    // field above is a RECIPE, nothing here is compiled, and the compiled
+    // object appears only when an engine asks (languageFor). Null means "never
+    // asked" as well as "the recipe changed": a registry WRITE clears it, and
+    // the superseded object is NEVER freed (an engine may still hold pointers
+    // into it; the interned queries ride the same rule).
+    Language* language = nullptr;
 };
 
 QVector<HighlightEngine::LangEntry>& HighlightEngine::registry()
@@ -255,6 +262,130 @@ const HighlightEngine::LangEntry* HighlightEngine::entryFor(const QString& norm)
 HighlightEngine::LangEntry* HighlightEngine::entryForMut(const QString& norm)
 {
     return const_cast<LangEntry*>(entryFor(norm));
+}
+
+namespace {
+
+// THE INTERN TABLE (car U2 machine U2-1): compiled ts_query_new results
+// keyed by (language, source bytes), NEVER freed. Both halves of that choice
+// are MEASURED at this car's opening, not assumed: the two compiles of one
+// language are ~90% of the whole per-document language attach (53-61 ms for
+// the shipped cpp highlights text + 9-11 ms for its composed fold query,
+// against a 2.5-3.1 ms per-engine residual), and the retained memory is
+// ~14-16 KB per interned cpp query with the 512-byte json query at 0.0 KB —
+// so the cost rides the query's SIZE, and the number of entries is bounded by
+// USER-initiated registerGrammar/loadGrammar writes, never by tabs or
+// documents. NEVER freed because live engines hold raw pointers into these
+// objects: freeing one would need a refcount contract no consumer asked for,
+// and the registry already takes the same stance for grammar libraries (the
+// handle is kept open FOREVER, even when the symbol lookup fails).
+struct InternedQuery {
+    QByteArray src;   // the bytes that produced this query (the key's other half)
+    TSQuery* query = nullptr; // null = "compiled, and the answer is NO query"
+};
+
+QHash<const TSLanguage*, QVector<InternedQuery>>& internTable()
+{
+    static QHash<const TSLanguage*, QVector<InternedQuery>> table;
+    return table;
+}
+
+// The counter behind HighlightEngine::internedQueryCount(): ONE bump per
+// ts_query_new actually EXECUTED. An interned hit never bumps, which is what
+// makes the cost pins non-vacuous (the control IS the counter not moving).
+int g_internedQueries = 0;
+
+} // namespace
+
+// Interned by (language, source bytes): the SAME text under a DIFFERENT
+// grammar is a different query (the node-type table belongs to the grammar),
+// so the language pointer is part of the key. A null answer is INTERNED too —
+// an EMPTY source ("parse-only", "no fold query") or a source this grammar
+// rejects is a TRUTH about the recipe, and re-compiling a broken
+// user-supplied query once per document would be a cost with no face.
+TSQuery* HighlightEngine::internQuery(const TSLanguage* lang, const QByteArray& src)
+{
+    if (!lang)
+        return nullptr; // no grammar: there is nothing to compile against
+    QVector<InternedQuery>& bucket = internTable()[lang];
+    for (const InternedQuery& it : bucket)
+        if (it.src == src)
+            return it.query; // THE WHOLE POINT: a role change, a new document
+                             // or a re-arm pays NOTHING here
+    TSQuery* q = nullptr;
+    if (!src.isEmpty()) {
+        uint32_t errOffset = 0;
+        TSQueryError err = TSQueryErrorNone;
+        q = ts_query_new(lang, src.constData(), uint32_t(src.size()), &errOffset, &err);
+        ++g_internedQueries;
+    }
+    bucket.append(InternedQuery{src, q});
+    return q;
+}
+
+// THE FACTORY (the owner's shape, quoted at the header and in PLAN's U2
+// opening record): the registry holds language-class FACTORIES, not language
+// objects, and the parse happens when the class object is instantiated — in
+// its constructor — on demand. So the first engine that NAMES a language
+// pays, every later engine of that language pays pointer + copy work only,
+// and a language nobody opens compiles NOTHING.
+HighlightEngine::Language* HighlightEngine::languageFor(const LangEntry& recipe)
+{
+    LangEntry* mine = entryForMut(recipe.id);
+    if (!mine)
+        return nullptr; // unplugged between the resolve and this ask: the
+                        // caller keeps its current state and reconciles again
+    if (!mine->language)
+        mine->language = new Language(*mine); // NEVER deleted, on purpose (see
+                                              // the never-delete note above: an
+                                              // engine may already hold what the
+                                              // OLD object handed it)
+    return mine->language;
+}
+
+int HighlightEngine::internedQueryCount()
+{
+    return g_internedQueries;
+}
+
+// THE PARSE IS THIS CONSTRUCTOR (the owner's law at U2's opening), and only
+// this constructor: member-initializer-list order is declaration order, so
+// lang_ first, then the two interned compiles, and the capture/predicate work
+// below only ever reads a COMPILED query (measured: 0.000 ms for the
+// capture-name loop, 0.04 ms for the shipped cpp query's two #match? regexes).
+// M13's fold half rides the same rule (the composition moved HERE with the
+// parse): composeFoldQuery filters the entry's fold-node list against the
+// grammar first, so a name the grammar does not have (a typo, a user grammar's
+// fiction) never reaches ts_query_new - that call fails ATOMICALLY on an unknown
+// node type. A composed source that is EMPTY or a REJECTED query both mean
+// foldQuery_ = nullptr: folding then runs on the view's indent scan alone, and
+// colors are untouched either way (and the intern table remembers the null).
+HighlightEngine::Language::Language(const LangEntry& recipe)
+    : lang_(recipe.lang),
+      query_(HighlightEngine::internQuery(recipe.lang, recipe.query)),
+      foldQuery_(HighlightEngine::internQuery(
+          recipe.lang, composeFoldQuery(recipe.lang, recipe.foldNodes)))
+{
+    if (!query_)
+        return; // no colors for this recipe (an EMPTY or uncompilable query):
+                // parsing and line tracking keep working, exactly the old
+                // contract of the registerGrammar door
+    const uint32_t n = ts_query_capture_count(query_);
+    captureKind_.resize(n);
+    for (uint32_t i = 0; i < n; ++i) {
+        uint32_t len = 0;
+        const char* name = ts_query_capture_name_for_id(query_, i, &len);
+        int kind = kindForCapture(name, len);
+        const auto ov = recipe.roles.constFind(QString::fromLatin1(name, int(len)));
+        if (ov != recipe.roles.constEnd())
+            kind = *ov; // override rides ABOVE the table (unknown names gain
+                        // a role, known ones change it); TokenKind::Text maps
+                        // to "no span", which keeps Text never-emitted as a
+                        // span — the same rule the engine applied before this
+                        // object existed
+        captureKind_[i] = kind == 0 ? -1 : kind;
+    }
+    buildPredicates();
 }
 
 // Zero-copy pull reader (PLAN.md D2 core decision). The lexer calls with
@@ -295,8 +426,10 @@ HighlightEngine::HighlightEngine()
 HighlightEngine::~HighlightEngine()
 {
     ts_tree_delete(tree_);
-    ts_query_delete(query_);
-    ts_query_delete(foldQuery_);
+    // query_/foldQuery_ are BORROWED from the interned table (U2-1) and are
+    // NEVER deleted here: another engine of the same language may hold the
+    // very same pointers, and the table's never-delete rule is what keeps them
+    // alive. Only the cursors and the parser are ours.
     ts_query_cursor_delete(cursor_);
     ts_query_cursor_delete(foldCursor_);
     ts_parser_delete(parser_);
@@ -319,9 +452,8 @@ void HighlightEngine::clearState()
 {
     ts_tree_delete(tree_);
     tree_ = nullptr;
-    ts_query_delete(query_);
+    // BORROWED pointers, never deleted (U2-1) — see the destructor's note.
     query_ = nullptr;
-    ts_query_delete(foldQuery_);
     foldQuery_ = nullptr;
     captureKind_.clear();
     queryPredicates_.clear();
@@ -367,54 +499,33 @@ void HighlightEngine::setLanguage(const QString& id)
     spansDirty_ = true;
 }
 
-// (Re)builds query_, captureKind_ (+ role overrides), predicates and
-// foldQuery_ from a registry entry; the tree is NOT touched (see the
-// header). Extracted from setLanguage so reconcileRegistry can re-apply
-// an UPSERTED entry while the tree is kept.
+// (Re)ADOPTS the entry's LANGUAGE OBJECT: two INTERNED pointers plus two
+// copies — the capture-kind table and the pattern predicates stay per-engine
+// (the engine reads them through its own vectors, and copying them costs what
+// the opening measured: 0.000 ms for the kind table, 0.04 ms for the shipped
+// cpp query's predicate regexes). NOTHING HERE COMPILES A QUERY: that is the
+// whole content of car U2 machine U2-1, and the oracle door
+// internedQueryCount() is the pin that proves it (a document of a language
+// that is already open moves the counter by ZERO). The tree is NOT touched
+// (see the header): the caller decides.
 void HighlightEngine::applyQueries(const LangEntry& entry)
 {
-    ts_query_delete(query_);
-    query_ = nullptr;
-    ts_query_delete(foldQuery_);
-    foldQuery_ = nullptr;
-    captureKind_.clear();
-    queryPredicates_.clear();
-    uint32_t errOffset = 0;
-    TSQueryError err = TSQueryErrorNone;
-    query_ = ts_query_new(lang_, entry.query.constData(),
-                          uint32_t(entry.query.size()), &errOffset, &err);
-    // A broken query (must not happen with the committed .scm pins, may
-    // happen with a registerGrammar-supplied one) only costs colors:
-    // parsing and line tracking keep working, so folding/etc. can reuse
-    // the tree later. An EMPTY query means parse-only on purpose: the
-    // door's contract for grammars without colors.
-    if (query_) {
-        const uint32_t n = ts_query_capture_count(query_);
-        captureKind_.resize(n);
-        for (uint32_t i = 0; i < n; ++i) {
-            uint32_t len = 0;
-            const char* name = ts_query_capture_name_for_id(query_, i, &len);
-            int kind = kindForCapture(name, len);
-            const auto ov = entry.roles.constFind(QString::fromLatin1(name, int(len)));
-            if (ov != entry.roles.constEnd())
-                kind = *ov; // override rides ABOVE the table (unknown
-                            // names gain a role, known ones change it);
-                            // TokenKind::Text maps to "no span", which
-                            // keeps Text never-emitted as a span
-            captureKind_[i] = kind == 0 ? -1 : kind;
-        }
-        buildQueryPredicates();
+    Language* lang = languageFor(entry);
+    if (!lang) {
+        // The entry vanished between the resolve and this ask (a grammar
+        // unplugged mid-flight): drop the BORROWED pointers rather than keep
+        // painting under a query whose recipe is gone. The engine's next
+        // reconcile finds the missing entry and falls to plain text.
+        query_ = nullptr;
+        foldQuery_ = nullptr;
+        captureKind_.clear();
+        queryPredicates_.clear();
+        return;
     }
-    // M13: the fold query is composed from the entry's node list, so a
-    // name the grammar does not have (a typo, a user grammar's fiction)
-    // never reaches ts_query_new - that call fails atomically on an
-    // unknown node type, and composeFoldQuery filters against the
-    // language first. Composed text empty or a rejected query both mean
-    // foldQuery_ = nullptr: folding then runs on the view's indent scan
-    // alone, colors untouched either way.
-    const QByteArray foldSrc = composeFoldQuery(lang_, entry.foldNodes);
-    if (!foldSrc.isEmpty())
-        foldQuery_ = ts_query_new(lang_, foldSrc.constData(), uint32_t(foldSrc.size()), &errOffset, &err);
+    query_ = lang->query();
+    foldQuery_ = lang->foldQuery();
+    captureKind_ = lang->captureKind();
+    queryPredicates_ = lang->predicates();
 }
 
 // Re-resolve languageId_ against the current table after a registry
@@ -477,7 +588,14 @@ bool HighlightEngine::registerGrammar(const QString& id, const TSLanguage* lang,
     e.foldNodes = foldNodeNames; // grammar-unknown names filter out at compose
     QVector<LangEntry>& reg = registry();
     if (LangEntry* hit = entryForMut(norm))
-        *hit = std::move(e); // upsert: the id keeps its availableLanguages() slot
+        *hit = std::move(e); // upsert: the id keeps its availableLanguages()
+                             // slot, and the fresh recipe's product pointer is
+                             // NULL — the next ask instantiates a NEW Language
+                             // (the old object is never freed: an engine may
+                             // still hold what it handed out). Rewriting the
+                             // query TEXT is the ONE case that legitimately
+                             // costs a fresh compile, and it pays exactly once
+                             // for the new text, not once per document.
     else
         reg << std::move(e); // new ids append after the vendored ones
     ++g_registryGeneration; // attached editors reconcile on their next pass
@@ -516,6 +634,12 @@ bool HighlightEngine::setCaptureRole(const QString& id, const QString& captureNa
     if (!e)
         return false; // door order: registerGrammar first, roles after
     e->roles.insert(captureName, kind);
+    // THE RECIPE CHANGED: drop the product so the next ask instantiates a new
+    // Language with the new role table — and because the interning keys on the
+    // query TEXT, that new object REUSES the compiled queries. A color knob
+    // that costs a 50-60 ms compile is exactly the defect machine U2-1 exists
+    // to refuse, and the cost pin (internedQueryCount stays put) has teeth.
+    e->language = nullptr;
     ++g_registryGeneration;
     return true;
 }
@@ -525,6 +649,9 @@ bool HighlightEngine::clearCaptureRole(const QString& id, const QString& capture
     LangEntry* e = entryForMut(normalizeLangId(id));
     if (!e || !e->roles.remove(captureName))
         return false;
+    e->language = nullptr; // the recipe changed: the product is dropped (the
+                           // interned queries survive the drop — see
+                           // setCaptureRole's note)
     ++g_registryGeneration;
     return true;
 }
@@ -563,7 +690,8 @@ const TSLanguage* HighlightEngine::loadGrammarLibrary(const QString& fileName, c
     return exportFn();
 }
 
-// Flatten each pattern's predicate steps once per language. Step layout
+// Flatten each pattern's predicate steps ONCE PER LANGUAGE OBJECT (U2-1: this
+// used to run once per engine, i.e. once per document). Step layout
 // (v0.27.2, verified against runtime query.c): a property/predicate is a
 // name string, optional value steps, then a Done sentinel; capture steps
 // carry the GLOBAL name-table id, identical to what the cursor reports
@@ -574,11 +702,11 @@ const TSLanguage* HighlightEngine::loadGrammarLibrary(const QString& fileName, c
 // {eq, match} (#is?, #set!, #is-not? and the any-family) become Pass:
 // they are environment facts (shadowing, settings) we cannot compute per
 // capture, or unused by the pinned queries.
-void HighlightEngine::buildQueryPredicates()
+void HighlightEngine::Language::buildPredicates()
 {
     const uint32_t patterns = ts_query_pattern_count(query_);
     const uint32_t captureCount = ts_query_capture_count(query_);
-    queryPredicates_.resize(patterns);
+    predicates_.resize(patterns);
     for (uint32_t p = 0; p < patterns; ++p) {
         uint32_t stepsCount = 0;
         const TSQueryPredicateStep* steps =
@@ -639,7 +767,7 @@ void HighlightEngine::buildQueryPredicates()
                 state = Slot::HaveValue;
             }
         }
-        queryPredicates_[p] = std::move(preds);
+        predicates_[p] = std::move(preds);
     }
 }
 

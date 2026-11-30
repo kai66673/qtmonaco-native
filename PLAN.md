@@ -34,7 +34,14 @@ measurements they were taken from (the tab-open split, the per-engine grammar
 attach at 65–77 ms on cpp with ~90% of it inside two `ts_query_new` calls, the
 2.5–3.1 ms per-engine residual that made the owner swap his own "lazy" answer for
 eager+cache, the interned-query memory slope ~14–16 KB with the json control at
-0.0 KB, and the settings/session payload numbers)**. THE ENTITY THE OWNER ASKS
+0.0 KB, and the settings/session payload numbers)**. **MACHINE U2-1 (THE LANGUAGE
+FACTORY REGISTRY) CLOSED THE SAME DAY: the registry carries FACTORY RECORDS, the
+compiled `Language` object appears when an engine asks and its queries are interned
+by (grammar, source bytes) and NEVER freed — 12 cpp tabs through the IDE's own doors
+went 67.8–73.3 ms/tab → 9.3–9.6 ms/tab, the first document still paying the whole
+attach once, and the process peak over those 12 tabs fell ~7.5–7.9 MB; the pair is
+interleaved with EACH SIDE LINKED AGAINST ITS OWN TREE (the model-bench law)**. THE
+ENTITY THE OWNER ASKS
 FOR AT THIS OPENING — "в реестре фабрики классов языков, парсинг query в
 конструкторе, лениво" — HAS NO PRIOR RECORD IN THIS TREE (searched: the nearest
 neighbours are M23's language-scoped properties and the runtime-extensible grammar
@@ -3725,7 +3732,10 @@ the set landed first try):**
    dropping it (fewer faces: no debounce to wait on, so catch #4's "wait on a
    debounce through its own face" law has nothing to govern here); cap
    `kSessionMaxTabs = 16` as a NAMED class constant a test can name, chosen from
-   the post-cache curve (~3 ms/tab attach + a ~1 KB file), with the excess COUNTED
+   the post-cache curve — **measured at U2-1's close at 9.3–9.6 ms per tab at the
+   whole IDE door** (one compile amortized across the tabs); the opening wrote
+   "~3 ms/tab attach + a ~1 KB file" there, a PRE-fix estimate, and that correction
+   rides U2-1's commit instead of a silent rewrite — with the excess COUNTED
    AND SHOWN (the I4/I5/I6 skip-face law).
 4. **SETTINGS CHAIN (the precedence table AS DATA, before any code):**
    | layer | face when absent | face when malformed |
@@ -3811,6 +3821,81 @@ this car removes):**
   change, so the codegen audit is expected BYTE-IDENTICAL (the I5 shape: the
   rejected-FUNCTION set must not move by one line, and the audit read BOTH ways is
   what proves that).
+  **U2-1 CLOSED 2026-12-01 (the view half only — `HighlightEngine.{hpp,cpp}` + one
+  `tst_codeeditor` slot; the full record rode the machine's commit message; the
+  stamps here are the ones the next car reads):**
+  - **THE SHAPE AS SHIPPED:** `LangEntry` IS the factory record (recipe: grammar
+    pointer + query TEXT + fold node names + role overrides + a PRODUCT POINTER that
+    is null until an engine asks); `HighlightEngine::Language` is the compiled
+    IMMUTABLE half whose CONSTRUCTOR is the parse (the owner's words quoted at the
+    site); `internQuery` keys compiled queries by (`TSLanguage*`, source bytes) and
+    NOTHING is ever freed; `applyQueries` now only RE-ADOPTS — two interned
+    pointers plus two copies (the capture-kind table and the pattern predicates stay
+    per-engine). **A STRUCTURAL FACT the diff makes visible: the layer now has ONE
+    `ts_query_new` call site and ZERO `ts_query_delete` sites** — the never-delete
+    stance is a property of the code, not a comment. The product is per LANGUAGE ID
+    (role overrides are per id), the compiled query is shared ACROSS ids by
+    (grammar, text) — that split is what makes a role knob cost nothing.
+  - **THE ORACLE:** `HighlightEngine::internedQueryCount()` — an internal seam (the
+    header is NOT installed and NOT bound, so the wheel and the three copies are
+    untouched), process-wide, NEVER resets, so every pin reads a DELTA around an
+    action. It bumps once per `ts_query_new` EXECUTED; an interned hit never bumps,
+    which is what gives the cost legs teeth.
+  - **THE PAIR, INTERLEAVED, EACH SIDE LINKED AGAINST ITS OWN TREE** (the model-bench
+    law: a worktree baseline at the machine's parent commit + alternating runs from
+    one host, never "now vs a number in a file"):
+    - the stage-split probe, `langUs/tab` over 12 cpp documents: **BEFORE
+      62.9 / 60.7 / 70.9 / 61.6 ms, AFTER 5.4 / 5.7 / 5.9 / 5.2 ms** — and the FIRST
+      document still pays the whole attach (**63.4–74.6 ms before, 61.5–70.6 ms
+      after**, four runs each): laziness means someone pays, exactly once per
+      (language, query text).
+    - the IDE's OWN door (`IdeWindow::openFile`, 12 real cpp files of this repo, the
+      git face riding both sides — car I5 is in both trees): **BEFORE 813 / 880 /
+      852 ms = 67.8 / 73.3 / 71.0 ms per tab, AFTER 112 / 114 / 115 ms = 9.3 / 9.5 /
+      9.6 ms per tab**. The opening's DoD witness ("≈ 0.89 s for 12 cpp tabs") is
+      CONFIRMED by the before side.
+    - **THE MEMORY FACE (VmHWM read at the site, at 12 cpp tabs): 83.4 / 83.8 / 83.6
+      MB before vs 75.9 / 76.0 / 75.9 MB after — −7.5…−7.9 MB.** Read it exactly:
+      that is TWELVE per-engine compiled query sets gone, NOT twelve interned
+      entries; the opening's **~14–16 KB is the MARGINAL cost of one MORE interned
+      entry in a warm process**, a different quantity, and conflating the two would
+      be the invention this train refuses.
+  - **THE CORRECTION THAT RIDES THIS COMMIT** (the live-record exception): the
+    opening's `kSessionMaxTabs = 16` rationale wrote "(~3 ms/tab attach + a ~1 KB
+    file)" BEFORE the fix existed. The post-cache curve, measured: **9.3–9.6 ms per
+    tab at the whole IDE door** (one cpp compile amortized across the tabs) → a
+    16-tab eager restore ≈ 150 ms, against ~1.1 s at the pre-fix cost. The cap VALUE
+    stays 16 — it is the owner's answer — its justification now names the measured
+    curve.
+  - **THE CONTROL HARNESS: seven runs, six with teeth, one first reading VACUOUS AND
+    NAMED.** C-V1 the product is kept across a recipe write; C-V2 the intern lookup
+    never hits; C-V3 the grammar pointer drops out of the intern KEY; C-V4 the
+    factory instantiates EAGERLY at registration; C-V5b the intern table is a
+    throwaway; each shouts by name, and the unmuted baseline went green again after
+    every one (residue greps clean). **C-V5 ("a null compile answer is not interned")
+    read VACUOUS on its first run**, and the reason is a real one: two documents of
+    the SAME id never reach the intern table a second time because the per-entry
+    PRODUCT CACHE already answers them — so the pin was repaired, not the control
+    retired: a RECIPE EDIT (which drops the product) is what forces the ask back to
+    the table, that leg was added, and the re-run shouts.
+  - **THE PIN DEFECT THE SLOT'S OWN FAILING LEG CAUGHT FIRST:** a registry write
+    instantiates NOTHING (LEG 1's own laziness), so reading the counter right AFTER
+    a `registerGrammar`/`setCaptureRole` is VACUOUS — the q2 leg failed against the
+    real layer and said so. Every cost leg now forces the engine pass (`grab`/
+    `highlightSpans`) BEFORE the counter read, and the slot's comment carries that
+    ordering law for the next pin author.
+  - **NOT CHANGED:** no public view API, so the codegen audit is EXPECTED
+    BYTE-IDENTICAL at the car's close (read BOTH ways); no wheel, no three-copies
+    edit, no shelf-literal change; no version literal moved at the machine (the
+    close moves the pair + pydemo's fourth together); ctest STAYS TEN entries at
+    10/10 (this machine's tree ran 140.09 s and then 145.13 s — wall-clock, a run
+    class, never a budget);
+    `tst_codeeditor` grew **one slot, 41 assertions, 7 legs** (313 → **314 passed /
+    0 failed / 2 skipped**, the 2 being the pre-existing X11-primary pair). The
+    scratch probes, logs and the baseline worktree (now removed) live in
+    `/tmp/opencode/`, never committed, never ctest.
+  **THE OPEN MACHINE IS NOW U2-2 (the save face) — its DoD rides the bullet below,
+  and catch #6 stays OPEN until this CAR closes (the I6 law).**
 - **U2-2 — the save face** (catch #6's answer): `markSaved()` right after every
   load, the tab's dirty marker, ONE save door + ONE palette row + `Ctrl+S` after
   the mask audit leg with its negative control, `save-`-prefixed refusals

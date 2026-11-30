@@ -97,7 +97,12 @@ public:
     // position, a new id appends. Attached editors RECONCILE on their
     // next refresh pass (the paint path calls refreshIfNeeded every
     // frame): same language pointer -> the tree and the line index
-    // SURVIVE, only query/predicates/capture-roles/folds get rebuilt;
+    // SURVIVE, only query/predicates/capture-roles/folds get rebuilt —
+    // and since car U2 machine U2-1 "rebuilt" means RE-ADOPTED from the
+    // language's shared Language OBJECT (interned compiled queries), so an
+    // upsert that changes only roles/colors compiles NOTHING; a NEW query
+    // TEXT or a NEW grammar is the only case that pays a compile, and it
+    // pays ONCE for the recipe, not once per document;
     // a DIFFERENT pointer -> tree dropped, full reparse; entry GONE
     // (unregisterGrammar) -> the editor falls to plain text and
     // language() empties. A previously-unknown id lights up only when
@@ -172,6 +177,13 @@ public:
     int covStart() const { return covStart_; }
     int covEnd() const { return covEnd_; }
     int viewportSurfaceCount() const { return int(windows_.size()); }
+    // Test oracle for the U2-1 language-object cost pins (same internal seam,
+    // NOT public API): how many ts_query_new calls the registry has actually
+    // made in this process — HIGHLIGHTS and FOLD compiles both counted, an
+    // interned hit costs nothing so it does NOT move. Pins read DELTAS around
+    // an action (the counter is process-wide and NEVER resets: tst slots share
+    // one process, so a baseline-then-delta reading is the only honest one).
+    static int internedQueryCount();
 
     // Brings the engine current (like refreshIfNeeded) and guarantees the
     // returned spans truly cover [startUnit, endUnit): a viewport-scoped
@@ -249,9 +261,34 @@ private:
     static QVector<LangEntry>& registry();
     static const LangEntry* entryFor(const QString& norm); // id normalized
     static LangEntry* entryForMut(const QString& norm);
-    // (Re)build query_, captureKind_ (+ the entry's role overrides),
-    // pattern predicates and foldQuery_ from an entry. Never touches
-    // the tree: the caller decides (a language SWAP must drop the tree
+    // THE LANGUAGE OBJECT (GATE 5 car U2 machine U2-1, the owner's shape,
+    // quoted at the site: "в реестре не объекты языков, а фабрики классов
+    // языков; парсинг query происходит при инстанцировании объекта класса
+    // (в конструкторе), по необходимости, лениво"). The registry's LangEntry
+    // is a FACTORY RECORD, not a compiled language: it keeps the recipe
+    // (grammar pointer + query TEXT + fold node names + role overrides) plus a
+    // product pointer that is null until an engine asks. So NOTHING compiled
+    // sits in the registry for a language nobody opens; a document that names
+    // a language pays at most once per (language, query-text) pair instead of
+    // once per document; and a recipe write drops the product WITHOUT ever
+    // freeing it (never-delete — an engine may still hold pointers into it).
+    class Language;
+    // The factory: the entry's product, created by the FIRST ask and shared
+    // read-only from then on (TSQuery is immutable in tree-sitter and every
+    // cursor is separate, so sharing is legal; the MUTABLE half of the engine —
+    // parser, tree, viewport windows, folds, spans, dirty bits — stays per
+    // engine, exactly as before). Null only if the entry vanished between the
+    // resolve and the ask.
+    static Language* languageFor(const LangEntry& entry);
+    // ts_query_new INTERNED by (language, source bytes) and NEVER deleted. A
+    // role override changes no text, so it costs NO recompile — that is the
+    // whole point of the interning, and the cost pin names it. A null answer
+    // (an EMPTY source, or a source the grammar rejects) is interned too: a
+    // broken user-supplied query is compiled ONCE, not once per document.
+    static TSQuery* internQuery(const TSLanguage* lang, const QByteArray& src);
+    // (Re)ADOPTS query_, captureKind_ and the pattern predicates from the
+    // entry's LANGUAGE OBJECT — pointer + copy work, NEVER a compile. Never
+    // touches the tree: the caller decides (a language SWAP must drop the tree
     // and set dirty_; a query/role/fold upsert reuses it).
     void applyQueries(const LangEntry& entry);
     // Re-resolve languageId_ against the registry after a registry
@@ -268,11 +305,11 @@ private:
         uint32_t seq;     // emission order, final tie-break
     };
 
-    // One evaluated predicate step of a pattern, flattened at setLanguage
-    // time from ts_query_predicates_for_pattern() (the runtime never
-    // applies them itself). captureId is the GLOBAL capture id the @name
-    // refers to - v0.27.2 keys captures by NAME (symbol table): a name
-    // used by several patterns has one id, and the cursor emits exactly
+    // One evaluated predicate step of a pattern, flattened from
+    // ts_query_predicates_for_pattern() in the LANGUAGE OBJECT's constructor
+    // (the runtime never applies them itself). captureId is the GLOBAL capture
+    // id the @name refers to - v0.27.2 keys captures by NAME (symbol table): a
+    // name used by several patterns has one id, and the cursor emits exactly
     // that id in match.captures[].index (runtime query.c pushes
     // step->capture_ids verbatim; its own analysis cross-checks predicate
     // ids against step ids in the same namespace). So predicate targets
@@ -283,12 +320,43 @@ private:
     struct Predicate {
         uint32_t captureId; // global capture id the @name refers to
         PredicateOp op;
-        QString value;            // #eq? literal or #match? regex source
+        QString value;            // #eq? literal or #match? regex text
         QRegularExpression regex; // compiled for Match, null on compile failure
     };
     // Per-pattern predicate lists, indexed by pattern id; patterns
     // without predicates hold an empty vector.
     using PatternPredicates = std::vector<Predicate>;
+
+    // THE LANGUAGE OBJECT — the compiled, IMMUTABLE half of one (grammar,
+    // recipe) pair, DEFINED in the .cpp beside the registry. Its constructor
+    // IS the query parse (the owner's law at U2's opening: "парсинг query
+    // происходит при инстанцировании объекта класса (в конструкторе), по
+    // необходимости, лениво"), and the two ts_query_new calls it pays are ~90%
+    // of the old per-document language attach (measured: 53-61 ms for the
+    // shipped cpp highlights text + 9-11 ms for its composed fold query,
+    // against a 2.5-3.1 ms per-engine residual). Nothing here mutates after
+    // construction, which is what makes ONE object legal for every engine of
+    // the language: ts_query_cursor_exec borrows the query and keeps its own
+    // cursor state. The queries are INTERNED (internQuery), so a recipe write
+    // that changes only the role table re-builds the cheap parts and reuses
+    // the compiled queries — a color knob never costs a 50-60 ms compile.
+    class Language {
+    public:
+        explicit Language(const LangEntry& recipe); // THE PARSE LIVES HERE
+        TSQuery* query() const { return query_; }         // interned, BORROWED
+        TSQuery* foldQuery() const { return foldQuery_; } // null: no fold query
+        const std::vector<int>& captureKind() const { return captureKind_; }
+        const std::vector<PatternPredicates>& predicates() const { return predicates_; }
+
+    private:
+        void buildPredicates(); // flattens the compiled query's predicate steps
+        const TSLanguage* lang_ = nullptr; // the object names its own grammar;
+                                           // the intern KEY lives in the table
+        TSQuery* query_ = nullptr;
+        TSQuery* foldQuery_ = nullptr;
+        std::vector<int> captureKind_; // capture id -> TokenKind int, -1 = skip
+        std::vector<PatternPredicates> predicates_; // indexed by pattern id
+    };
 
     void clearState();
     void rebuildLineIndex(); // full scan through pieceAt() chunks
@@ -314,9 +382,6 @@ private:
     // Node text as UTF-16 units via the buffer's piece view (the tree and
     // buffer are always current inside rebuildSpans).
     QString nodeText(const TSNode& node) const;
-    // Flatten ts_query_predicates_for_pattern() steps into
-    // queryPredicates_; runs once per setLanguage with a live query_.
-    void buildQueryPredicates();
 
     // Adaptive parse mode (D2 threading sub-decision, bench-decided):
     // no threads for editor v1; instead measure the full incremental
@@ -378,8 +443,14 @@ private:
     TSParser* parser_ = nullptr;
     TSQueryCursor* cursor_ = nullptr;
     TSTree* tree_ = nullptr;
+    // BORROWED from the interned table (U2-1): the engine NEVER deletes these
+    // two and NEVER mutates them — ts_query_cursor_exec keeps its state in the
+    // cursor, not in the query. Many engines of one language hold the SAME
+    // pointers, which is exactly the point of the change.
     TSQuery* query_ = nullptr;
     std::vector<int> captureKind_; // capture id -> TokenKind int, -1 = skip
+                                   // (COPIED out of the Language object: the
+                                   // copy is per-engine, the compile is not)
     std::vector<PatternPredicates> queryPredicates_; // indexed by pattern id
     // M13 fold query (Phase E2): composed `(node) @fold` patterns, one per
     // node type of the language's fold-node list (see kFold* in the .cpp).
