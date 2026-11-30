@@ -14,11 +14,15 @@ I0…I6 is COMPLETE as ordered and the LEDGER has NO open entry (its five catche
 closed — `setSelection`, `startList`/`fileListed`, the `qmn::diff` promotion,
 `baseMarksPending`, the wheel's diff-link shape). **GATE 5 IS OPEN — the owner
 NAMED the train USE on 2026-11-29 and its opening record (2026-11-30) is the
-"USE train" section of `PLAN.md`: ordered cars U0 inlay display-mode + paint
-policy → U1 virtual space → U2 settings (app file + `.qmn/settings.json`, with
+"USE train" section of `PLAN.md`: ordered cars **U0 inlay display-mode + paint
+policy (CLOSED 2026-11-30 at 1.21.0 — see the U0 bullet below)** → U1 virtual
+space → U2 settings (app file + `.qmn/settings.json`, with
 LEDGER catch #6: THE IDE HAS NO SAVE FACE AND EVERY TAB OPENS DIRTY) → U3 the
 diff TAB (blame and the diff panel are owner-LIFTED exclusions at this opening)
-→ U4 blame per-tab mode. Read that opening record before any USE work; GATE 1–3
+→ U4 blame per-tab mode. Read that opening record before any USE work, AND
+write the NEXT car's opening record (semantics questions to the owner) BEFORE
+any code for it — the U0 opening record's own law, now spent once and riding
+the train; GATE 1–3
 records now live in `PLAN-archive.md` (moved WHOLE at the 2026-11-30 split)** —
 the seeds not taken into USE stay carried by the records (symbol quick-open behind
 `LspHub::requestWorkspaceSymbol`, per-producer diagnostics behind the LspHub/tasks
@@ -602,6 +606,89 @@ steps PROBE-OK on clangd 23.1.5) →
   records LIVE in `PLAN.md`)
   before starting a car. Never start work for a later gate while an
   earlier one is open.
+- **GATE 5 CAR U0 CLOSED 2026-11-30 at 1.21.0** (the USE train's first car:
+  inlay DISPLAY MODE + the anchor PAINT POLICY; machines U0-1 view d4e0095,
+  U0-2 app/IDE cc2f9d9, U0-3 wheel+close in the 1.21.0 close commit — the
+  close records RODE THOSE COMMIT MESSAGES with PLAN carrying the site
+  stamps, the I6 machine-record shape spent on a USE car). THE VIEW LAW:
+  `InlayHintsMode{Off,Always,WhileCtrl}` on CodeEditorOptions (DEFAULT Always
+  = shipped behavior minus the overlap) + paint-time policy — an EOL anchor is
+  FREE (producer-blind: a DapHub stop value rides it, a face not an exception),
+  a whitespace run ≥ label length FREE, an anchor ON TEXT (the measured 93%
+  that opened the car) or a short run or a fold-hidden line HIDDEN, never
+  shifted, never clamped (virtual space is CAR U1's business; until then the
+  hidden hint is honestly ABSENT) — + the two int count doors + the view's own
+  Ctrl counter (by-KEY, autoRepeat-ignored, focus-out reset); the view NEVER
+  rewrites the fed list (hide is paint policy). THE NESTING FACT the code
+  proved: the enum CANNOT nest in CodeEditorOptions (include cycle; a nested
+  scoped enum is not forward-declarable) — it nests in `CodeEditor`, the
+  literal I5 `BaseChangeKind` shape, and the PUBLIC door stays options-only
+  (M19). THE APP FACES (the owner's four answers): ONE face builder (the
+  git-summary one-place law), the zero-paint status post ONCE per project-open
+  at the tab door — **the app has NO hint-feed event to react to; "at the
+  first zero-paint feed" reads as "the first DOOR event finding a settled
+  zero-paint truth"**, the post rides ONE zero-delay flight because openFile's
+  own focus line lands AFTER currentChanged returns (the ordering face,
+  control C-A2), the latch is the nag's ONLY guard because the hub and its
+  feeds SURVIVE a project switch (car I5's session law); the .clangd
+  recommendation gate carries a FOURTH reading the code found —
+  `mode == Always` (blaming the tree for a mode the USER chose is the
+  invention this gate refuses; the detector reads at ask time, never cached);
+  the IDE NEVER writes `.clangd` (absence pin: scratch tree byte-unchanged
+  after every ask); the IDE has NO settings dialog (the knob's lever is the
+  palette cycle row + face doors; U2 opens the file-backed face). THE
+  FAR-SIDE FIXTURE FACT: the fakeserver's RET anchors sit at token lines' EOL
+  — FREE — and OUT ALWAYS clamps to the document END, also free; a zero-paint
+  face under Always is IMPOSSIBLE on plain text with the CI fake — the fixture
+  arms `foldingrange` AND closes a fold through the view's own `toggleFold`
+  (3 fed → 0/3); the no-fold control answers 4/1 (the single hidden hint is
+  ` <h> ` at 0:0 ON TEXT); fold-armed-but-OPEN answers 1/2, the truth at that
+  moment. THE WHEEL (U0-3): ONE `<enum-type>` line and NOTHING else — the
+  I5 nested-type law held exactly (the other TWO copies untouched, zero new
+  `_generated` files, file list STAYS 62); the codegen audit ran THREE times
+  (reconstructed v1.20.0 BEFORE witness, AFTER, restored-after-revert —
+  rejected-set md5 7d0750741faa9081cb20e4097be1d991 byte-identical; **the
+  archived 1825-line baseline FILE IS GONE (it lived in /tmp/opencode,
+  cleaned) and NO transparent count reproduces "1825" at the reconstruction
+  (the raw set is 1844 lines INCLUDING the generator's 8 `*` separator lines
+  and 7 blanks) — the identity claims ride md5/comm against the RECONSTRUCTED
+  witness, and the close record says so plainly instead of quoting the lost
+  figure**; control U-W1 with the line commented out grows the log by EXACTLY
+  FIVE lines all naming `Cannot find type entry for
+  "qmn::view::CodeEditor::InlayHintsMode"`, and that run pinned a face no C++
+  record spelled: PRIVATE view doors DO surface in the rejected log when their
+  type is unresolvable and skip SILENTLY when it resolves). TWO WHEEL REALITY
+  CORRECTIONS my own drafts assumed away, recorded because the next pin
+  author inherits them: **`setInlayHints` SORTS AT THE DOOR by (line,col)** —
+  M5-era paint order; an unsorted feed reads back SORTED (the first smoke run
+  failed MY feed-order pin; the C++ legs already fed sorted); and **an
+  UNREFERENCED transient `qmn.CodeEditor()`'s options() wrapper SEGFAULTS
+  (parity rc 139)** — options is editor-owned, ctor remove="all", the wrapper
+  borrows: hold the editor by a name at every pin site (the law is written at
+  the parity site now). `CodeEditorOptions` is NOT a shim-root export either —
+  **`__all__` stays TEN names**, the options object is reached only through
+  `editor.options()`. THREE wheel controls W2 (flipped count) / W3 (injected
+  `set_inlay_hints_mode` on the shim — the honest-absence loop shouted) / W4
+  (typo'd raw door) all with teeth on COPIES, injector anchors asserted == 1,
+  unmuted baselines green BEFORE and AFTER (the I6 harness law; driver over
+  STDIN, the I6 quoting law). PYDEMO grew the 16th field / 15th options knob:
+  dataclass + apply/collect PAIR + the dialog's combo (row order = enum order,
+  labels/meanings byte-mirrored) + the live face line seeded from the focused
+  editor's OWN count doors; the dialog mirror was probed LIVE on the final
+  wheel. THE CLOSE: the TWO package literals + wheel rebuild + pydemo's FOURTH
+  literal at 1.21.0 together (the I6 wheel-machine bump shape, now STANDING),
+  SHELF literal STAYS 1.2.0 (a view knob is not glue), ctest STAYS TEN entries
+  at 10/10 (final run 135.77 s, wall-clock, never a budget), packaging smoke
+  green (three consumer legs, ZERO `internal_diff` hits), the live clangd
+  probe re-ran PROBE-OK 14 steps (feed face untouched; the ritual, never
+  ctest), the wheel-hash trap hit AGAIN at the rebuild (`uv lock
+  --upgrade-package qmn-native` is the fix). FIFTEEN mutation controls across
+  the car (4 C-V* view + 7 C-A* app + 3 W* wheel + U-W1 codegen), every one
+  with teeth, zero retired, all reverted and re-greened (residue greps clean).
+  NO new ctest entry, NO new chord (the frozen table rides untouched), the
+  frozen surface grew ONLY by the enum knob + two int doors. CAR U1 (virtual
+  space) is OPEN and its opening record — with the semantics questions to the
+  OWNER — must be written BEFORE any U1 code.**
 - The frozen surface widens **only additively** (Gate 1.5 precedent): no new
   view mapping/geometry primitives. **GATE 4 LEDGER catch #1 (car I1,
   2026-11-28) made the first such widening actually NEEDED:

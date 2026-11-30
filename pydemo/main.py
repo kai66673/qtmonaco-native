@@ -9,12 +9,14 @@ for headless smoke runs, failures land in the status bar, never a blocking
 dialog), and the SAME widget underneath: the C++ CodeEditor through the
 shiboken wrappers of the shipped qmn_native wheel.
 
-The settings surface is the FULL fifteen knobs of the C++ demo: the 14
-option knobs ride `options()` (M19/M20/M21/M25) and the 15th, the M24 theme
-preset, rides `theme()` — `CodeEditorTheme` crosses the wheel bindings from
+The settings surface is the FULL sixteen knobs of the C++ demo: the 15
+option knobs ride `options()` (M19/M20/M21/M25, and car U0's inlay display
+mode — the 15th options knob) and the 16th, the M24 theme preset, rides
+`theme()` — `CodeEditorTheme` crosses the wheel bindings from
 wheel 1.6.1 on, so the theme combo is the real thing here too. The 14th
 option knob, the M25 soft-wrap toggle, needs a wheel that carries M25
-(>= 1.7.0; the path dep into dist/ is always current).
+(>= 1.7.0; the path dep into dist/ is always current); the 15th needs the
+U0 enum on the wheel (>= 1.21.0).
 """
 
 from __future__ import annotations
@@ -230,6 +232,29 @@ CURRENT_LINE_LABELS = [
     "\u0424\u043e\u043d \u0438 \u0440\u0430\u043c\u043a\u0430",  # Фон и рамка
 ]
 
+InlayHintsMode = CodeEditor.InlayHintsMode  # GATE 5 car U0: the smart enum on
+# the OWNING class (the I5 nesting shape; U0-1's site correction — the enum is
+# CodeEditor-nested, the public door stays options-only, the M19 rule).
+
+# GATE 5 car U0 (15th options knob): the inlay DISPLAY mode rows, the C++
+# dialog's exact table — row order = enum order (Off, Always, WhileCtrl), and
+# the meanings are the per-mode lines beside the combo (the C++ kInlayMode*).
+INLAY_MODES = [
+    InlayHintsMode.Off,
+    InlayHintsMode.Always,
+    InlayHintsMode.WhileCtrl,
+]
+INLAY_MODE_LABELS = [
+    "\u0421\u043a\u0440\u044b\u0442\u044b",  # Скрыты
+    "\u0412\u0441\u0435\u0433\u0434\u0430",  # Всегда
+    "\u041f\u043e\u043a\u0430 \u0443\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f Ctrl",  # Пока удерживается Ctrl
+]
+INLAY_MODE_MEANINGS = [
+    "\u0441\u043b\u043e\u0439 \u043f\u043e\u0434\u043f\u0438\u0441\u0435\u0439 \u043d\u0435 \u0440\u0438\u0441\u0443\u0435\u0442\u0441\u044f \u0432\u043e\u0432\u0441\u0435",  # слой подписей не рисуется вовсе
+    "\u043f\u043e\u0434\u043f\u0438\u0441\u0438 \u0440\u0438\u0441\u0443\u044e\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e \u0442\u0430\u043c, \u0433\u0434\u0435 \u043f\u043e\u0434 \u043d\u0438\u0445 \u0435\u0441\u0442\u044c \u043f\u0443\u0441\u0442\u043e\u0435 \u043c\u0435\u0441\u0442\u043e",  # подписи рисуются только там, где под них есть пустое место
+    "\u0442\u043e\u0442 \u0436\u0435 \u043d\u0430\u0431\u043e\u0440, \u043d\u043e \u0441\u043b\u043e\u0439 \u0432\u043a\u043b\u044e\u0447\u0451\u043d, \u043f\u043e\u043a\u0430 \u0443\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f Ctrl",  # тот же набор, но слой включён, пока удерживается Ctrl
+]
+
 ThemePreset = CodeEditorTheme.Preset
 
 # M24 theme rows, the C++ dialog's table: Custom is deliberately NOT a row
@@ -261,6 +286,9 @@ class EditorSettings:
     read_only: bool = False
     indent_guides_enabled: bool = True
     soft_wrap_enabled: bool = False  # M25 word wrap (14th options knob)
+    inlay_hints_mode: InlayHintsMode = InlayHintsMode.Always  # U0 (15th
+    # options knob; the DEFAULT is Always — the shipped behavior minus the
+    # overlap the paint policy now removes, the owner's answer at U0's opening)
     code_font: QFont = field(default_factory=demo_default_code_font)
     zoom_factor: float = 1.0
     theme_preset: ThemePreset = ThemePreset.Default
@@ -284,6 +312,7 @@ def apply_settings(editor: CodeEditor, settings: EditorSettings) -> None:
     options.setReadOnly(settings.read_only)
     options.setIndentGuidesEnabled(settings.indent_guides_enabled)
     options.setSoftWrapEnabled(settings.soft_wrap_enabled)  # M25 (14th options knob)
+    options.setInlayHintsMode(settings.inlay_hints_mode)  # U0 (15th options knob)
     options.setCodeFont(settings.code_font)
     options.setZoomFactor(settings.zoom_factor)
 
@@ -312,6 +341,8 @@ def settings_from(editor: CodeEditor) -> EditorSettings:
         read_only=options.isReadOnly(),
         indent_guides_enabled=options.indentGuidesEnabled(),
         soft_wrap_enabled=options.softWrapEnabled(),  # M25
+        inlay_hints_mode=options.inlayHintsMode(),  # U0 (the collect mirror's
+        # mirrored half — the C++ C-A7 control's twin rides through this line)
         code_font=options.codeFont(),
         zoom_factor=options.zoomFactor(),
         theme_preset=editor.theme().kind(),  # M24: live kind, Custom included
@@ -392,6 +423,21 @@ class SettingsDialog(QDialog):
         indent_guides.setChecked(initial.indent_guides_enabled)
         soft_wrap = QCheckBox("\u041f\u0435\u0440\u0435\u043d\u043e\u0441 \u0434\u043b\u0438\u043d\u043d\u044b\u0445 \u0441\u0442\u0440\u043e\u043a \u043f\u043e \u0441\u043b\u043e\u0432\u0430\u043c", self)
         soft_wrap.setChecked(initial.soft_wrap_enabled)  # M25 (14th options knob)
+        # GATE 5 car U0 (15th options knob): the mode combo (row order = enum
+        # order) + the LIVE LINE — the C++ EditorSettingsDialog's pair. The
+        # attributes are kept BEFORE the connect/setIndex because the seeded
+        # index change FIRES the handler (the C++ seed-after-connect order).
+        inlay_mode = QComboBox(self)
+        for inlay_label in INLAY_MODE_LABELS:
+            inlay_mode.addItem(inlay_label)
+        inlay_face = QLabel(self)
+        inlay_face.setWordWrap(True)
+        self._inlay_combo = inlay_mode
+        self._inlay_face = inlay_face
+        self._inlay_seed = ""  # the app-composed counts sentence, kept for the
+        # re-compose with each meaning (the C++ inlayFaceSeed_)
+        inlay_mode.currentIndexChanged.connect(self._update_inlay_face)
+        inlay_mode.setCurrentIndex(_index_of(INLAY_MODES, initial.inlay_hints_mode))
         tab_focus = QCheckBox("Tab \u043f\u0435\u0440\u0435\u0432\u043e\u0434\u0438\u0442 \u0444\u043e\u043a\u0443\u0441 (\u043d\u0435 \u043e\u0442\u0441\u0442\u0443\u043f)", self)
         tab_focus.setChecked(initial.tab_changes_focus)
         overview_ruler = QCheckBox("\u041b\u0438\u043d\u0435\u0439\u043a\u0430 \u043e\u0431\u0437\u043e\u0440\u0430 \u0441\u043f\u0440\u0430\u0432\u0430", self)
@@ -408,6 +454,8 @@ class SettingsDialog(QDialog):
         text_form.addRow(auto_close)
         text_form.addRow(indent_guides)
         text_form.addRow(soft_wrap)  # M25 (14th options knob)
+        text_form.addRow("\u041f\u043e\u0434\u043f\u0438\u0441\u0438 (inlay):", inlay_mode)  # U0
+        text_form.addRow(inlay_face)  # the live line (app-seeded face)
         text_form.addRow(tab_focus)
         text_form.addRow(overview_ruler)
         text_form.addRow(scroll_past_end)
@@ -442,6 +490,19 @@ class SettingsDialog(QDialog):
             "read_only": read_only,
         }
 
+    def set_inlay_hints_face(self, face: str) -> None:
+        """The C++ seed door: the NUMBERS are the app's (the view's own count
+        doors), the dialog counts nothing and re-composes the meaning line."""
+        self._inlay_seed = face
+        self._update_inlay_face()
+
+    def _update_inlay_face(self) -> None:
+        text = "\u0440\u0435\u0436\u0438\u043c: " + INLAY_MODE_MEANINGS[
+            self._inlay_combo.currentIndex()]  # режим: <meaning>
+        if self._inlay_seed:
+            text = self._inlay_seed + " \u00b7 " + text
+        self._inlay_face.setText(text)
+
     def settings(self) -> EditorSettings:
         result = EditorSettings(
             line_numbers_mode=LINE_MODES[self._line_numbers.currentIndex()],
@@ -451,6 +512,7 @@ class SettingsDialog(QDialog):
             code_font=self._seed_font_result(),
             zoom_factor=self._zoom.value(),
             theme_preset=THEME_PRESETS[self._theme_combo.currentIndex()],  # M24
+            inlay_hints_mode=INLAY_MODES[self._inlay_combo.currentIndex()],  # U0
         )
         for name, check in self._checks.items():
             setattr(result, name, check.isChecked())
@@ -595,6 +657,14 @@ class MainWindow(QMainWindow):
         editor = self._current_editor()
         initial = settings_from(editor) if editor is not None else self._settings
         dialog = SettingsDialog(self, initial)
+        # GATE 5 car U0: the live line beside the mode combo, seeded from the
+        # FOCUSED editor's own count doors (the numbers are the view's; the
+        # demo never counts hints any more than the IDE does — C-A5's law).
+        if editor is not None:
+            dialog.set_inlay_hints_face(
+                "\u0432 \u0440\u0435\u0434\u0430\u043a\u0442\u043e\u0440\u0435: \u043f\u043e\u043a\u0430\u0437\u0430\u043d\u043e %d, \u0441\u043a\u0440\u044b\u0442\u043e %d"
+                % (editor.paintedInlayHintCount(), editor.hiddenInlayHintCount())
+            )
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self._apply_template(dialog.settings())
 

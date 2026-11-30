@@ -113,6 +113,24 @@
                  costs an extra wrapper TU and the alias then behaves like a
                  plain value object instead of a flag set. -->
             <enum-type name="FindFlag" flags="FindFlags"/>
+            <!-- CAR U0 (the USE train, 2026-11-30, the owner's answer (3) at
+                 the U0 opening: the knob CROSSES NOW): the inlay display mode,
+                 nested in CodeEditor exactly like BaseChangeKind's shape (the
+                 nesting was corrected at U0-1 — an options-nested scoped enum
+                 is impossible, the include cycle). ONE line, NO TU of its own:
+                 Shiboken 6.8 emits the smart enum (Q_ENUM) inside CodeEditor's
+                 existing TU, and the header is ALREADY in the generator's input
+                 set — the third copy (build_in_container.sh's header list) and
+                 the _generated TU list (bindings/CMakeLists.txt) need NO edit,
+                 the I5 shape in the law's exact words. The doors that need it
+                 were added at U0-1 (CodeEditorOptions' setter/getter/signal all
+                 speak CodeEditor::InlayHintsMode): WITHOUT this entry the
+                 generator would drop all three by "Cannot find type entry" and
+                 the rejected log would grow by exactly those lines — the
+                 audit-at-U0-3 reads the log BOTH ways (with the entry: the set
+                 is BYTE-IDENTICAL to the archived 1.20.0's 1825 lines and the
+                 file list stays 62, because the enum rode). -->
+            <enum-type name="InlayHintsMode"/>
 
             <!-- resetPerfStats() is removed explicitly; perfStats() needs no
                  rule at all: its return type qmn::view::CodeEditor::PerfStats

@@ -203,6 +203,82 @@ def run_checks() -> int:
     assert gut.clearBaseText() is None
     assert gut.baseMarksStatus() == Marks.NoBase and gut.baseChanges() == []
 
+    # --- car U0 (1.21.0): the inlay display mode + the count doors from Python.
+    # THE WHEEL LEGS MIRROR FACES THE LIBRARY ALREADY PINS (the J3 law — mirror
+    # at the LIBRARY face first, and here U0-1 ran FIRST: every anchor face,
+    # the Off mode gate and the count contract below already pass in C++); the
+    # genuinely-new wheel crossings pinned here are the ENUM as a signal value,
+    # and a QVector<InlayHint> record list FED from Python (the first
+    # decoration-record feed this file performs — decoration records crossed at
+    # G1 but were never walked from Python until now). A FRESH editor: the
+    # document/signal legs above stay undisturbed.
+    inl = qmn.CodeEditor()
+    Um = qmn.CodeEditor.InlayHintsMode  # the smart enum on the OWNING class —
+    # the I5 BaseChangeKind shape exactly as the U0-1 site correction promised
+    # (CodeEditor-nested; the public door stays options-only, the M19 rule)
+    import _qmn  # the identity pair, the J3 shape (see the diff-leg below):
+    assert _qmn.qmn.view.CodeEditor.InlayHintsMode is Um  # the enum that rides
+    # CodeEditor's existing TU is THE type the doors speak, both ways
+    iopt = inl.options()
+    assert iopt.inlayHintsMode() == Um.Always  # the shipped DEFAULT through
+    # the wheel — the owner's answer at the gate opening, read from Python
+    mode_hits = []
+    iopt.inlayHintsModeChanged.connect(mode_hits.append)
+    iopt.setInlayHintsMode(Um.Always)  # same value: NO emission (the knob
+    assert mode_hits == []            # discipline, the wrap leg's shape)
+    iopt.setInlayHintsMode(Um.Off)
+    iopt.setInlayHintsMode(Um.WhileCtrl)
+    iopt.setInlayHintsMode(Um.Always)
+    assert mode_hits == [Um.Off, Um.WhileCtrl, Um.Always], mode_hits
+    # ^ the enum crosses as a SIGNAL VALUE too — and the values arrive as
+    # members of the nested enum class (isinstance, not a copy of an int):
+    assert all(isinstance(m, Um) for m in mode_hits), mode_hits
+
+    # THE POLICY AND THE COUNT DOORS, fed FROM PYTHON through the producer's
+    # one door (the single-writer law: the view NEVER rewrites the fed list —
+    # the last two legs below are the byte-equality law's wheel edition).
+    # THE FIXTURE mirrors the U0-1 C++ numbers: "alpha beta\ngamma" — an EOL
+    # anchor paints FREE (the producer-blind face that lets a DapHub value
+    # hint through — a face, not an exception), an anchor ON TEXT is HIDDEN,
+    # never shifted, never clamped (the overlap the car exists for):
+    Hint = qmn.CodeEditor.InlayHint
+    inl.setPlainText("alpha beta\ngamma\n")
+    h_eol_a = Hint(); h_eol_a.line, h_eol_a.col, h_eol_a.text = 0, 10, "1"
+    h_ontext = Hint(); h_ontext.line, h_ontext.col, h_ontext.text = 0, 0, "x"
+    h_eol_b = Hint(); h_eol_b.line, h_eol_b.col, h_eol_b.text = 1, 5, "2"
+    # PINNED REALITY (this leg's FIRST wheel run caught the ASSUMPTION, not a
+    # wheel defect — the C++ legs at U0-1 already re-fed sorted, the door itself
+    # is the sorter, an M5-era paint-order sort inside setInlayHints): FEED the
+    # hints UNSORTED from Python and the read-back comes back SORTED by
+    # (line, col). The door sorts; the view never rewrites afterwards.
+    inl.setInlayHints([h_eol_a, h_ontext, h_eol_b])
+    rows = [(h.line, h.col, h.text) for h in inl.inlayHints()]
+    assert rows == [(0, 0, "x"), (0, 10, "1"), (1, 5, "2")], rows
+    # record VALUE equality from the wheel (the I6 lesson spent on an M5-era
+    # record — the InlayHint operator== was defaulted since M5, and a read-
+    # back COPY compares TRUE against the record handed IN only if __eq__ rode):
+    assert inl.inlayHints()[0] == h_ontext
+    fed = [h_ontext, h_eol_a, h_eol_b]  # the sorted shape of the same feed
+    inl.setInlayHints(fed)  # the single-writer re-feed face (the U0-1 C++
+    assert inl.inlayHints() == fed  # leg's shape): sorted IN, byte-equal read-back
+    assert inl.paintedInlayHintCount() == 2 and inl.hiddenInlayHintCount() == 1
+    iopt.setInlayHintsMode(Um.Off)
+    assert inl.paintedInlayHintCount() == 0 and inl.hiddenInlayHintCount() == 3
+    iopt.setInlayHintsMode(Um.WhileCtrl)
+    assert inl.paintedInlayHintCount() == 0 and inl.hiddenInlayHintCount() == 3
+    # ^ the HONEST WhileCtrl face from Python: this process holds no Ctrl, and
+    # this leg NEVER synthesizes a key press through the wheel — the Ctrl
+    # counter is U0-1's C++ face (named-locals key events + mutation controls
+    # C-V3/C-V4). The wheel shows the mode VALUE reaches the paint gate at all;
+    # the counter's mechanics stay where they are pinned.
+    iopt.setInlayHintsMode(Um.Always)
+    assert inl.paintedInlayHintCount() == 2 and inl.hiddenInlayHintCount() == 1
+    assert inl.inlayHints() == fed
+    # ^ HIDE IS PAINT POLICY, wheel edition: after a whole Off<->Always round
+    # the FED LIST is still the records as fed (the door's sort happened AT the
+    # door, M5-era) — the view never called setInlayHints on itself, never
+    # cleared, never re-touched the list on its own.
+
     copies = loaded_libs("libQt6Core.so")
     print(f"qmn module: {qmn.__file__}")
     print(f"signals:    {seen}")

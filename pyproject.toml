@@ -17,16 +17,16 @@ requires = [
 
 [project]
 name = "qmn-native"
-version = "1.20.0" # THE SECOND of the package's exactly two version literals
+version = "1.21.0" # THE SECOND of the package's exactly two version literals
                    # (the first is `project(... VERSION)` in CMakeLists.txt); the
                    # 1.9.0 close found them drifted, so a close bumps BOTH in one
                    # commit, and the wheel's version IS this one (AGENTS.md).
-                   # CAR I6 DEVIATION, RECORDED: the pair was taken to 1.20.0 at
-                   # machine J3 (the wheel crossing), NOT at the car's close,
-                   # because the crossing needs a WHEEL to probe and a wheel whose
-                   # version never ships is the artifact ambiguity the 1.8.0/1.9.0
-                   # drifts were made of. Both literals still move TOGETHER, which
-                   # is the law the 1.9.0 audit actually pinned.
+                   # CAR I6 DEVIATION, RECORDED, AND CAR U0 RIDES THE SAME
+                   # SHAPE: the pair moves at the WHEEL machine (I6's J3 / U0's
+                   # U0-3), because a crossing needs a wheel to probe and a
+                   # wheel whose version never ships is the artifact ambiguity
+                   # the 1.8.0/1.9.0 drifts were made of. Both literals still
+                   # move TOGETHER, the law the 1.9.0 audit actually pinned.
 description = "Native Qt6 code-editor widget exposed to PySide6 (drop-in target for qtmonaco.Monaco)"
 # PEP 639: the wheel's license covers OUR code only (the C++ package carries
 # the same LICENSE); PySide6/Qt and the vendored MIT tree-sitter keep their

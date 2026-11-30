@@ -3348,7 +3348,8 @@ measurements section — they are WHY the face exists, not a budget.
   is ` <h> ` at 0:0, anchored ON TEXT — while a second, unarmable reading
   (foldingrange armed, fold left OPEN) answers the intermediate truth 1/2;
   each number is the truth AT THAT MOMENT, no race papered over.**
-- **U0-3 WHEEL + CLOSE**: typesystem `<enum-type>` + container `--codegen` audit
+- **U0-3 WHEEL + CLOSE** (CLOSED at this car's close, 2026-11-30): typesystem
+  `<enum-type>` + container `--codegen` audit
   read BOTH ways (file list UNCHANGED at 62 — the enum rides the existing TU;
   rejected log BYTE-IDENTICAL at 1825); smoke/parity legs pin the enum members
   + the knob roundtrip through the REPAIRED wheel; pydemo's settings mirror
@@ -3356,6 +3357,43 @@ measurements section — they are WHY the face exists, not a budget.
   TWO package literals + the wheel rebuild + pydemo's fourth literal TOGETHER
   to **1.21.0** (the 1.9.0 audit law), shelf literal STAYS 1.2.0 (a view knob
   is not glue), ctest STAYS TEN entries.
+  **U0-3 AT THE SITE, THREE CORRECTIONS THE RUNS EARNED (live-record
+  exception): (a) the "rejected log BYTE-IDENTICAL at 1825" figure LOST ITS
+  ARCHIVE (the J3 logs lived in /tmp/opencode, cleaned) and NO transparent
+  counting reproduces 1825 at the reconstructed baseline — the audit therefore
+  rode a RECONSTRUCTED BEFORE witness (v1.20.0-tag worktree, same image, same
+  script; raw set 1844 lines INCLUDING the generator's 8 `*` separator lines
+  and 7 blanks, md5 of the sorted set 7d0750741faa9081cb20e4097be1d991) and
+  the identity claims are stated against THAT witness, md5/comm-style, never
+  against the lost figure; control U-W1 (the enum line commented out) grows
+  the log by EXACTLY FIVE lines all naming `Cannot find type entry for
+  "qmn::view::CodeEditor::InlayHintsMode"` — Options' setter/getter/signal AND
+  CodeEditor's private setter/getter (the PRIVATE doors DO surface when their
+  type is unresolvable, and skip SILENTLY when it resolves — a wheel fact the
+  C++-side records never spelled), file list still 62, reverted re-run
+  restores the md5 exactly. (b) SET-INLAY-HINTS SORTS AT THE DOOR by
+  (line,col), an M5-era paint-order sort — my first smoke draft assumed feed
+  order and the WHEEL caught the assumption (the C++ legs already fed sorted);
+  the leg now pins both faces (unsorted feed → sorted read-back; sorted
+  re-feed → list `==`). (c) AN UNREFERENCED TRANSIENT EDITOR'S options()
+  WRAPPER SEGFAULTS (parity rc 139 on first fixed run) — the ctor is
+  remove="all", the wrapper borrows, the editor must OUTLIVE every options
+  call at the pin site; the law is now written where the next wheel user
+  reads it. `CodeEditorOptions` is NOT a shim-root name — `__all__` stays TEN;
+  the knob's presence is pinned through editor.options(), the only reachable
+  route.**
+
+**CAR U0 CLOSED 2026-11-30 at 1.21.0** — the full close record is the U0-3
+close commit's message (the U0-1/U0-2 records rode d4e0095/cc2f9d9); the
+wheel controls W2/W3/W4 ran with teeth on copies with the injector anchors
+asserted and both baselines green before and after; pydemo's dialog mirror was
+probed LIVE on the final wheel (seed + meaning lines, combo roundtrip, the
+count doors answering under the applied mode); the live clangd probe re-ran
+PROBE-OK 14 steps (the feed face untouched by this car — the ritual, never
+CI); packaging smoke re-ran against the installed 1.21.0 (three consumer legs
+green, ZERO `internal_diff` hits). **THE TRAIN ROLLS TO CAR U1 (virtual
+space) — its opening record gets written BEFORE any U1 code, and its
+semantics questions go to the owner at that opening.**
 
 **NOT IN U0 (recorded, nothing implied):** virtual space (U1 — hints inside a
 line stay ABSENT, not overlapping: the measured 0-vs-63% paint-share states the

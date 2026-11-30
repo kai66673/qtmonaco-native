@@ -313,6 +313,64 @@ def check_parity() -> int:
     assert not hasattr(qmn.LineDiff, "diff_lines")
     assert not hasattr(qmn.WordDiff, "diff_words")
 
+    # --- car U0 (1.21.0): the inlay DISPLAY MODE is an honest ABSENCE on the
+    #  shim, and a REAL presence on the raw classes — the pair read BOTH ways. --
+    # qtmonaco's audited face carries NO inlay-hints surface AT ALL, let alone a
+    # display-mode knob (the symptom that OPENED this car — hints overpainting
+    # text — is native-stack reality; the web editor's hints ride its own layout
+    # and never collided with text this way). So `qmn.Monaco` grows NOTHING, and
+    # a name like `set_inlay_hints_mode` would be the fake parity hook this test
+    # exists to refuse. The knob crosses RAW (the owner's answer (3) at the U0
+    # opening): the smart enum nests in `qmn.CodeEditor` (the I5 BaseChangeKind
+    # shape — Q_ENUM, no TU of its own, rides the owner's existing TU, the
+    # U0-1 site-corrected nesting), and the public doors are plain-typed on the
+    # ALREADY-bound `qmn.CodeEditorOptions` (m7's precedent for the doors).
+    for u0_shim in (
+        "set_inlay_hints_mode",
+        "inlay_hints_mode",
+        "set_inlay_hints",
+        "inlay_hints",
+    ):
+        assert not hasattr(ed, u0_shim), u0_shim
+        assert not hasattr(qmn.Monaco, u0_shim), u0_shim
+    # THE EDITOR IS HELD BY A NAME. This looks like a style choice and is a
+    # LIFETIME LAW the first fixed parity draft paid for with a SEGFAULT
+    # (rc 139, caught here so the next wheel user reads it instead of finding
+    # it): `options()` hands out an EDITOR-OWNED wrapper (the ctor is
+    # remove="all" — the shiboken wrapper borrows; an unreferenced transient
+    # `qmn.CodeEditor()` dies at expression end and touching its options
+    # after that is a use-after-free). Every U0 wheel pin, pydemo included,
+    # keeps the editor referenced for exactly this reason.
+    u0ed = qmn.CodeEditor()
+    u0opt = u0ed.options()
+    for u0_raw in (
+        "setInlayHintsMode",   # the public door trio rides the options OBJECT
+        "inlayHintsMode",      # — reachable exactly as the M19 contract says,
+        "inlayHintsModeChanged",  # through editor.options()
+    ):
+        assert hasattr(u0opt, u0_raw), u0_raw
+    for u0_raw in (
+        "InlayHintsMode",         # the smart enum on the OWNING class
+        "paintedInlayHintCount",  # U0-1's two plain-int count doors
+        "hiddenInlayHintCount",
+    ):
+        assert hasattr(qmn.CodeEditor, u0_raw), u0_raw
+    assert not hasattr(qmn, "InlayHintsMode")  # NESTED, like every other enum:
+    # the smart enum attaches to its owner class, never the module root
+    assert not hasattr(qmn, "CodeEditorOptions")  # PINNED REALITY my own first
+    # parity draft ASSUMED away (caught by the wheel run, not by a defect): the
+    # options CLASS name is not a shim-root export either — __all__ stays TEN
+    # names (J3's count), the options object is reached through editor.options()
+    # and its ctor is remove="all" (editor-owned). Nothing crossed the root by
+    # accident, and the knob's presence above is pinned through the ONLY route
+    # a Python user can take.
+    um = qmn.CodeEditor.InlayHintsMode
+    assert um.Off < um.Always < um.WhileCtrl  # member set + order from Python
+    assert u0opt.inlayHintsMode() == um.Always
+    # the shipped DEFAULT read through the wheel (the Always law), and the
+    # TYPE face — the door returns a member OF the nested enum class:
+    assert isinstance(u0opt.inlayHintsMode(), um)
+
     # --- M8 parity wrap (1.8.0): custom actions + workspace config ---------
     # The two hooks whose semantics survive the native stack. The trigger
     # itself is a Qt-menu event that would block an offscreen run in
