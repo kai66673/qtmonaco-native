@@ -19,7 +19,8 @@ policy (CLOSED 2026-11-30 at 1.21.0 — see the U0 bullet below)** → **U1 virt
 space (DEFERRED BY THE OWNER AT ITS OWN OPENING, 2026-11-30, zero code written —
 see the U1 bullet below)** → U2 settings (app file + `.qmn/settings.json`, with
 LEDGER catch #6: THE IDE HAS NO SAVE FACE AND EVERY TAB OPENS DIRTY — **THE OPEN
-CAR**) → U3 the
+CAR, OPENED 2026-12-01 WITH ITS OPENING RECORD WRITTEN BEFORE ANY CODE — see the
+U2 bullet below**) → U3 the
 diff TAB (blame and the diff panel are owner-LIFTED exclusions at this opening)
 → U4 blame per-tab mode. Read that opening record before any USE work, AND
 write the NEXT car's opening record (semantics questions to the owner) BEFORE
@@ -748,10 +749,120 @@ steps PROBE-OK on clangd 23.1.5) →
   parse is NOT an answered question; every owner-facing set from here rides the
   owner's language, with a worked example and the cost of each option. **CAR U2
   IS THE OPEN CAR** (settings + session + LEDGER catch #6's save face): its
-  opening record gets written BEFORE any U2 code, its questions go out in Russian
-  with worked examples (the precedence table as DATA, the save door and the
-  no-chord question, the session file's home), and it ships NO `virtualSpace`
-  knob — the feature it would toggle does not exist.
+  opening record was written BEFORE any U2 code, its questions went out in Russian
+  with worked examples and were ANSWERED on 2026-12-01 (the answer set and the six
+  measurements they were taken from live in U2's opening record), and it ships NO
+  `virtualSpace` knob — the feature it would toggle does not exist.
+- **CAR U2 OPENED 2026-12-01 — SETTINGS + SESSION + THE SAVE FACE; the opening
+  record (PLAN's "Car U2" section) was written BEFORE any U2 code and is the
+  contract.** WHAT THE OPENING MEASURED (six scratch probes in `/tmp/opencode/`,
+  logs `u2-cost-1.log` … `u2-cost-10-intern2.log`, never committed, never ctest):
+  **the cost of opening a tab is NOT the file, NOT the parse and NOT the LSP** — 12
+  real C++ tabs through the IDE's own doors cost 74.5 ms/tab in a git tree and 63.3
+  ms/tab with NO repo (the ~11 ms delta is I5's git face), while the SAME bytes
+  renamed `.txt` cost **0.5 ms/tab** — the control that gives the zeros teeth. The
+  stage split: read 0.14–1.0 ms, `setPlainText` 0.02–0.25 ms,
+  `ProjectSession::openDocument` (the lazy-clangd edge) 0.05–0.9 ms,
+  **`setLanguage("cpp")` 67–90 ms**. Size does not enter because an offscreen view
+  has an EMPTY parse window (car D). The attach is **PER ENGINE, not per process**:
+  six fresh documents each pay ~65–77 ms, a same-engine re-set costs 1 µs, and
+  per-language totals on fresh documents run cpp 65–77 / javascript 11–17 / python
+  8–11 / c 5–8 / json 0.04 ms, unknown id 4–7 µs (the honest refusal already costs
+  nothing). INSIDE the attach, two `ts_query_new` calls are ~90%: highlights (4 280
+  shipped bytes) 53.3–60.9 ms + the composed 22-name fold query (534 bytes)
+  8.9–10.6 ms, while the compose is 0.04 ms, the capture-name loop 0.000 ms and the
+  two `match?` regex compiles 0.04 ms — so **the per-engine residual is 2.5–3.1 ms,
+  measured in ONE process, not subtracted across processes**. THE MEMORY PRICE OF
+  THE FIX WAS EARNED ON THE SECOND ATTEMPT (the first run measured its own
+  allocator — 126 KB/entry at 40 copies vs 34.8 at 200, non-linear, RSS never
+  dropped after delete: it earned NOTHING, and the record says so); the slope design
+  with a json control in the SAME process reads **~14–16 KB per interned compiled
+  cpp query MARGINAL** (the first batch rides a fresh arena: 194 KB/copy for the
+  first 25) and **0.0 KB/entry for the 512-byte json query** — cost rides query
+  SIZE, not object count, and the entry count is bounded by USER-initiated grammar
+  loads, never by tabs. THE SETTINGS/SESSION FILES ARE NOT A COST AXIS AT ALL: a
+  17-field settings document is 389 bytes compact / 493 pretty and parses in 2 µs;
+  a 12-tab session payload is 1 065 bytes, written in 47 µs, read+parsed in 20 µs;
+  `QMainWindow::saveState()` for the real docks is **184 bytes raw / 248 base64**,
+  byte-identical to the gate opening's witness. **AN ANSWER THE OWNER CHANGED AT
+  THIS OPENING, RECORDED AS A SWAP, NOT A SILENT FIX:** his first answer for session
+  restore was "лениво", given before the residual was measured; lazy then buys only
+  2.5–3.1 ms/tab and costs a new face to pin ("what does a restored tab show before
+  its first focus"), so he took EAGER + the per-language cache instead. THE GATE
+  OPENING'S PRE-NAMED `kSessionWriteDebounceMs` **DOES NOT EXIST in this car** — the
+  owner chose writing at window close and project switch over a timer, so there is
+  no debounce to wait on and catch #4's face-law has nothing to govern here. THE
+  FIVE ANSWERS: (1) **the save WRITES the file** — one door + one palette row +
+  `Ctrl+S`, allowed because the view's frozen table binds NO `Key_S` EVER (zero
+  `Qt::Key_S` case labels — the audit runs as a leg with the negative control that a
+  bare `s` MUST type; I5's no-chord rule for a DESTRUCTIVE act is NOT copied by habit
+  to a constructive one, and the chord's PRESENCE is pinned as data the way revert's
+  ABSENCE was); NO autosave ever; `markSaved()` right after every load (NO API
+  widening — `CodeDocument::markSaved()` is already PUBLIC and the app reaches it
+  through `document()`); the tab's dirty marker; every failure refuses BY NAME under
+  a `save-` vocabulary. (2) session restore EAGER + cache, cap `kSessionMaxTabs = 16`
+  as a NAMED constant with the excess COUNTED AND SHOWN. (3) session home
+  `.qmn/session.json` at the project root, content = tabs (path/caret/active) +
+  `saveState()`, and the app's OWN files join the tree-paint AND rename-candidate
+  exclusions (the I6 fixture lesson: an uncommitted `.qmn/tasks.json` in a scratch
+  repo IS itself a candidate row). (4) the precedence table AS DATA — view defaults →
+  ONE app path `$XDG_CONFIG_HOME/qmn-ide-demo/settings.json` (absence is NOT an
+  error, no message) → project `.qmn/settings.json` → an explicit `--settings <file>`
+  whose absence makes the ask impossible (LOUD, nonzero exit, the `--git-report`
+  posture); a malformed file REFUSES LOUDLY BY NAME (the `tasks.json` posture, NOT
+  `lsp.json`'s silence) because a human wrote it; unknown keys refuse by name; **all
+  16 `EditorSettings` fields get a lever** (font, `themePreset` and `readOnly`
+  included) because `EditorSettings` IS the template. (5) **THE LANGUAGE ENTITY, THE
+  OWNER'S OWN WORDS: "в реестре не объекты языков, а фабрики классов языков; парсинг
+  query происходит при инстанцировании объекта класса (в конструкторе), по
+  необходимости, лениво" — AND THE OWNER NOTED HE PROPOSED IT EARLIER; NO SUCH RECORD
+  EXISTS IN THIS TREE** (searched `PLAN.md`/`PLAN-archive.md`/`AGENTS.md`; nearest
+  neighbours are M23's language-scoped properties and the post-1.8.0 runtime-
+  extensible grammar registry), so this car OPENS it as an owner decision. The
+  search's real yield is the reason the entity is needed by WORK: "the language"
+  lives in FOUR unjoined homes — the view's `LangEntry` (grammar fn + query TEXT +
+  `foldNodes` + role overrides), `LanguageProperties` (one per id per VIEW), the
+  glue's suffix→language map (`ProjectSession::languageForSuffix`, fed by
+  `.qmn/lsp.json`'s `languages`), and NOTHING app-side. THE CONTRACT THAT ANSWER
+  FORCES, named before code: an internal, NON-public, NON-bound `Language` object
+  (wheel untouched, three copies untouched, shelf literal untouched) holding the
+  `TSLanguage*` + the COMPILED highlights `TSQuery` + the COMPILED fold `TSQuery`
+  + the capture-name→kind table + the predicates, IMMUTABLE after construction; the
+  registry holds FACTORIES + entry data and instantiates ON DEMAND, the first engine
+  that asks pays; `TSQuery` is immutable in tree-sitter (cursors are separate), so
+  sharing is legal, and the MUTABLE half — parser, tree, viewport windows, folds,
+  spans — stays per engine. **INTERNING BY (`TSLanguage*`, query-text bytes), because
+  otherwise a COLOR KNOB would cost a 53–61 ms COMPILE**: `setCaptureRole` changes no
+  text, so the compiled queries ride across generations and only the kind table and
+  predicates rebuild (measured 0.000 / 0.04 ms) — that is the owner's "по
+  необходимости, лениво" spent where it bites: a parse happens for a NEW query TEXT or
+  a NEW grammar, never for a color change, never per document, never for a language
+  nobody opens. LIFETIME is **never-delete** (live engines hold raw pointers; ~14–16
+  KB per interned query; the count is user-bounded) — the same stance the registry
+  already takes for grammar libraries, recorded as a leak SHAPE rather than smoothed.
+  MACHINE ORDER IS A COST LAW, NOT A PREFERENCE: **U2-1 (the factory registry) runs
+  FIRST**, because `kSessionMaxTabs` is picked from the post-cache curve and a cap
+  chosen before the fix would freeze a number about a cost the car removes; then
+  U2-2 the save face (catch #6 CLOSES at this car's close, and its all-open-dirty pin
+  FLIPS to all-open-clean as a named PAIR, never a silent edit of the old pin), U2-3
+  the settings chain (`XDG_CONFIG_HOME` swapped AND restored before any further
+  claim — I5's PATH-swap law; and the IDE NEVER writes a settings file silently — the
+  `.clangd` never-write posture pinned as an absence), U2-4 the session (the I3
+  "session open lands BEFORE `tabs_->addTab()`" order law rides as a TRIPWIRE, the
+  caret restore spends catch #1's `setSelection` — the third car to use it, no new
+  view API). **WHAT U2 CHANGES NOWHERE ELSE: NO public view API, so the codegen audit
+  is EXPECTED BYTE-IDENTICAL (the I5 shape, read BOTH ways), NO new chord beyond the
+  save's, ctest STAYS TEN, NO new library (the settings/session readers are app TUs
+  in `qmn_ide_app`, QtCore-only, the `GitFace` precedent), no live-clangd ctest
+  dependency.** ONE SCRATCH SIMPLIFICATION NAMED SO IT IS NOT RE-QUOTED: the
+  fold-query cost for `c`/`json` was measured over the CPP node list, so those two
+  numbers are an UPPER BOUND; the cpp fold number IS the shipped shape (20 of
+  `kFoldCpp`'s 22 names compose; json rejects all 22 → composed source EMPTY →
+  `foldQuery_ = nullptr` → folding on the indent scan alone, which is also the
+  witness that `composeFoldQuery`'s grammar filter works). And the outlier face the
+  first `u2_ts_split` run printed (487 / 506 ms for the cpp `query_new`, 37 ms for
+  c's) is a one-off: two re-runs of the SAME binary read 60–64 ms and 4.6–5.4 ms —
+  the car D law re-taught, an interleaved pair from one build, never a lone run.
 - The frozen surface widens **only additively** (Gate 1.5 precedent): no new
   view mapping/geometry primitives. **GATE 4 LEDGER catch #1 (car I1,
   2026-11-28) made the first such widening actually NEEDED:
