@@ -500,6 +500,14 @@ void MainWindow::editSettings()
         initial = collectSettings(current);
 
     EditorSettingsDialog dialog(this, initial);
+    // GATE 5 car U0: the live line beside the mode combo, seeded from the
+    // focused editor's OWN count doors (the numbers are the view's; the demo
+    // never counts hints any more than the IDE does).
+    if (CodeEditor* current = currentEditor())
+        dialog.setInlayHintsFace(
+            QStringLiteral("в редакторе: показано %1, скрыто %2")
+                .arg(current->paintedInlayHintCount())
+                .arg(current->hiddenInlayHintCount()));
     if (dialog.exec() == QDialog::Accepted)
         applyEditorSettings(dialog.settings());
 }

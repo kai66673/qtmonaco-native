@@ -14151,5 +14151,22 @@ void TestCodeEditor::inlayPolicyPaintInkProbeHidesTheRefusedAnchor()
     }
 }
 
+// ================= GATE 5 car U0: THE MUTATION CONTROLS, RECORD (U0-1 VIEW)
+// A pointer, not a test — the runs and their witnesses belong to PLAN's U0-1
+// close record. All four ran against the built tree, each REVERTED by a
+// targeted patch of the removed line (never a checkout — the I6 law), each
+// re-greened after its revert:
+//   C-V1 paint drops the anchor-fit skip  -> the ink probe FAILS at the
+//        ABSENCE pin while the state legs stay green (the paint half is not
+//        carried by the counters);
+//   C-V2 paint drops the mode gate        -> the ink probe FAILS at the
+//        BLINDNESS pin (both frames paint, the pixel diff is zero);
+//   C-V3 the release clamp removed        -> WhileCtrl FAILS at the RE-ARM
+//        pin (the earlier "still 0" leg alone IS the vacuous reading — the
+//        teeth pin was written before running, and this control proves why);
+//   C-V4 the autoRepeat guard removed     -> WhileCtrl FAILS at the first
+//        post-release pin.
+// Four runs, four with teeth, zero retired as vacuous.
+
 QTEST_MAIN(TestCodeEditor)
 #include "tst_codeeditor.moc"

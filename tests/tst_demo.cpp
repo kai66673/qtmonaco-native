@@ -111,6 +111,7 @@ private:
         s.readOnly = true;
         s.indentGuidesEnabled = false; // M21 (13th knob)
         s.softWrapEnabled = true;      // M25 (14th options knob)
+        s.inlayHintsMode = CodeEditor::InlayHintsMode::WhileCtrl; // U0 (15th)
         s.themePreset = CodeEditorTheme::Preset::Dark; // M24 (14th knob)
         QFont font = demoDefaultCodeFont(); // same family/strategy (the
         font.setPixelSize(20);              // NO-hinting rule survives)
@@ -186,6 +187,7 @@ private slots:
         QCOMPARE(def.readOnly, o->isReadOnly());
         QCOMPARE(def.indentGuidesEnabled, o->indentGuidesEnabled()); // M21
         QCOMPARE(def.softWrapEnabled, o->softWrapEnabled());         // M25
+        QVERIFY(def.inlayHintsMode == o->inlayHintsMode());          // U0 (15th)
         QVERIFY(def.themePreset == fresh.theme()->kind()); // M24: default
                                                            // preset = fresh kind
         // M20: the font tripwire is STRICTER than a pixel check — the
@@ -287,6 +289,22 @@ private slots:
             QVERIFY(dialog.settings().themePreset == CodeEditorTheme::Preset::Default);
         }
 
+        // GATE 5 car U0 (the 15th options knob): the inlay-mode rows walk
+        // both ways; row order IS the enum order, and the enum is closed —
+        // all three rows carry labels and meaning lines, so there is no
+        // clamp case here (unlike Custom-for-theme).
+        static constexpr CodeEditor::InlayHintsMode kInlayModes[] = {
+            CodeEditor::InlayHintsMode::Off,
+            CodeEditor::InlayHintsMode::Always,
+            CodeEditor::InlayHintsMode::WhileCtrl,
+        };
+        for (const CodeEditor::InlayHintsMode mode : kInlayModes) {
+            EditorSettings s = customSettings();
+            s.inlayHintsMode = mode;
+            dialog.setSettings(s);
+            QVERIFY(dialog.settings().inlayHintsMode == mode);
+        }
+
         // Spin edges: the ruler special-value text ("нет") still reads
         // back as 0; a tab stop beyond the spin range clamps, and the
         // dialog then hands the CLAMPED value to the editor.
@@ -346,6 +364,33 @@ private slots:
         QVERIFY(dialog.settings() == custom); // seeded from the live editor
         window_->applyEditorSettings(dialog.settings());
         QVERIFY(collectSettings(window_->currentEditor()) == custom);
+    }
+
+    void settingsDialogInlayFaceLineRidesSeedAndCombo()
+    {
+        // GATE 5 car U0: the dialog NEVER counts — it carries the app's
+        // composed face sentence as a seed and appends the SELECTED mode's
+        // meaning line; the seed rides a mode switch, the meaning moves
+        // with the combo, and an unseeded dialog invents no numbers.
+        EditorSettingsDialog dialog(window_, EditorSettings()); // fresh defaults: Always
+        QVERIFY(!dialog.inlayHintsFaceText().contains(QStringLiteral("в редакторе:")));
+        QVERIFY(dialog.inlayHintsFaceText().contains(QStringLiteral("пустое место"))); // Always's meaning line shows
+        dialog.setInlayHintsFace(QStringLiteral("в редакторе: показано 38, скрыто 22"));
+        QVERIFY(dialog.inlayHintsFaceText().contains(QStringLiteral("показано 38, скрыто 22")));
+        EditorSettings s = dialog.settings();
+        s.inlayHintsMode = CodeEditor::InlayHintsMode::Off;
+        dialog.setSettings(s);
+        QVERIFY(dialog.inlayHintsFaceText().contains(QStringLiteral("не рисуется вовсе")));
+        QVERIFY(dialog.inlayHintsFaceText().contains(QStringLiteral("показано 38"))); // the seed rides on
+        s.inlayHintsMode = CodeEditor::InlayHintsMode::WhileCtrl;
+        dialog.setSettings(s);
+        QVERIFY(dialog.inlayHintsFaceText().contains(QStringLiteral("пока удерживается Ctrl")));
+        // And the mode row really reaches a live editor through the accept
+        // pair (no second counting anywhere, the struct carries the knob):
+        CodeEditor target;
+        applySettings(&target, dialog.settings());
+        QVERIFY(collectSettings(&target).inlayHintsMode
+                == CodeEditor::InlayHintsMode::WhileCtrl);
     }
 
     void grammarGuessFollowsSuffix()

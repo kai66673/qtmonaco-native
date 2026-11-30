@@ -2,9 +2,10 @@
 
 // qmn-demo (the post-1.0 full demo app): the settings the "Настройки"
 // dialog edits, as ONE plain struct — the demo-side template of the M19
-// CodeEditorOptions surface (its fourteen knobs since M25; M20 added the
-// M17 font/zoom pair with a "Шрифт и масштаб" group, M24 grew the
-// fifteenth: the theme preset riding the CodeEditorTheme door).
+// CodeEditorOptions surface (its fourteen options knobs since M25; U0 grew
+// the FIFTEENTH — the inlay display mode — making this struct's sixteenth
+// field; M20 added the M17 font/zoom pair with a "Шрифт и масштаб" group,
+// M24 grew the fifteenth: the theme preset riding the CodeEditorTheme door).
 // The defaults below MUST mirror the CodeEditor's own documented ones;
 // the demo test suite tripwires that against a fresh editor's live
 // options()/theme(), so drift fails CI rather than surprising a user.
@@ -41,6 +42,13 @@ struct EditorSettings {
     bool softWrapEnabled = false;     // M25 word wrap: lines ink as visual slots
                                       // (the 14th options knob; default OFF,
                                       // mirroring CodeEditorOptions)
+    CodeEditor::InlayHintsMode inlayHintsMode
+        = CodeEditor::InlayHintsMode::Always;
+                                      // GATE 5 car U0: the 15th options knob
+                                      // (this struct's 16th field) — the inlay
+                                      // DISPLAY mode; default ALWAYS mirrors
+                                      // CodeEditorOptions (the shipped behavior
+                                      // minus the policy-hidden overlap)
     // M20: the M17 pair. codeFont is the zoom-1.0 BASE exactly as the
     // editor stores it (pixel-sized by the demo recipe — see
     // demoDefaultCodeFont); zoomFactor is the live editor factor (the

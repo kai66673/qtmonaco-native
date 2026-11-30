@@ -54,6 +54,8 @@
 #include <QStandardPaths> // car I5: findExecutable("git") = the pinned skip's face
 #include <QFile>
 #include <QFileInfo>
+#include <QDirIterator> // car U0: the never-write pin's tree snapshot (names +
+                        // bytes, walked over the scratch project only)
 #include <QStatusBar>
 #include <QTemporaryDir>
 #include <QDirIterator> // car I6 J2: the grep-as-data leg walks the view's own
@@ -577,13 +579,15 @@ private slots:
     void paletteRegistryFilterAndRun()
     {
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 20); // the built-ins — car I3
+        QCOMPARE(window_->commandRowCount(), 23); // the built-ins — car I3
         // appended SIX LSP commands at the END of the frozen registry order,
-        // car I4 appended SIX TASK commands after those, and car I5 FOUR GIT
-        // commands after those (rows 0..3 below are the I2 four, unmoved: an
+        // car I4 appended SIX TASK commands after those, car I5 FOUR GIT
+        // commands after those, and car U0 THREE INLAY HINTS rows after
+        // those (rows 0..3 below are the I2 four, unmoved: an
         // append never disturbs the tie law's registry order — the slots
-        // i4TaskChordsAndPaletteAppendAreMaskFree and
-        // i5GitChordsPaletteRowsAndTheRevertHasNoChord pin the appends)
+        // i4TaskChordsAndPaletteAppendAreMaskFree,
+        // i5GitChordsPaletteRowsAndTheRevertHasNoChord and
+        // u0PaletteAppendsThreeRowsAndNoneCarriesAChord pin the appends)
         QCOMPARE(window_->commandLabelAt(0).contains(
             QStringLiteral("\u0411\u044b\u0441\u0442\u0440\u043e\u0435 \u043e\u0442\u043a\u0440\u044b\u0442\u0438\u0435")), true); // REGISTRY
         QCOMPARE(window_->commandLabelAt(1).contains(
@@ -597,7 +601,8 @@ private slots:
         QVERIFY(window_->commandLabelAt(0).contains(                                     // capital П)
             QStringLiteral("\u041f\u0430\u043b\u0438\u0442\u0440\u0430")));
         window_->typePaletteQuery(QString()); // back to registry order
-        QCOMPARE(window_->commandRowCount(), 20); // I4's six + I5's four ride it
+        QCOMPARE(window_->commandRowCount(), 23); // I4's six + I5's four + U0's
+                                                  // three ride it
 
         // Run the CLOSE-TAB command through the palette (real effect —
         // the registry is not a poster):
@@ -620,8 +625,9 @@ private slots:
         window_->closeOverlay();
         window_->showCommandPalette();
         QVERIFY(!window_->runPaletteCommand(99));
-        QCOMPARE(window_->commandRowCount(), 20); // rows intact (I3's six, I4's
-                                                  // six and I5's four appended
+        QCOMPARE(window_->commandRowCount(), 23); // rows intact (I3's six, I4's
+                                                  // six, I5's four and U0's
+                                                  // three appended
                                                   // commands ride this face too)
         QVERIFY(window_->commandPaletteVisible()); // palette stays
     }
@@ -2030,8 +2036,10 @@ private slots:
         // THE REGISTRY: four (I2) + six (I3) + six (I4) + four (I5) — an
         // append, and the older rows in their frozen positions.
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 20); // I5's four ride rows 16..19
-                                                  // (pinned by the I5 slot)
+        QCOMPARE(window_->commandRowCount(), 23); // I5's four ride rows 16..19
+                                                  // (pinned by the I5 slot),
+                                                  // U0's three append at
+                                                  // 20..22 (pinned by its slot)
         QCOMPARE(window_->commandLabelAt(0).contains(
             QStringLiteral("Быстрое открытие")), true); // I2's four unmoved
         QCOMPARE(window_->commandLabelAt(3).contains(
@@ -3143,7 +3151,10 @@ private slots:
         // never move (the palette's tie law is registry ORDER). THE REVERT'S
         // MISSING CHORD IS DATA: an empty hint IS the absence.
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 20);
+        QCOMPARE(window_->commandRowCount(), 23); // U0's three ride past the
+                                                  // git block (its slot pins
+                                                  // the append + the no-chord
+                                                  // rows of its own)
         QCOMPARE(window_->commandShortcutAt(16), QStringLiteral("Alt+J"));
         QCOMPARE(window_->commandShortcutAt(17), QStringLiteral("Alt+K"));
         QCOMPARE(window_->commandShortcutAt(18), QString()); // THE REVERT HAS NO
@@ -4393,6 +4404,398 @@ private slots:
                                             + who.join(QLatin1Char(','))));
     }
 
+    // ==================================== GATE 5 car U0: the inlay-hints face.
+    // The owner-answered faces at the U0 opening, pinned through the window's
+    // OWN read doors (inlayHintsFaceText / Painted / Hidden / Fed / the
+    // zero-paint latch / clangdConfigPresent / inlayAdviceSnippet) and through
+    // the palette's own doors. THE FEED is the CI-built fakeserver under the
+    // I3 spawn grant (armTheFake's shape — "clangd" replaced whole, PATH clangd
+    // NEVER spawned here), and its hintReport protocol is read THROUGH the
+    // decode tst_lsp's C4 machine already pinned byte-exactly (the parts label
+    // " <h> " at 0:0, "PAD " at 0:11, one RET hint per token line anchored at
+    // that line's EOL, OUT clamped to the document end, the malformed entries
+    // dropped). U0 adds no new spawn class, no new chord, no new ctest entry.
+
+    void u0FaceDoorsTellTheTruthWithNoHubAndNoTab()
+    {
+        // The no-lsp world's TRUTH faces and the loud no-ops: these are not
+        // failures — an opening clause says the recommendation gate refuses
+        // LOUDLY when the hub never fed, because hints nobody fed have no
+        // room to explain and no lever to recommend.
+        QCOMPARE(window_->inlayHintsFaceText(),
+                 QStringLiteral("подсветки: нет активной вкладки"));
+        QCOMPARE(window_->inlayHintsPaintedForActive(), -1);
+        QCOMPARE(window_->inlayHintsHiddenForActive(), -1);
+        QVERIFY(!window_->inlayHintsFedForActive());
+        QVERIFY(!window_->inlayZeroFaceShown());
+        QVERIFY(!window_->clangdConfigPresent()); // no project, no detector
+
+        {
+            IdeWindow bare; // (the i6 local-window precedent) — the mode row
+                            // runs WITHOUT a tab and its whole face is the loud
+                            // no-op; the door touches no state and posts a
+                            // refusal, not a crash. (The palette is SHOWN
+                            // first, the I2 usage law: paletteRows_ is the
+                            // shown rows, empty before the first refresh.)
+            bare.showCommandPalette();
+            QVERIFY(bare.runPaletteCommand(22));
+            QCOMPARE(bare.statusBar()->currentMessage(),
+                     QStringLiteral("нет активной вкладки"));
+            QVERIFY(!bare.inlayZeroFaceShown());
+        }
+
+        writeFile(QStringLiteral("proj/x.cpp"), "int main() { return 0; }\n");
+        window_->openProject(temp_->filePath(QStringLiteral("proj")));
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/x.cpp"))));
+        QVERIFY(!window_->inlayHintsFedForActive());
+        QCOMPARE(window_->inlayHintsPaintedForActive(), 0); // the fed list is
+        QCOMPARE(window_->inlayHintsHiddenForActive(), 0);  // EMPTY: 0/0, and
+                                                            // an empty 0 is not
+                                                            // an explanation
+        QVERIFY2(window_->inlayHintsFaceText().contains(
+                     QStringLiteral("сервер ещё не кормил")),
+                 qPrintable(window_->inlayHintsFaceText()));
+        QVERIFY(!window_->inlayHintsFaceText().contains(
+            QStringLiteral(".clangd"))); // the fed-bit clause of the
+                                         // recommendation gate: false fed =
+                                         // NO advice, truth not failure
+        QVERIFY(!window_->inlayZeroFaceShown()); // the tab door RAN (the
+                                                 // openFile route) and stayed
+                                                 // quiet on its own reading
+    }
+
+    void u0PaletteAppendsThreeRowsAndNoneCarriesAChord()
+    {
+        // The append law of I2/I3/I4/I5 a fourth time: the frozen rows are
+        // untouched and the new ones land at the TAIL (the count pins across
+        // this file moved 20 -> 23 — the NUMBER, never the content).
+        window_->showCommandPalette();
+        QCOMPARE(window_->commandRowCount(), 23);
+        QCOMPARE(window_->commandLabelAt(16).contains(
+            QStringLiteral("Перейти к следующему изменению")), true); // I5's four unmoved
+        QCOMPARE(window_->commandShortcutAt(16), QStringLiteral("Alt+J"));
+        QVERIFY(window_->commandLabelAt(20).contains(QStringLiteral("Подсветки")));
+        QVERIFY(window_->commandLabelAt(21).contains(QStringLiteral("Подсветки")));
+        QVERIFY(window_->commandLabelAt(22).contains(QStringLiteral("Подсветки")));
+        // NONE carries a chord, pinned AS DATA (the revert's face of I5): the
+        // transient modifier IS Ctrl itself and the mode is a settings knob —
+        // the frozen chord table changes not at all, so the mask audit rides
+        // unchanged and needs no new leg THIS car.
+        QCOMPARE(window_->commandShortcutAt(20), QString());
+        QCOMPARE(window_->commandShortcutAt(21), QString());
+        QCOMPARE(window_->commandShortcutAt(22), QString());
+        QCOMPARE(window_->commandLabelAt(23), QString()); // past the end:
+                                                          // empty, never a
+                                                          // wrap-around
+    }
+
+    void u0FeedCountsPaintedAndHiddenAndTheFaceNamesBoth()
+    {
+        // A feed WITH room: the kHintFixture shape byte-identical — the very
+        // document whose DECODE C4 pinned (" <h> " at 0:0, "PAD " at line 0's
+        // EOL, length 11, RETA/RETB at their token lines' EOL, OUT clamped to
+        // 6:6). With NO fold provider armed, the U0 policy hides exactly ONE
+        // of those five: " <h> ", anchored at char 0 of "header line" — ON
+        // TEXT, a zero-wide run for its 5-unit label — and paints the four
+        // EOL anchors free: the producer-blind law, the same rule that lets a
+        // DapHub stop-value hint through, lets the fake's EOL anchors through.
+        // (Arm foldingrange and this fixture gains brace-region folds; CLOSE
+        // one and the hidden lines turn painted hints into hidden ones — 4/1
+        // walks toward 2/3. Deliberately NOT armed here: the fold-hidden face
+        // is pinned at U0-1's own machine and, through the IDE, at the
+        // zero-paint slot below, where hiding is the WHOLE story.)
+        writeFile(QStringLiteral("proj/hints.cpp"),
+                  "header line\nalpha {\n  beta {\n  }\n  }\ntail a\ntail b");
+        window_->openProject(temp_->filePath(QStringLiteral("proj")));
+        armTheFake(window_.get(), {QStringLiteral("inlayhint")});
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/hints.cpp"))));
+        QVERIFY2(waitUntil([this] {
+                     return window_->inlayHintsFedForActive()
+                         && window_->inlayHintsPaintedForActive() == 4;
+                 }),
+                 qPrintable(window_->inlayHintsFaceText()));
+        QCOMPARE(window_->inlayHintsHiddenForActive(), 1);
+        // The numbers are the VIEW's own count doors — the app NEVER
+        // re-classifies a hint, exactly as it never re-derives a diff (the
+        // I5 law, ridden across a third door family):
+        QCOMPARE(window_->inlayHintsFaceText(),
+                 QStringLiteral("подсветки (режим: всегда): показано 4, скрыто 1"));
+        // Paintable hints mean NOTHING to explain: the auto message's
+        // painted==0 clause FAILED at the tab door and nothing posted.
+        QVERIFY(!window_->inlayZeroFaceShown());
+        QVERIFY(!window_->inlayHintsFaceText().contains(QStringLiteral(".clangd")));
+
+        // The knob's palette lever (the IDE has no settings dialog — the knob
+        // is per editor, where the view is). The cycle walks the enum order
+        // and ends by printing the face UNDER THE NEW MODE: the same face
+        // builder answering the third face (auto status text, palette print,
+        // the cycle's own reply).
+        window_->showCommandPalette(); // (the I2 usage law: runPaletteCommand
+        QVERIFY(window_->runPaletteCommand(22)); // адресует ПОКАЗАННЫЕ rows —
+                                                 // refresh first, empty query =
+                                                 // registry order)
+        QCOMPARE(window_->inlayHintsPaintedForActive(), 0); // Ctrl NOT held:
+        QCOMPARE(window_->inlayHintsHiddenForActive(), 5);  // the layer is off
+                                                            // (U0-1's face)
+        QVERIFY2(window_->inlayHintsFaceText().contains(
+                     QStringLiteral("пока Ctrl")),
+                 qPrintable(window_->inlayHintsFaceText()));
+        QCOMPARE(window_->statusBar()->currentMessage(),
+                 window_->inlayHintsFaceText()); // the cycle's feedback is the
+                                                 // ONE builder, byte for byte
+        window_->showCommandPalette();
+        QVERIFY(window_->runPaletteCommand(22)); // пока Ctrl -> выкл
+        QVERIFY2(window_->inlayHintsFaceText().contains(
+                     QStringLiteral("выкл")),
+                 qPrintable(window_->inlayHintsFaceText()));
+        QVERIFY2(window_->inlayHintsFaceText().contains(
+                     QStringLiteral("не запрашивался")),
+                 qPrintable(window_->inlayHintsFaceText())); // the sentence
+                                                             // names the MODE
+                                                             // as the cause,
+                                                             // not the tree
+        QVERIFY(!window_->inlayHintsFaceText().contains(
+            QStringLiteral(".clangd"))); // the advice clause is gated on mode:
+                                         // blaming the project for a mode the
+                                         // USER chose is the invention this
+                                         // gate refuses (a refinement the code
+                                         // named — recorded at the close)
+        // A user-chosen Off still runs the zero-paint machinery at the tab
+        // door — the counter sentence posts, names its cause, and recommends
+        // nothing:
+        writeFile(QStringLiteral("proj/plain.cpp"), "int other() {}\n");
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/plain.cpp"))));
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/hints.cpp"))));
+        QVERIFY2(waitUntil([this] {
+                     return window_->statusBar()->currentMessage().contains(
+                         QStringLiteral("подсветки (режим: выкл)"));
+                 }, 2000),
+                 qPrintable(window_->statusBar()->currentMessage()));
+        QVERIFY(window_->inlayZeroFaceShown());
+        QVERIFY(!window_->statusBar()->currentMessage().contains(
+            QStringLiteral(".clangd")));
+        QCOMPARE(window_->statusBar()->currentMessage(),
+                 window_->inlayHintsFaceText());
+        // Back to the shipped default: the counts come back through the same
+        // doors, no re-feed asked:
+        window_->showCommandPalette();
+        QVERIFY(window_->runPaletteCommand(22)); // выкл -> всегда
+        QCOMPARE(window_->inlayHintsPaintedForActive(), 4);
+        QCOMPARE(window_->inlayHintsHiddenForActive(), 1);
+        // AND the latch against the NAG, pinned where the mechanism lives:
+        // further door events post NOTHING (the feed has no app-side door to
+        // post through — no watcher, no polling, the hub's own 300 ms feed
+        // debounce is its half; the LATCH is the only guard and it HELD).
+        // openFile's focus line stays the bar's last word.
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/plain.cpp"))));
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/hints.cpp"))));
+        QTest::qWait(50); // the zero-delay flight's settle window: IF a post
+                          // were coming, this is where it would land
+        QVERIFY(window_->statusBar()->currentMessage().contains(
+            QStringLiteral("фокус")));
+        QVERIFY(!window_->statusBar()->currentMessage().contains(
+            QStringLiteral("подсветки")));
+        QVERIFY(window_->inlayZeroFaceShown()); // the door fired, the latch
+                                                // held — once per project-open
+    }
+
+    void u0ZeroPaintPostsOnceWithTheAdviceClauseAndNeverWrites()
+    {
+        // THE OWNER'S SYMPTOM, as a fixture: a feed that paints NOTHING. No
+        // token line means the fake's report is the fixed extras only: " <h> "
+        // at 0:0 (ON TEXT against "zero_paint_probe_line"'s 'z'), "PAD " at
+        // 0:11 (a LETTER of that word — the line has no whitespace there), and
+        // OUT clamped to the document end 3:1 — on line 3, which the armed
+        // fold authority makes FOLDABLE (the brace region "third_probe {" +
+        // "}", the noise regions treated exactly as C3 pinned) and the drill
+        // then CLOSES, so the line loses its row and a fold-hidden hint
+        // answers hidden — U0-1's face earning its IDE dogfood leg. So: a
+        // fed ∧ painted==0 world under the shipped Always mode — the opening's
+        // clauses hold — and the tab door posts the counter sentence WITH the
+        // recommendation clause, once per project-open.
+        writeFile(QStringLiteral("proj/a.cpp"),
+                  "zero_paint_probe_line\nsecond_probe_line\nthird_probe {\n}");
+        writeFile(QStringLiteral("proj/plain.cpp"), "int other() {}\n"); // the switch lever
+        const QString projDir = temp_->filePath(QStringLiteral("proj"));
+        const auto treeNames = [projDir] {
+            QStringList names;
+            QDirIterator it(projDir, QDir::Files | QDir::Hidden,
+                            QDirIterator::Subdirectories);
+            while (it.hasNext())
+                names << it.next();
+            names.sort();
+            return names;
+        };
+        const auto treeBytes = [projDir] {
+            QStringList bytes;
+            QDirIterator it(projDir, QDir::Files | QDir::Hidden,
+                            QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                const QString path = it.next();
+                QFile file(path);
+                bytes << (file.open(QIODevice::ReadOnly)
+                              ? QString::fromUtf8(file.readAll())
+                              : QStringLiteral("<unreadable:%1>").arg(path));
+            }
+            bytes.sort();
+            return bytes;
+        };
+        const QStringList snapNames = treeNames(); // the BEFORE of the
+        const QStringList snapBytes = treeBytes(); // never-write pin
+        window_->openProject(temp_->filePath(QStringLiteral("proj")));
+        armTheFake(window_.get(), {QStringLiteral("foldingrange"),
+                             QStringLiteral("inlayhint")});
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/a.cpp"))));
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/plain.cpp"))));
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/a.cpp"))));
+        // BOTH far-side halves must have landed (the hint feed AND the fold
+        // claim). A FEED is foldable lines, not hidden ones (C3's own pin) —
+        // so the zero-paint face needs the fold CLOSED, which is a USER act
+        // the app never performs: the drill closes it through the view's own
+        // public toggle door (the same door a fold-triangle click walks), and
+        // THEN painted answers 0. While any half is still young, painted
+        // answers 1 (OUT's document-end anchor is a live EOL on a visible
+        // line) — and THAT is the truth at that moment, not a race the app
+        // papers over: no door event has happened, so nothing posts (the
+        // no-signal design, out loud).
+        QVERIFY2(waitUntil([this] {
+                     return window_->inlayHintsFedForActive()
+                         && window_->currentEditor()
+                         && window_->currentEditor()->inlayHints().size() == 3;
+                 }),
+                 qPrintable(window_->inlayHintsFaceText()));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor->isFoldable(2));       // the server's fold stands (the
+                                              // grammar on a bare scratch .cpp
+                                              // makes NONE — the feed owns
+                                              // this face)
+        QVERIFY(editor->toggleFold(2));       // the user act the drill lends:
+                                              // close it, and line 3 loses its
+                                              // row (fold-hidden hints answer
+                                              // hidden — U0-1's face, now
+                                              // dogfooded through the IDE)
+        QVERIFY2(waitUntil([this] {
+                     return window_->inlayHintsFedForActive()
+                         && window_->inlayHintsPaintedForActive() == 0;
+                 }),
+                 qPrintable(window_->inlayHintsFaceText()));
+        QCOMPARE(window_->inlayHintsHiddenForActive(), 3);
+        QVERIFY(!window_->inlayZeroFaceShown()); // the feed LANDED without any
+                                                 // door event: NOTHING posted —
+                                                 // no watcher, as the opening
+                                                 // limits name
+        // Now a door event fires on the settled truth:
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/plain.cpp"))));
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/a.cpp"))));
+        QVERIFY2(waitUntil([this] {
+                     return window_->statusBar()->currentMessage().contains(
+                         QStringLiteral("скрыто 3"));
+                 }, 2000),
+                 qPrintable(window_->statusBar()->currentMessage()));
+        // THE ORDERING FACE (written BEFORE running — and C-A2 gave it teeth):
+        // openFile wrote its focus line ("Вкладка уже открыта — фокус") AFTER
+        // currentChanged returned, and the inlay sentence landed AFTER THAT.
+        // A synchronous post from the tab door would be born clobbered on the
+        // most common route to the door, and the "SHOWN" promise would be a
+        // lie exactly there — so the message's last word is the face, and
+        // "фокус" is GONE from it:
+        QVERIFY(!window_->statusBar()->currentMessage().contains(
+            QStringLiteral("фокус")));
+        QCOMPARE(window_->statusBar()->currentMessage(),
+                 window_->inlayHintsFaceText()); // ONE builder: the bar shows
+                                                 // exactly what the door tells
+        QVERIFY(window_->statusBar()->currentMessage().contains(
+            QStringLiteral("мест под подписи не нашлось")));
+        QVERIFY(window_->statusBar()->currentMessage().contains(
+            QStringLiteral(".clangd"))); // the recommendation clause rode the
+                                         // SAME sentence (the git-summary
+                                         // one-place law — no second factory)
+        QVERIFY(window_->inlayZeroFaceShown());
+        // The nag guard at the mechanism: a THIRD round of door events posts
+        // nothing (the latch is raised; a re-feed could not post anyway —
+        // there is no door event and no watcher; "the second feed does not
+        // reprint" reads in this car as "there IS no feed-event at all", and
+        // that is the pin).
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/plain.cpp"))));
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/a.cpp"))));
+        QTest::qWait(50);
+        QVERIFY(!window_->statusBar()->currentMessage().contains(
+            QStringLiteral("подсветки")));
+        QVERIFY(window_->inlayZeroFaceShown());
+        // The manual doors REPRINT the very same strings (the outline's
+        // no-auto-feed posture, the owner's answer to question (1)):
+        window_->showCommandPalette();
+        QVERIFY(window_->runPaletteCommand(20)); // the face door re-prints...
+        QCOMPARE(window_->statusBar()->currentMessage(),
+                 window_->inlayHintsFaceText());
+        window_->showCommandPalette();
+        QVERIFY(window_->runPaletteCommand(21)); // ...and the advice door
+                                                 // re-prints the snippet
+        QCOMPARE(window_->statusBar()->currentMessage(),
+                 window_->inlayAdviceSnippet());
+        QCOMPARE(window_->inlayAdviceSnippet().contains(
+                     QStringLiteral("InlayHints: { ParameterNames: false, "
+                                    "Designators: false, DefaultArguments: false }")),
+                 true); // the MEASURED subset at the gate opening (the 1050 ->
+                        // 60 legs): shown as ONE YAML flow line, because what
+                        // the bar shows must be copyable as-is
+        // THE NEVER-WRITE LAW — the only face an absence pin honestly has:
+        // after every ask this car offers (the auto post, BOTH palette doors,
+        // every face-door and detector read), the scratch project's tree is
+        // BYTE-UNCHANGED and no .clangd appeared anywhere. The IDE DETECTS
+        // (one QFileInfo::exists) and PRINTS; writing is the user's act.
+        QVERIFY(!window_->clangdConfigPresent());
+        QCOMPARE(treeNames(), snapNames);
+        QCOMPARE(treeBytes(), snapBytes);
+        // And when the file DOES come to exist (the user's own act — here the
+        // SLOT's), the clause goes silent inside the very same sentence: the
+        // detector is read at ask time, not cached at openProject.
+        writeFile(QStringLiteral("proj/.clangd"),
+                  "InlayHints: { ParameterNames: false, Designators: false, "
+                  "DefaultArguments: false }\n");
+        QVERIFY(window_->clangdConfigPresent());
+        QVERIFY2(!window_->inlayHintsFaceText().contains(QStringLiteral(".clangd")),
+                 qPrintable(window_->inlayHintsFaceText()));
+        QVERIFY2(window_->inlayHintsFaceText().contains(
+                     QStringLiteral("показано 0, скрыто 3")),
+                 qPrintable(window_->inlayHintsFaceText()));
+        // THE PROJECT SWITCH re-arms the right to ONE (openProject IS the
+        // project concept). The hub and its feeds SURVIVE the switch (the
+        // session's document law — car I5's tab law), so this latch reset is
+        // the nag's ONLY guard, and the clause's truth rides the NEW root:
+        // proj2 carries no .clangd, and the old project's never quiets a
+        // message about this one.
+        writeFile(QStringLiteral("proj2/keep.txt"), "scaffold\n");
+        window_->openProject(temp_->filePath(QStringLiteral("proj2")));
+        QVERIFY(!window_->inlayZeroFaceShown());
+        CodeEditor* afterSwitch = window_->currentEditor();
+        QVERIFY(afterSwitch); // the TAB survived (car I5's project-switch law)
+        // and with it the hub's fed bit: the switch retires the APP's faces,
+        // not the session's registrations — the feed truth stands (openProject's
+        // corrected comment names this exact reading).
+        QVERIFY(window_->inlayHintsFedForActive());
+        QCOMPARE(window_->inlayHintsPaintedForActive(), 0);
+        // THE DOOR ROUND once more — and it must LEAVE and RETURN (the door is
+        // currentChanged; re-focusing the ALREADY-current tab is not a door
+        // event, a fact the first draft of this leg walked into):
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/plain.cpp"))));
+        QVERIFY(!window_->inlayZeroFaceShown()); // plain paints (its OUT lands
+                                                 // at a visible line's EOL): the
+                                                 // painted!=0 clause refused the
+                                                 // post for THIS tab honestly
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/a.cpp"))));
+        QVERIFY2(waitUntil([this] {
+                     return window_->statusBar()->currentMessage().contains(
+                         QStringLiteral("подсветки"));
+                 }, 2000),
+                 qPrintable(window_->statusBar()->currentMessage()));
+        QVERIFY(window_->inlayZeroFaceShown());
+        QVERIFY(window_->statusBar()->currentMessage().contains(
+            QStringLiteral(".clangd"))); // the clause about THIS root: the
+                                         // detector answers per ask against
+                                         // the CURRENT project
+    }
+
     // THE J2 MUTATION CONTROLS, RECORD — not a test, a pointer, so the runs are
     // findable where the pins are. Every control ran against the built tree and was
     // REVERTED BY A TARGETED PATCH of the injected text, never by `git checkout
@@ -4529,6 +4932,34 @@ private slots:
     // The VIEW half's controls (7 with teeth + 1 retired as vacuous) are listed
     // at their own pins in tst_codeeditor.cpp and their run witnesses sit in
     // PLAN's I5 close record.
+
+    // ================================= GATE 5 car U0: THE MUTATION CONTROLS, RECORD
+    // (U0-2 APP/IDE — a pointer, not a test; the runs belong to PLAN's U0-2 close
+    // record). All targeted patches of the injected/removed line, each reverted
+    // and re-greened (never a `git checkout <path>` — the I6 law, and the C18
+    // residue lesson read: a harness that mutates and does not revert is worse
+    // than no harness). Seven runs, seven with teeth, zero retired as vacuous:
+    //   C-A1 openProject's latch reset removed   -> u0ZeroPaint… FAILS at the
+    //        post-switch leg: the SECOND project never gets its one message;
+    //   C-A2 the tab-door post back SYNCHRONOUS  -> u0ZeroPaint… FAILS at the
+    //        ORDERING leg: openFile's own focus line clobbers the face and the
+    //        wait for "скрыто 3" never lands — the deferred flight has teeth
+    //        because openFile IS the common route to the tab door;
+    //   C-A3 the advice clause let live under    -> u0FeedCounts… FAILS at the
+    //        every mode                         Off-mode face: a sentence
+    //        blames the project's tree for a mode the USER chose;
+    //   C-A4 the detector clause dropped from    -> u0ZeroPaint… FAILS AFTER
+    //        the face builder                   the slot writes .clangd itself:
+    //        the clause never goes quiet, the detector was decorative;
+    //   C-A5 the dialog's seed prefix dropped    -> tst_demo's face-line slot
+    //        FAILS: the live line no longer carries the app's numbers (it
+    //        invents none — but the OWNER of the numbers must reach it);
+    //   C-A6 the 15th knob dropped from          -> tst_demo's applySettings…
+    //        applySettings                      slot FAILS (collect != custom);
+    //   C-A7 the same line dropped from          -> the same slot FAILS at the
+    //        collectSettings                    mirrored half.
+    // The pre-existing I5/I6 blocks' controls stay where they were recorded —
+    // U0 touched none of their pins.
 };
 
 QTEST_MAIN(TestIde) // QTEST_MAIN (widget face, the tst_glue/tst_demo

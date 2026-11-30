@@ -692,6 +692,50 @@ public:
     // counts with the map cap's skip truth, and the re-arm cap's skip truth.
     QString gitSummary() const { return gitSummaryText_; }
 
+    // ------------------------------------------------------- GATE 5 car U0
+    // THE INLAY HINTS FACE (PLAN's U0 opening; the owner-answered shape: the
+    // counters are SHOWN — a status message once per project-open at the
+    // first zero-paint hub feed, a palette door that re-prints, a live line
+    // in the settings dialog; the .clangd RECOMMENDATION is one message per
+    // project-open gated on fed-bit ∧ painted==0 ∧ no .clangd in the tree,
+    // and the IDE NEVER WRITES that file — an absence pin, not a promise).
+    // THE TRIGGER LAWS: the app checks at its EXISTING faces — the tab door
+    // (currentChanged) and the manual palette doors — NO polling, NO watcher
+    // (the hub's own 300 ms feed debounce is its half). The counters ride
+    // the VIEW's own count doors (the app never re-classifies a hint: same
+    // law as "the app never re-derives a diff").
+    // THE FACE FOR THE CURRENT TAB, composed in ONE place (the git-summary
+    // law): mode name + painted/hidden, or the not-fed-yet truth, or the
+    // no-tab honest no-op. The status message, the palette printouts and the
+    // test pins all read THIS string — a second sentence factory is what the
+    // git chrome's two-sources defect taught the ledger to refuse.
+    QString inlayHintsFaceText() const;
+    // THE VIEW'S NUMBERS for the active tab (-1 = no active editor): the
+    // view's OWN painted/hidden doors — the panel reads the view, the app
+    // never re-counts.
+    int inlayHintsPaintedForActive() const;
+    int inlayHintsHiddenForActive() const;
+    // THE FED BIT, through the shelf's own read (hintsFedFromServer): "has a
+    // server fed this editor's hints AT ALL" — the recommendation gate's
+    // first clause. False when there is no hub at all (the truth, not a
+    // failure — U0's opening refuses a message about hints nobody fed).
+    bool inlayHintsFedForActive() const;
+    // The ZERO-PAINT face's LATCH: the auto status message (the counter
+    // sentence, with the advice clause appended when .clangd is missing)
+    // posts ONCE per project-open — never per feed (no nag). openProject
+    // resets it; a pre-project world never posts.
+    bool inlayZeroFaceShown() const { return inlayZeroFaceShown_; }
+    // THE DETECTOR, read-only by law: does the project root carry a .clangd?
+    // One QFileInfo::exists — no fourth git call, no watcher, and the NEVER-
+    // WRITE law is pinned by the test's tree-byte-unchanged leg, not here.
+    bool clangdConfigPresent() const;
+    // THE SNIPPET PRINTOUT for the advice door (the exact InlayHints block,
+    // ONE constant — a measured subset: ParameterNames/Designators/
+    // DefaultArguments off, the live-clangd legs at the gate opening). A
+    // single YAML flow line: the status bar is one row and the snippet must
+    // be COPYABLE from what is SHOWN, so the shown form is the file form.
+    QString inlayAdviceSnippet() const;
+
 protected:
     // car I4: a running task DIES at window close (the honest face of the
     // runner's law — no orphan child outliving the pane that printed it).
@@ -849,6 +893,23 @@ private:
                                  // law rides — an append never disturbs the
                                  // frozen rows; the REVERT is in this list and
                                  // has NO chord, by the opening decision)
+    void registerInlayCommands(); // GATE 5 car U0: the registry APPEND again
+                                  // (three rows: the face printout, the advice
+                                  // printout, the mode cycle — NONE carries a
+                                  // chord: the transient modifier IS Ctrl and
+                                  // the mode is a settings knob, so the frozen
+                                  // chord table changes not at all)
+    // The tab door's half of the U0 face: at every currentChanged, if the
+    // recommendation's three clauses hold (fed ∧ painted==0 ∧ no .clangd)
+    // and the latch is down, post the ONE message and raise the latch.
+    // Everything else stays silent — a face at the tab door that repeats is
+    // the nag the opening names.
+    void noteInlayFaceAtTabDoor();
+    // The palette's mode door: cycle the ACTIVE tab's knob (the view stores
+    // it per editor; new tabs get the shipped default). With no tab it is a
+    // loud no-op (the close-tab precedent), and every cycle ends by printing
+    // the face under the NEW mode — feedback is the same one builder.
+    void cycleInlayHintsMode();
     QString currentTabPath() const; // the tab row's path currency (tabData), the
                                     // channel every per-path git face reads
 
@@ -917,6 +978,9 @@ private:
                                               // base came from (the from-path truth;
                                               // cleared with every project switch)
     int gitRearmSkipped_ = 0;           // the re-arm cap's counted face
+    // GATE 5 car U0: the zero-paint status face's once-per-project-open latch
+    // (openProject lowers it; the tab door raises it — see noteInlayFaceAtTabDoor).
+    bool inlayZeroFaceShown_ = false;
 
     // car I4 state. The runner's process is Qt-parented (the window owns it)
     // and killed by hand in the dtor/closeEvent BEFORE the widgets go away.

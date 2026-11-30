@@ -15,6 +15,7 @@ class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QFontComboBox;
+class QLabel;
 class QSpinBox;
 
 namespace qmn::app {
@@ -26,6 +27,18 @@ public:
 
     void setSettings(const EditorSettings& s); // push values into controls
     EditorSettings settings() const;          // pull the control state out
+
+    // GATE 5 car U0: the LIVE LINE next to the inlay-mode combo. The dialog
+    // maps controls to the struct and knows nothing about editors (that is
+    // the whole point of the two-door design), so the numbers come IN as a
+    // pre-composed face sentence the seeding app built from its focused
+    // editor's own count doors (in the demo: painted/hidden there; in the
+    // IDE the same face lives on its palette doors and the status bar). The
+    // combo then only restates what each mode MEANS — never inventing a
+    // second counting place.
+    void setInlayHintsFace(const QString& face);
+    QString inlayHintsFaceText() const; // the label's current text (a read
+                                        // door for tests, like the rest)
 
 private:
     QComboBox* lineNumbersCombo_;
@@ -41,6 +54,18 @@ private:
     QCheckBox* readOnlyCheck_;
     QCheckBox* indentGuidesCheck_;
     QCheckBox* softWrapCheck_; // M25 (14th options knob): word wrap
+    // GATE 5 car U0 (15th options knob): the inlay DISPLAY mode. The combo's
+    // row order IS the enum order (Off, Always, WhileCtrl) — the mapping is
+    // the row index, never a name table, so it cannot drift silently. The
+    // label beside it carries the app-seeded live face + the per-mode
+    // meaning line that moves with the combo.
+    QComboBox* inlayModeCombo_;
+    QLabel* inlayFaceLabel_;
+    QString inlayFaceSeed_; // the app-composed counts sentence, kept for the
+                            // combo slot to re-append its meaning line to
+    void updateInlayFaceLabel(); // seed + the SELECTED mode's meaning line —
+                                 // re-composed on every combo move, never a
+                                 // second counting place
     // M20 font/zoom trio. The dialog edits only family + pixel size +
     // factor; seedFont_ (pushed by setSettings) carries the font's REST
     // (weight, style, the no-hinting strategy the editor's metrics rule

@@ -54,6 +54,10 @@
 #include <QPushButton>
 #include <QShortcut>
 #include <QStatusBar>
+#include <QTimer> // car U0: the tab door's zero-delay face post. This TU has
+                  // built QTimers since car I4 on a TRANSITIVE include; spelled
+                  // out now that singleShot is load-bearing at a new site (the
+                  // portability-trap habit this repo records everywhere).
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTreeWidget>
@@ -387,7 +391,11 @@ IdeWindow::IdeWindow(QWidget* parent)
     // per keystroke (the tenth door carries the ask, the outline owns the
     // WHEN — PLAN's opening decision, spelled in code here).
     connect(tabs_, &QTabWidget::currentChanged, this,
-            [this] { refreshOutline(); });
+            [this] { refreshOutline();
+                     noteInlayFaceAtTabDoor(); }); // GATE 5 U0: the tab door
+                                                  // is the app's face trigger
+                                                  // (the hub's 300 ms feed
+                                                  // debounce is its half)
     const auto addEsc = [this](QWidget* pop) {
         auto* esc = new QAction(pop);
         esc->setShortcut(QKeySequence(Qt::Key_Escape));
@@ -640,6 +648,18 @@ void IdeWindow::openProject(const QString& dirPath)
     renameArmedFrom_.clear(); // car I6 J2: a base armed from ANOTHER project's
                               // path is the same lie, one level deeper (the
                               // from-path truth is per-project like the rest)
+    inlayZeroFaceShown_ = false; // GATE 5 car U0: the zero-paint status face is
+                                 // ONE message per PROJECT-open — a new project
+                                 // re-arms the right to one. THE FACE READ AS
+                                 // WRITTEN HERE (and corrected at the drill): the
+                                 // hub and its feeds SURVIVE a switch (documents
+                                 // are the session's business — car I5's tab law,
+                                 // spelled a few lines above for the git marks),
+                                 // so this latch reset is the nag's ONLY guard,
+                                 // not a retirement of any hint truth; the advice
+                                 // clause's detector, by contrast, reads the NEW
+                                 // root (a .clangd of the old project never
+                                 // quiets a message about the new one).
     for (int i = 0; i < tabs_->count(); ++i)
         if (CodeEditor* editor = editorAt(i))
             editor->clearBaseText(); // silence, not a refusal: a base the app
@@ -1028,6 +1048,11 @@ void IdeWindow::registerBuiltInCommands()
                             // the destructive act has no chord by decision. The
                             // tie law rides registry order: an append never
                             // disturbs the I2 four, the I3 six or the I4 six)
+    registerInlayCommands(); // GATE 5 car U0: three more rows APPEND (the same
+                             // tie law; NONE carries a chord — the transient
+                             // modifier is Ctrl itself and the mode is a
+                             // settings knob, so the frozen chord table is
+                             // untouched and the mask audit rides unchanged)
 }
 
 void IdeWindow::closeActiveTabCommand()
@@ -4514,6 +4539,171 @@ void IdeWindow::registerGitCommands()
     reg(QStringLiteral("git-refresh"),
         QStringLiteral("Обновить статус git и перечитать базы"),
         QString(), [this] { refreshGit(); });
+}
+
+// ================= GATE 5 car U0: the inlay hints face ===================
+// The owner-answered shape at the U0 opening, in code: the counters are
+// SHOWN — one zero-paint status sentence per project-open at the app's
+// EXISTING trigger faces (the tab door; the palette doors are the manual
+// asks), the .clangd RECOMMENDATION is a CLAUSE of that same sentence (the
+// git-summary one-place law: ONE builder for counter + clause, and the
+// palette face door re-prints the very same string), and the IDE NEVER
+// WRITES .clangd — the detector is one QFileInfo::exists, and the never-
+// write law is pinned by the test's tree-unchanged leg, never here. The
+// numbers are the VIEW's own count doors (the app never re-classifies a
+// hint, exactly as it never re-derives a diff — the I5 law, ridden).
+//
+// A refinement the code is forced to name (recorded at the close): the
+// ADVICE clause gates on mode==Always as well — under Off/WhileCtrl the
+// layer paints 0 because the USER'S mode says so, and a sentence blaming
+// "no room" (or advising .clangd) would be the invention this gate keeps
+// refusing. The counter post itself keeps the record's three clauses
+// (fed ∧ painted==0 ∧ latch); it names the mode in the sentence either way,
+// and WhileCtrl/Off users reach the advice through the palette doors.
+
+QString IdeWindow::inlayHintsFaceText() const
+{
+    CodeEditor* editor = currentEditor();
+    if (!editor)
+        return QStringLiteral("подсветки: нет активной вкладки"); // the loud
+                                                        // no-op face (the
+                                                        // close-tab precedent)
+    using Mode = CodeEditor::InlayHintsMode;
+    const Mode mode = editor->options()->inlayHintsMode();
+    const QString modeName =
+        mode == Mode::Off            ? QStringLiteral("выкл")
+        : mode == Mode::WhileCtrl    ? QStringLiteral("пока Ctrl")
+                                     : QStringLiteral("всегда");
+    if (!hub_ || !hub_->hintsFedFromServer(editor))
+        return QStringLiteral("подсветки (режим: %1): сервер ещё не кормил")
+            .arg(modeName); // the fed bit's truth, through the SHELF's own
+                            // read — the app owns no second feed accounting
+    QString s = QStringLiteral("подсветки (режим: %1): показано %2, скрыто %3")
+                    .arg(modeName)
+                    .arg(editor->paintedInlayHintCount())
+                    .arg(editor->hiddenInlayHintCount());
+    if (editor->paintedInlayHintCount() == 0) {
+        s += mode == Mode::Always
+            ? QStringLiteral(" — мест под подписи не нашлось")
+            : QStringLiteral(" — слой и не запрашивался (режим)");
+        if (mode == Mode::Always && !projectRoot_.isEmpty()
+            && !clangdConfigPresent())
+            s += QStringLiteral("; файл .clangd с блоком InlayHints в корне "
+                                "проекта помог бы (IDE его не пишет; готовый "
+                                "блок печатает палитра)");
+    }
+    return s;
+}
+
+int IdeWindow::inlayHintsPaintedForActive() const
+{
+    CodeEditor* editor = currentEditor();
+    return editor ? editor->paintedInlayHintCount() : -1;
+}
+
+int IdeWindow::inlayHintsHiddenForActive() const
+{
+    CodeEditor* editor = currentEditor();
+    return editor ? editor->hiddenInlayHintCount() : -1;
+}
+
+bool IdeWindow::inlayHintsFedForActive() const
+{
+    CodeEditor* editor = currentEditor();
+    return editor && hub_ && hub_->hintsFedFromServer(editor);
+}
+
+bool IdeWindow::clangdConfigPresent() const
+{
+    if (projectRoot_.isEmpty())
+        return false;
+    return QFileInfo(projectRoot_ + QLatin1String("/.clangd")).exists();
+    // ONE read, read-only by law. THE NEVER-WRITE LAW: this class has no
+    // write route to that path — and no palette door, no setting and no
+    // auto-action ever gets one (the U0 test pins the scratch tree
+    // byte-unchanged after every ask, which is the only honest face a
+    // never-write promise can have).
+}
+
+QString IdeWindow::inlayAdviceSnippet() const
+{
+    // ONE constant (the gitFaceSentence law): what the door shows IS what
+    // the file holds — a single YAML FLOW line, because the status bar is
+    // one row and a snippet you cannot copy from where it was shown is
+    // decoration. The subset is the gate's OWN live-clangd measurement
+    // (ParameterNames/Designators/DefaultArguments off: 1050 -> 60 hints,
+    // 0 on text, 38/60 painted), never a borrowed default.
+    return QStringLiteral(
+               "вот готовый .clangd для корня проекта (IDE файл не пишет, "
+               "создайте сами): ")
+        + QStringLiteral(
+              "InlayHints: { ParameterNames: false, Designators: false, "
+              "DefaultArguments: false }");
+}
+
+void IdeWindow::noteInlayFaceAtTabDoor()
+{
+    if (inlayZeroFaceShown_)
+        return; // ONCE per project-open — never per feed, never per switch
+                // (the opening's no-nag law; the latch is openProject's to
+                // re-arm, the same door that re-arms every per-project truth)
+    CodeEditor* editor = currentEditor();
+    if (!editor || !hub_ || !hub_->hintsFedFromServer(editor))
+        return; // not fed yet is the TRUTH, not a face to post
+    if (editor->paintedInlayHintCount() != 0)
+        return; // the paintable set is non-empty: nothing to explain
+    // The latch rises at the SCHEDULE, not at the flight: a burst of rapid
+    // switches posts ONCE, not twice (the guard must be synchronous with
+    // the trigger, the I4 Esc-ambiguity class in miniature).
+    inlayZeroFaceShown_ = true;
+    // THE ORDERING FACE (found while writing the U0 pins, not after):
+    // currentChanged fires INSIDE openFile, and openFile's own focus line
+    // ("Вкладка уже открыта — фокус: …") writes the bar AFTER the signal
+    // returns — a synchronous post here would be born clobbered, and the
+    // "SHOWN" promise would be a lie exactly on the most common route to
+    // the tab door. A zero-delay single flight lands the inlay truth LAST
+    // and is NOT polling (no interval, no re-arm, no watcher: one timer,
+    // armed at most once per latch, per project-open).
+    QTimer::singleShot(0, this,
+                       [this] { statusBar()->showMessage(inlayHintsFaceText()); });
+}
+
+void IdeWindow::cycleInlayHintsMode()
+{
+    CodeEditor* editor = currentEditor();
+    if (!editor) {
+        statusBar()->showMessage(QStringLiteral(
+            "нет активной вкладки")); // the same loud no-op face
+        return;
+    }
+    using Mode = CodeEditor::InlayHintsMode;
+    // The enum's own order cycles: Always -> WhileCtrl -> Off -> Always.
+    // (Off is only reachable from WhileCtrl or by a full turn: the shipped
+    // default is Always, and the gentle first step from it is the transient
+    // mode, not the hiding one — the knob's discipline, recorded at U0.)
+    const Mode cur = editor->options()->inlayHintsMode();
+    const Mode next = static_cast<Mode>((int(cur) + 1) % 3);
+    editor->options()->setInlayHintsMode(next);
+    statusBar()->showMessage(inlayHintsFaceText()); // the face under the NEW
+                                                    // mode: feedback rides the
+                                                    // same one builder
+}
+
+void IdeWindow::registerInlayCommands()
+{
+    const auto reg = [this](const QString& id, const QString& label,
+                            const QString& shortcutText, std::function<void()> fn) {
+        commands_.append(Command{ id, label, shortcutText, std::move(fn) });
+    };
+    reg(QStringLiteral("inlay-hints-face"),
+        QStringLiteral("Подсветки — что показано и почему"),
+        QString(), [this] { statusBar()->showMessage(inlayHintsFaceText()); });
+    reg(QStringLiteral("inlay-hints-advice"),
+        QStringLiteral("Подсветки — готовый блок .clangd (IDE не пишет)"),
+        QString(), [this] { statusBar()->showMessage(inlayAdviceSnippet()); });
+    reg(QStringLiteral("inlay-hints-mode"),
+        QStringLiteral("Подсветки — переключить режим отображения"),
+        QString(), [this] { cycleInlayHintsMode(); });
 }
 
 } // namespace qmn::app

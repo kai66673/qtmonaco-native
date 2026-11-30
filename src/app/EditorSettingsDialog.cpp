@@ -51,6 +51,26 @@ const char* const kThemeLabels[] = {
     "Палитра (по умолчанию)", "Светлая", "Тёмная",
 };
 
+// GATE 5 car U0 (the 15th options knob, the struct's 16th field). Rows ride
+// the enum order and the mapping goes through indexOfMode like every other
+// enum array, so a library reshuffle can never silently renumber them. The
+// meaning line moves with the combo and only RESTATES the mode; the
+// counting never happens here (the numbers arrive composed by the seeding
+// app — one face, one factory).
+constexpr CodeEditor::InlayHintsMode kInlayModes[] = {
+    CodeEditor::InlayHintsMode::Off,
+    CodeEditor::InlayHintsMode::Always,
+    CodeEditor::InlayHintsMode::WhileCtrl,
+};
+const char* const kInlayModeLabels[] = {
+    "Скрыты", "Всегда", "Пока удерживается Ctrl",
+};
+const char* const kInlayModeMeanings[] = {
+    "слой подписей не рисуется вовсе",
+    "подписи рисуются только там, где под них есть пустое место",
+    "тот же набор, но слой включён, пока удерживается Ctrl",
+};
+
 template <typename Mode, int N>
 int indexOfMode(const Mode (&values)[N], Mode mode)
 {
@@ -107,6 +127,13 @@ EditorSettingsDialog::EditorSettingsDialog(QWidget* parent, const EditorSettings
     readOnlyCheck_ = new QCheckBox(QStringLiteral("Только чтение"), this);
     indentGuidesCheck_ = new QCheckBox(QStringLiteral("Вертикальные линии отступов"), this);
     softWrapCheck_ = new QCheckBox(QStringLiteral("Перенос длинных строк по словам"), this);
+    inlayModeCombo_ = new QComboBox(this); // U0 (15th options knob)
+    for (const char* label : kInlayModeLabels)
+        inlayModeCombo_->addItem(QString::fromUtf8(label));
+    inlayFaceLabel_ = new QLabel(this);
+    inlayFaceLabel_->setWordWrap(true);
+    connect(inlayModeCombo_, &QComboBox::currentIndexChanged, this,
+            [this] { updateInlayFaceLabel(); });
 
     auto* appearance = new QGroupBox(QStringLiteral("Внешний вид"), this);
     auto* appearanceForm = new QFormLayout(appearance);
@@ -128,6 +155,8 @@ EditorSettingsDialog::EditorSettingsDialog(QWidget* parent, const EditorSettings
     textForm->addRow(autoCloseCheck_);
     textForm->addRow(indentGuidesCheck_); // M21 (13th knob)
     textForm->addRow(softWrapCheck_);     // M25 (14th options knob)
+    textForm->addRow(QStringLiteral("Подписи (inlay):"), inlayModeCombo_); // U0
+    textForm->addRow(inlayFaceLabel_);    // the live line (app-seeded face)
 
     auto* behavior = new QGroupBox(QStringLiteral("Поведение"), this);
     auto* behaviorForm = new QFormLayout(behavior);
@@ -168,6 +197,7 @@ void EditorSettingsDialog::setSettings(const EditorSettings& s)
     readOnlyCheck_->setChecked(s.readOnly);
     indentGuidesCheck_->setChecked(s.indentGuidesEnabled); // M21
     softWrapCheck_->setChecked(s.softWrapEnabled);         // M25
+    inlayModeCombo_->setCurrentIndex(indexOfMode(kInlayModes, s.inlayHintsMode)); // U0
     // M24: a Custom kind seed (only manual role edits can leave one on a
     // live editor) clamps to the Default row via indexOfMode.
     themeCombo_->setCurrentIndex(indexOfMode(kThemePresets, s.themePreset));
@@ -208,6 +238,7 @@ EditorSettings EditorSettingsDialog::settings() const
     s.readOnly = readOnlyCheck_->isChecked();
     s.indentGuidesEnabled = indentGuidesCheck_->isChecked(); // M21
     s.softWrapEnabled = softWrapCheck_->isChecked();         // M25
+    s.inlayHintsMode = kInlayModes[inlayModeCombo_->currentIndex()]; // U0
     s.themePreset = kThemePresets[themeCombo_->currentIndex()]; // M24
     // M20: the seed font patched, never rebuilt — weight/style/hinting
     // ride through, only the two edited fields move (round-trip QFont
@@ -227,6 +258,35 @@ EditorSettings EditorSettingsDialog::settings() const
     s.codeFont = font;
     s.zoomFactor = zoomSpin_->value();
     return s;
+}
+
+// GATE 5 car U0: the live line beside the mode combo. The COUNTS arrive as
+// one pre-composed sentence from the seeding app (its focused editor's own
+// count doors) — the dialog never counts, never classifies, never names an
+// editor. The meaning line follows the selected row: a mode the user has
+// not chosen yet is still EXPLAINED, which is the whole point of a settings
+// face for a policy the user cannot see.
+void EditorSettingsDialog::setInlayHintsFace(const QString& face)
+{
+    inlayFaceSeed_ = face;
+    updateInlayFaceLabel();
+}
+
+QString EditorSettingsDialog::inlayHintsFaceText() const
+{
+    return inlayFaceLabel_->text();
+}
+
+void EditorSettingsDialog::updateInlayFaceLabel()
+{
+    constexpr int rows =
+        int(sizeof kInlayModeMeanings / sizeof kInlayModeMeanings[0]);
+    const int row = qBound(0, inlayModeCombo_->currentIndex(), rows - 1);
+    QString text = QStringLiteral("режим: ")
+        + QString::fromUtf8(kInlayModeMeanings[row]);
+    if (!inlayFaceSeed_.isEmpty())
+        text = inlayFaceSeed_ + QStringLiteral(" · ") + text;
+    inlayFaceLabel_->setText(text);
 }
 
 } // namespace qmn::app

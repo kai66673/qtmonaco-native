@@ -3198,14 +3198,40 @@ precondition was a lie; (b) there is no display setting for hints at all.
 (2026-11-30):** (1) the shown/refused counter is SHOWN — IDE status-bar message
 at the first zero-paint hub feed per project-open + a palette door that reprints
 it (manual-door posture, the outline's no-auto-feed shape) + a live line in the
-settings dialog by the mode combo; (2) the `.clangd` RECOMMENDATION: one status
+settings dialog by the mode combo;
+**U0-2 REFINEMENT (recorded at the site — the app has NO hint-feed event to
+react to; there is no hub→app signal and NO watcher is added): "at the first
+zero-paint feed" reads as "the first DOOR EVENT that finds a settled zero-paint
+truth" — the tab door (currentChanged) and the manual palette door are the whole
+trigger set (no polling, as this record always said), and the latch is the
+nag's ONLY guard: the hub and its feeds SURVIVE a project switch (car I5's
+session law — the switch retires the APP's faces, not the registrations), so
+"the second feed does not reprint" pins as "there is no feed-event at all, and
+further door events post nothing once the latch is raised". The tab-door post
+lands through ONE zero-delay flight, not synchronously: openFile writes its own
+focus line AFTER currentChanged returns, so a synchronous post is born clobbered
+on the most common route to the door (C-A2 gives this ordering face teeth).** (2) the `.clangd` RECOMMENDATION: one status
 message per project-open (never per feed — no nag) when the fed bit is true and
 the policy paints 0, the same face in the settings dialog, a palette door prints
 the exact snippet; the IDE NEVER writes `.clangd` — an absence pin, not a promise;
+**U0-2 REFINEMENT (recorded at the site): the clause carries a FOURTH gate,
+`mode == Always`. Recommending a tree fix for a layer the USER turned off is the
+invention this gate refuses — under `Off`/`WhileCtrl` the sentence names the MODE
+as the cause ("слой и не запрашивался (режим)") and recommends NOTHING. The
+detector clause is read at ask time, never cached at openProject: when the file
+comes to exist the clause goes silent inside the very same sentence.**
 (3) the knob CROSSES the wheel NOW — one `<enum-type InlayHintsMode>` line,
 nested-enum rides CodeEditorOptions' existing TU (the I5 shape); (4) the knob
 appears on ALL surfaces — IDE, `qmn-demo` dialog, pydemo (the door-for-door law
 already mirrors 15 knobs; this is the 16th, the 15th `options()` knob).
+**U0-2 POSTURE (recorded at the site): the IDE has NO settings dialog — that is
+car I0's skeleton fact, and U2 (settings) is where a file-backed settings face
+opens. In the IDE the knob's lever is the PALETTE (a cycle row, Always→WhileCtrl
+→Off→Always, NO chord — the transient modifier IS Ctrl, and the mode is a
+settings knob, not a navigation act; the frozen chord table is untouched, so the
+chord-mask audit rides unchanged with no new leg); the `qmn-demo` dialog carries
+the combo + the live face line, seeded by the app's ONE face builder (C-A5's
+teeth: the dialog invents no numbers but must SHOW the owner's).**
 
 **CODE FACTS READ AT THIS OPENING (verified in this tree, with cites):**
 `CodeEditorOptions` IS wheel-bound (typesystem:141, ctor `remove="all"`,
@@ -3302,11 +3328,26 @@ measurements section — they are WHY the face exists, not a budget.
   autoRepeat press must NOT re-arm; focus-out resets; the negative control
   types a bare `j` and requires it to land, the Alt+J shape); the fed-list
   byte-equality pin proves the view never clears.
-- **U0-2 APP/IDE**: settings struct+dialog+tripwire; IDE face sentence built
+- **U0-2 APP/IDE** (CLOSED at its drills green — 2026-11-30): settings
+  struct+dialog+tripwire; IDE face sentence built
   once, the ONE-per-project latch pinned (second feed does not reprint), the
   palette door prints counts + the exact snippet, the never-write pin
   (tree byte-unchanged after every ask), and the recommendation's gate refuses
   loudly when the hub never fed (fed-bit false = no message, truth not failure).
+  **THE FAR-SIDE FACT the zero-paint drill needed (pinned at tst_lsp's C4
+  decode, spent here): the fakeserver's RET hint anchors sit at their token
+  lines' EOL — FREE anchors under the U0 policy — and its OUT hint is ALWAYS
+  clamped to the document END (an EOL there paints free too). So a zero-paint
+  fixture under mode `Always` is IMPOSSIBLE with the CI fake on a plain text:
+  the fixture must arm `foldingrange` AND close a fold (the drill lends the
+  user act through the view's own `toggleFold` door — a grammar on a bare
+  scratch .cpp makes none, so the fold is the FEED's face and closing it makes
+  OUT's line lose its row) to walk 3 fed → 0 painted / 3 hidden. And the
+  no-fold control rides the same decode: FIX-1 (tst_lsp's kHintFixture bytes)
+  WITHOUT fold answers exactly 4 painted / 1 hidden — the single hidden hint
+  is ` <h> ` at 0:0, anchored ON TEXT — while a second, unarmable reading
+  (foldingrange armed, fold left OPEN) answers the intermediate truth 1/2;
+  each number is the truth AT THAT MOMENT, no race papered over.**
 - **U0-3 WHEEL + CLOSE**: typesystem `<enum-type>` + container `--codegen` audit
   read BOTH ways (file list UNCHANGED at 62 — the enum rides the existing TU;
   rejected log BYTE-IDENTICAL at 1825); smoke/parity legs pin the enum members
