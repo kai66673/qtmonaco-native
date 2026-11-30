@@ -15,9 +15,11 @@ closed — `setSelection`, `startList`/`fileListed`, the `qmn::diff` promotion,
 `baseMarksPending`, the wheel's diff-link shape). **GATE 5 IS OPEN — the owner
 NAMED the train USE on 2026-11-29 and its opening record (2026-11-30) is the
 "USE train" section of `PLAN.md`: ordered cars **U0 inlay display-mode + paint
-policy (CLOSED 2026-11-30 at 1.21.0 — see the U0 bullet below)** → U1 virtual
-space → U2 settings (app file + `.qmn/settings.json`, with
-LEDGER catch #6: THE IDE HAS NO SAVE FACE AND EVERY TAB OPENS DIRTY) → U3 the
+policy (CLOSED 2026-11-30 at 1.21.0 — see the U0 bullet below)** → **U1 virtual
+space (DEFERRED BY THE OWNER AT ITS OWN OPENING, 2026-11-30, zero code written —
+see the U1 bullet below)** → U2 settings (app file + `.qmn/settings.json`, with
+LEDGER catch #6: THE IDE HAS NO SAVE FACE AND EVERY TAB OPENS DIRTY — **THE OPEN
+CAR**) → U3 the
 diff TAB (blame and the diff panel are owner-LIFTED exclusions at this opening)
 → U4 blame per-tab mode. Read that opening record before any USE work, AND
 write the NEXT car's opening record (semantics questions to the owner) BEFORE
@@ -345,7 +347,7 @@ steps PROBE-OK on clangd 23.1.5) →
   base/font/theme legs run as a 14-leg group in 1.58 s standalone), tst_ide grew
   44 → 59 slots (61 lines incl. init/cleanup), and **ctest STAYS TEN entries at
   10/10** (six runs of the final binary tree read 138.5 / 137.0 / 133.8 / 134.1 /
-  133.6 / 133.6 s — wall-clock, never a pinned budget)**;
+  133.6 / 133.6 s — wall-clock, never a pinned budget);
   BLAME stays OUT of the gate by owner exclusion, and the ordered train
   I0…I5 is now COMPLETE as ordered — **the owner ANSWERED the I5-close question
   (2026-11-29): GATE 4 does NOT close yet, car I6 (diff-export) IS THE OPEN CAR.**
@@ -686,9 +688,70 @@ steps PROBE-OK on clangd 23.1.5) →
   the car (4 C-V* view + 7 C-A* app + 3 W* wheel + U-W1 codegen), every one
   with teeth, zero retired, all reverted and re-greened (residue greps clean).
   NO new ctest entry, NO new chord (the frozen table rides untouched), the
-  frozen surface grew ONLY by the enum knob + two int doors. CAR U1 (virtual
-  space) is OPEN and its opening record — with the semantics questions to the
-  OWNER — must be written BEFORE any U1 code.**
+  frozen surface grew ONLY by the enum knob + two int doors.
+- **CAR U1 (virtual space) DEFERRED 2026-11-30 AT ITS OWN OPENING BY OWNER
+  DECISION — zero code written, zero artifact, no version literal moved, ctest
+  stayed TEN.** The gate opening called U1 "the hint-overlap root"; **that was
+  WRONG and the correction rides the commit** (the live-record exception, the U0
+  wheel-note shape). Measured BEFORE any code, over live clangd 23.1.5 through
+  the IDE's own `LspHub` route (hub caps read back, never retuned), 16 real repo
+  files / 26 164 lines / 2 762 hints: 93–95% of anchors ON TEXT, 0 at EOL, and
+  **0** anchors on a whitespace run that reaches EOL — so the past-EOL band this
+  car was scoped to makes **0 of 2 762** hints newly paintable. THE STRUCTURAL
+  READING, not a sample accident: clangd anchors at TOKEN boundaries, so
+  past-EOL space only ever serves an anchor that is ALREADY at EOL, and U0 paints
+  an EOL anchor FREE with no label limit (`CodeEditor.cpp:8017-8018`). THE
+  CONTROL GIVES THE ZEROS TEETH: the same classifier over a hand-made fixture
+  answers `ws-to-eol = 2` / "the band newly paints 2 of 2, 2 cells past EOL", and
+  the same probe's trailing-whitespace counter reads **2 there against 0 over the
+  real corpus** — a zero that reads non-zero somewhere is a reading, not a broken
+  counter (the I5/C12 lesson, re-spent on a classifier). THE OWNER'S FOUR
+  SEMANTICS ANSWERS WERE TAKEN AND STAY FROZEN for the day the car is
+  un-deferred: the band is ONLY a past-EOL tail (never space before the text,
+  never space inside a line); a label may occupy a range iff EVERY real column in
+  it is whitespace, past-EOL columns being free — so an anchor whose run reaches
+  EOL gets the FREE face an EOL anchor already has, and no U0 pin flips; a click
+  in the void would land IN the band, clamped to its edge, UNITS-only door
+  changes, ZERO new mapping primitives, `docWidthPx_` not grown; the car is caret
+  + navigation + paint + selection READING with NO typing — and the derived law
+  that an edit act at a band caret normalizes to the real EOL, because the view
+  never manufactures whitespace (`visualColOf` already clamps the column,
+  :6102-6113). THE CONSEQUENCE THE OWNER NAMED when taking the DEFERRABLE option
+  the gate opening had pre-authorized: hints inside a line stay ABSENT (0 of
+  2 762 would change) and the shipped mitigation stays U0's policy + the
+  `.clangd` recommendation (0% → 63.3% on the live subset); a click in the void
+  keeps clamping to EOL (the mainstream face, pinned at `tst_codeeditor.cpp:736`
+  and `:791`); and an EOL hint label keeps its paint-only overhang that no caret
+  can follow — an incoherence kept KNOWINGLY. THE CODE FACTS AND TRAPS for a
+  future un-deferral sit in PLAN's U1 record: `clampPos` :985-990 is the ONE
+  clamp site; `xForCol` clamps at :876 while `xInLine` already maps
+  `col > laidOut` to cell math (:865-869); `positionAt` clamps at
+  :955-957/:960-961/:980 and to `rp.segEnd` :940; the core's `offsetOf` clamp
+  (TextBuffer.cpp:761-767) is what makes the band's SELECTION READING come free;
+  `segIndexOfCol` :5458-5469 answers one row PAST the line for a column past EOL
+  (the soft-wrap trap to pin); and the pinned motion faces a band must not break
+  — Right-at-EOL wraps to the next line (:9676-9681), plain End is the REAL line
+  end (:9766-9771), Up/Down re-clamp the column (:9686-9717). **THE TENSION THIS
+  OPENING FOUND AND DID NOT SMOOTH: the Q4 answer's word "navigation" collides
+  with the shipped Right-at-EOL-wraps face; the record's recommended reading is
+  wrap STAYS + the band entered by the CLICK (Sublime-style), and an
+  un-deferral asks the OWNER that one question first.** The full code
+  facts-and-traps list lives in PLAN's U1 record. **THE OTHER SEED
+  THIS OPENING NAMED, because the 93% deserves a named home: SPACE INSIDE THE
+  LINE** — a virtual column interleaved between real ones, rendering shifted
+  (VS Code's model) — would make **100%** of the live feed paintable, and it is
+  NOT a car: a per-line column↔x offset map consumed by every paint, hit-test,
+  popup anchor, ruler, wash, diff column and base-mark path is a NEW mapping
+  primitive, so it opens at a GATE, not inside a USE train. **THE OWNER-QUESTION
+  LAW THIS OPENING PAID ITS PRICE FOR:** the first question set went out in
+  English and the owner could not read it — a semantics question the owner cannot
+  parse is NOT an answered question; every owner-facing set from here rides the
+  owner's language, with a worked example and the cost of each option. **CAR U2
+  IS THE OPEN CAR** (settings + session + LEDGER catch #6's save face): its
+  opening record gets written BEFORE any U2 code, its questions go out in Russian
+  with worked examples (the precedence table as DATA, the save door and the
+  no-chord question, the session file's home), and it ships NO `virtualSpace`
+  knob — the feature it would toggle does not exist.
 - The frozen surface widens **only additively** (Gate 1.5 precedent): no new
   view mapping/geometry primitives. **GATE 4 LEDGER catch #1 (car I1,
   2026-11-28) made the first such widening actually NEEDED:

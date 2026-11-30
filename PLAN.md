@@ -22,7 +22,13 @@ CLOSED 2026-11-29 at tag `v1.20.0` with the LEDGER's five catches all
 CLOSED and NO open entry. **GATE 5 — the USE train — OPENED 2026-11-30:
 its opening record is the "GATE 5" section below, written the same day as
 this compaction split, after the §measurements it consumes were taken**
-(the owner named the train USE on 2026-11-29). Deferred / owner-excluded
+(the owner named the train USE on 2026-11-29). **CAR U0 CLOSED at 1.21.0;
+CAR U1 (virtual space) DEFERRED BY THE OWNER AT ITS OWN OPENING, 2026-11-30 —
+zero code written, the past-EOL band measures 0 of 2 762 live hints newly
+paintable (U1's opening record carries the numbers, the four owner semantics
+answers kept frozen for a future un-deferral, and both seeds it leaves);
+CAR U2 (settings + session + catch #6's save face) IS THE OPEN CAR** — its
+opening record gets written BEFORE any U2 code. Deferred / owner-excluded
 seeds NOT taken into USE (they stay carried): symbol quick-open behind
 `LspHub::requestWorkspaceSymbol`, per-producer diagnostics (the LspHub/tasks
 coexistence limit), the grapheme train (still owner-excluded), GATE 3's
@@ -3101,6 +3107,16 @@ fourth — the full close ritual GATE 4 froze):
   is the template). DEFERRABLE by the owner at U1's opening with recorded
   consequence: hints inside a line stay ABSENT, not overlapping — a named,
   measured state (0-paint truth included).
+  **CORRECTED AND SPENT AT U1'S OWN OPENING (2026-11-30 — the live-record
+  exception, the fix rides the commit): "the hint-overlap root" was WRONG.**
+  Measured over 2 762 live clangd hints, the past-EOL band this car was scoped to
+  (the owner's answer at its opening) makes **0** hints newly paintable — anchors
+  sit at token boundaries, so past-EOL space only ever serves anchors already AT
+  EOL, and those U0 paints free. The DEFERRABLE clause is the option the OWNER
+  TOOK at that opening; U1 is DEFERRED with the consequence named, and both seeds
+  it leaves (the caret-side band, and the space-inside-the-line design that would
+  reach the 93%) are recorded in U1's opening record below. **CAR U2 IS THE OPEN
+  CAR.** No code was written for U1, no version literal moved, ctest stayed TEN.
 - **U2 — settings: app file + `.qmn/settings.json`** (the third close, minor +1
   again — the rhythm is one MINOR per shipping car, the GATE 3/4 precedent). The
   chain (owner answer): view defaults → app-level file in STANDARD paths, whose
@@ -3402,6 +3418,170 @@ dependency (the live-subset re-run at U0's close is a RITUAL log, never CI);
 per-producer hint ownership (the producer-blind law above forecloses it);
 `.clangd` writing (the never-write pin); new chords (mode lives in settings,
 Ctrl IS the transient modifier — no chord table entry changes).
+
+### Car U1 — virtual space (OPENED 2026-11-30 and DEFERRED AT THAT SAME OPENING by owner decision; this is its opening record, written BEFORE any code)
+
+**THE GATE OPENING'S WORDING, CORRECTED AT THIS OPENING** (the live-record
+exception, the U0 wheel-note shape: a WRONG FACT inside an open gate's record is
+edited at the site and the fix RIDES THE COMMIT, never a silent rewrite). The
+ordering section above called U1 "the hint-overlap root". Measured below, the
+scope the owner then chose — the zero-width band PAST EOL of each model line,
+never space inside a line — buys the reported hint symptom **0 of 2 762 live
+hints**. The framing was wrong, and the wrongness IS the finding of this opening:
+**the band and the anchor shape are orthogonal.** clangd anchors at TOKEN
+boundaries, so a past-EOL band is reachable only by an anchor that is ALREADY at
+EOL — and an EOL anchor is already FREE under U0's shipped policy
+(CodeEditor.cpp:8017-8018: `col >= line.size() → true`, no label limit, no
+clamp). The hints that overlaid text (93–95% of the live feed) cover a real cell,
+and no amount of empty space past the end of the line moves a cell.
+
+**THE FOUR SEMANTICS QUESTIONS, ANSWERED BY THE OWNER AT THIS OPENING
+(2026-11-30, "Согласен со всеми рекомендациями" — the four recommendations below
+ARE therefore the owner's answers).** They are written down because a deferral is
+not a deletion: IF this car is ever un-deferred, these four answers ARE its
+frozen semantics, and its opening record copies them from this page rather than
+from memory.
+1. **What the space is:** ONLY the virtual tail past the end of each model line
+   (vim's `virtualedit`-style band) — never space before the text (no virtual
+   indent), never fold space, and NOT space interleaved inside a line.
+2. **How the U0 policy re-classifies:** a label may occupy `[anchor, anchor+size)`
+   iff EVERY real column in that range is whitespace; past EOL the columns are
+   virtual and free. So an anchor whose whitespace run REACHES EOL becomes FREE —
+   literally the face an EOL anchor already has — and nothing is ever shifted or
+   clamped (U0's never-shift law rides). ONE reading, and U0's EOL clause falls
+   out of it as a special case, so NO U0 pin would have flipped.
+3. **Clicks and geometry:** a click in the void right of a line puts the caret IN
+   the band, clamped to its right edge; the row/slot doors may change UNITS only
+   (the M25 precedent); ZERO new mapping/geometry primitive; the band never grows
+   the document's horizontal extent (the `docWidthPx_` stance recorded at
+   CodeEditor.cpp:1482-1486 — content slides under a viewport that stays put).
+4. **The car's reach:** caret + navigation + paint policy + selection READING.
+   Typing inside the band is NOT in scope — and the law that follows is DERIVED
+   from that answer, not a new decision: the view NEVER manufactures whitespace,
+   so an edit act at a band caret normalizes the caret to the real EOL first and
+   edits there. Tab stays Tab: `visualColOf` already clamps the column to the
+   line size (CodeEditor.cpp:6102-6113) and inserts at the clamped offset.
+
+**AN OPENING LAW MADE VISIBLE (a process face the next car inherits):** the first
+question set went out in English and the OWNER COULD NOT READ IT ("Я мало что
+понял", asked again whether all four even needed answering). It went out a second
+time in Russian, with a worked example and the cost of each option, and only then
+landed. **A semantics question the owner cannot parse is not an answered
+question** — every owner-facing question set from here rides the owner's language
+with concrete examples.
+
+**MEASURED AT THIS OPENING, BEFORE CODE** (the gate's law: numbers, not memory
+and not a borrowed default, decide — here they decided the car's fate. Scratch
+probe `/tmp/opencode/u1_hint_face.cpp`, NEVER committed; logs
+`u1-hint-face-1.log`, `u1-hint-face-3.log`, and the CONTROL
+`u1-hint-face-2-control.log`.) Live clangd 23.1.5 fed through the SAME `LspHub`
+route the IDE drives (the built-in spec; the hub's own
+`kHintRefreshMs`/`kMaxLspInlayHints`/`kInlayHintRangeLines` read back, never
+retuned) over 16 real C++ files of this repository, 26 164 lines: run 1 (8
+files) 1 000 hints — 93.3% anchored ON TEXT, 0 at EOL, 0 on a whitespace run
+that reaches EOL, newly paintable by the band **0**; run 3 (8 more files) 1 762
+hints — 95.1% on text, 0 at EOL, 0 run-to-EOL, newly paintable **0**; the CONTROL
+fixture 2 hints — both run-to-EOL, newly paintable **2**, needing 2 cells past
+EOL. **The control is what gives the zeros teeth:** the same classifier over a
+hand-made file (a declarator split before its initializer, `auto x` + three
+trailing spaces, in a scratch repo under `/tmp/opencode/u1ws/`) answers
+`ws-to-eol = 2`, and the same probe's trailing-whitespace counter reads **2 there
+against 0 over 26 164 real lines** — a zero that reads non-zero somewhere is a
+READING, not a broken counter (the I5/C12 "a scan that sees nothing anywhere"
+lesson, re-spent on a classifier). The structural reason the real number is 0 and
+will stay 0: an anchor sits at a token boundary, so its run reaches EOL only when
+the anchor is at or past the line's last token — which IS the EOL class U0 paints
+for free; and this repository has NO trailing-whitespace lines at all, which the
+class needs. **Cost, measured at the same pass (a run class, never a budget):**
+the classification scan is ~36 ns/hint (293 µs for 8 reps over 1 000 hints, 422
+µs over 1 762) — the U1 clause is the same scan plus one comparison, so the car's
+COST was never the question; its VALUE was.
+
+**THE OWNER'S DECISION: U1 IS DEFERRED (2026-11-30, asked AT this opening).** The
+gate opening pre-authorized exactly this act at exactly this moment ("DEFERRABLE
+by the owner at U1's opening with recorded consequence"), and the consequence is
+now sharper than the opening guessed: hints inside a line stay ABSENT, not
+overlapping — and **0 of 2 762** live hints would change. The mitigation that
+actually ships stays U0's policy + the `.clangd` RECOMMENDATION face (0% → 63.3%
+paintable on the live subset, measured at the gate opening, `use-inlay-*.log`).
+Two shipped faces the deferral deliberately keeps, named rather than smoothed:
+a click in the void right of a line still clamps the caret to EOL (the mainstream
+behavior — VS Code and vim do the same; pinned TWICE — `xForCol(0,99) ==
+xForCol(0,10)` at tst_codeeditor.cpp:736-737 with the test's own comment
+"phantom cells are paint-only", and the click pin `clickAt(famEnd + 500*cw).col
+== 10` at :791 "way past the line end clamps to EOL");
+and an EOL-anchored hint label still overhangs past EOL as PAINT-ONLY ink with no
+limit and no caret that can follow it — **the incoherence "you can see ink where
+you cannot put a caret" is knowingly kept**, because the fix for it is the design
+that reaches the 93%, not this band.
+
+**SEEDS THIS RECORD LEAVES (so a later car re-derives nothing):**
+- **SEED CARET-VIRTUAL-SPACE** — the deferred car's content, with the four answers
+  above already owned. Code facts, read in this tree: `clampPos` is the ONE clamp
+  site for every programmatic and motion route (CodeEditor.cpp:985-990, `col`
+  clamped to `lineLength`); `xForCol` clamps the col at :876 while `xInLine`
+  ALREADY maps `col > laidOut` to cellWidth cell math (:865-869, the phantom
+  branch the paint pass uses), and the caret paints through `xInWrapped`/`xInLine`
+  (:7360); the click door `positionAt` clamps at :955-957 / :960-961 / :980
+  (non-wrap) and to `rp.segEnd` at :940 (wrap). The band's READING comes free from
+  the core's own clamp — `TextBuffer::offsetOf` clamps the col to the line end
+  (core/TextBuffer.cpp:761-767) — so `selectedText`/`selectedLength`
+  (CodeEditor.cpp:1083-1090 / :1106-1113) already yield "real text up to EOL, the
+  virtual part empty". The shipped motion faces a band would touch are pinned:
+  Right at EOL WRAPS to the next line (:9676-9681), plain End = the REAL line end
+  (:9766-9771), Ctrl+End = the document end
+  (:9427-9439), Left at col 0 wraps to the previous line's EOL (:9648-9653), and
+  Up/Down RE-CLAMP the column to the target line (:9686-9717 — a band column is
+  not sticky across lines). **THE ONE TENSION THIS OPENING FOUND AND DID NOT
+  SMOOTH: the Q4 answer's word "navigation" collides with the shipped
+  Right-at-EOL-wraps-to-the-next-line face — both cannot hold.** This record's
+  READING (recommended, explicitly NOT decided): the wrap STAYS and the band is
+  entered by the CLICK, Sublime-style — flipping a pinned mainstream motion face
+  costs user trust and buys nothing the click does not already deliver. An
+  un-deferral asks the OWNER this one question, in Russian, with this sentence as
+  the example, BEFORE any code. The trap named before any code: under soft wrap
+  `segIndexOfCol` (:5458-5469) answers `starts.size()` for a column past the line,
+  i.e. one row PAST the line's last row, so the band must map to the line's LAST
+  row explicitly; and `ensureCaretVisible`'s horizontal half (:2298-2307) rides a
+  `maxScroll` built from `docWidthPx_` (:2376), which the band does not grow. If
+  the car is ever un-deferred its cap is a SEMANTICS limit, not a cost limit — the
+  measurement found no cost and no demand: the widest overhang a live hint asks
+  past EOL is **0**, and the corpus holds NO EOL-anchored hint at all
+  (`label-at-eol = 0`, widest label anywhere 30 cells) — so even U0's shipped
+  unbounded-overhang face has no live witness in this repository.
+- **SEED SPACE-INSIDE-THE-LINE** — the design that DOES reach the 93–95%, which
+  this opening now NAMES so nobody has to rediscover it: a virtual column
+  INTERLEAVED between real columns, the label inserted at the anchor and the
+  rendering shifted (VS Code's actual model). The probe prints its share as
+  `hypothetical-interleaved = 100.0%` of the live feed. It is NOT a car and NOT
+  additive: it is a per-line column↔x offset map consumed by every paint, every
+  hit-test, every popup anchor, the ruler, the selection wash, the diff columns
+  and the base marks — a NEW view mapping primitive, which the frozen-surface law
+  ("no new view mapping/geometry primitives") says belongs to a GATE conversation
+  of its own. If a future owner wants the inlay symptom GONE rather than honestly
+  hidden, THAT is the ask, and it opens at a gate, not at a car.
+- **The `.clangd` subset config stays the shipped mitigation** for the reported
+  symptom, with the gate opening's 63.3% witness and U0's never-write pin intact.
+
+**WHAT THE DEFERRAL DOES NOT CHANGE:** no U0 face is revisited (the mode knob, the
+anchor policy, the two count doors, the never-shift and producer-blind laws stand
+exactly as closed at 1.21.0); the chord table is untouched; ctest STAYS TEN
+entries and NOTHING was built, so there is nothing to re-green; NO version literal
+moves at a deferral (a deferred car ships nothing); the LEDGER neither closes nor
+opens an entry — no door was asked for, because no code was written.
+
+**THE TRAIN NOW — CAR U2 IS THE OPEN CAR** (settings: app file +
+`.qmn/settings.json`; plus the session and catch #6's save face). THE ORDERING LAW
+IS HONORED, NOT WORKED AROUND: a deferral AT the car's own opening is the act the
+gate opening pre-authorized, and U1 KEEPS its number in the ordering as a
+deferred, unworked car — U2 → U3 → U4 follow unchanged. **U2's opening record gets
+written BEFORE any U2 code, and its owner questions go out in Russian with worked
+examples:** the settings precedence table as DATA, the save door and whether a
+chord is allowed at all (the I5 "a destructive act is a door + a palette row"
+precedent says no), the session file's home and shape (the
+`.qmn/session.json`-is-not-git-noise law), and which knobs get a settings lever —
+a `virtualSpace` knob explicitly does NOT, since the feature it would toggle does
+not exist.
 
 ---
 
