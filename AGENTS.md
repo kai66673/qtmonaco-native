@@ -20,8 +20,11 @@ space (DEFERRED BY THE OWNER AT ITS OWN OPENING, 2026-11-30, zero code written �
 see the U1 bullet below)** → U2 settings (app file + `.qmn/settings.json`, with
 LEDGER catch #6: THE IDE HAS NO SAVE FACE AND EVERY TAB OPENS DIRTY — **THE OPEN
 CAR, OPENED 2026-12-01 WITH ITS OPENING RECORD WRITTEN BEFORE ANY CODE, AND ITS
-FIRST MACHINE U2-1 (THE LANGUAGE FACTORY REGISTRY) CLOSED THE SAME DAY — see the
-U2 bullet below**) → U3 the
+FIRST MACHINE U2-1 (THE LANGUAGE FACTORY REGISTRY) CLOSED THE SAME DAY AND MACHINE
+U2-2 (THE SAVE FACE — catch #6's ANSWER — plus the close guards) CLOSED 2026-12-02,
+WITH **U2-3 (THE SETTINGS CHAIN) AS THE OPEN MACHINE**; catch #6 stays OPEN until the
+CAR closes, and U2-2's line-ending finding is recorded there as a NAMED ABSENCE — see
+the U2 bullets below**) → U3 the
 diff TAB (blame and the diff panel are owner-LIFTED exclusions at this opening)
 → U4 blame per-tab mode. Read that opening record before any USE work, AND
 write the NEXT car's opening record (semantics questions to the owner) BEFORE
@@ -909,6 +912,92 @@ steps PROBE-OK on clangd 23.1.5) →
   ctest STAYS TEN at 10/10 (this machine's tree ran 140.09 s and then 145.13 s —
   wall-clock, a run class, never a budget), and the baseline worktree was REMOVED
   once the pair was taken.
+- **CAR U2 MACHINE U2-2 CLOSED 2026-12-02 — THE SAVE FACE (LEDGER catch #6's answer)
+  AND THE CLOSE GUARDS, app-side ONLY.** THE SAVE DOOR is ONE door
+  (`saveActiveFile()`) with ONE face channel (`saveFace()`/`saveSummary()`, the
+  sentence built in exactly ONE place — the git chrome's two-sources defect is why):
+  `QSaveFile` (atomic: temp in the target's own dir + one rename) +
+  `document()->markSaved()` — **NOT `LspHub::saveDocument`, because that door would
+  also run `willSaveWaitUntil` and its reply EDITS the document asynchronously,
+  possibly after our bytes are already on disk; the recorded consequence is that the
+  IDE never sends `didSave`, so pull-diagnostics never re-arms on save** (the server
+  already holds every keystroke through `didChange`, so nothing is lost). THE OWNER'S
+  SIX ANSWERS RIDE THE CODE: a clean document writes NOTHING (`save-unchanged` — the
+  disk's foreign bytes stay foreign, pinned by the BYTES, not by a mtime claim); a
+  VANISHED file is WRITTEN and the face calls itself a CREATE (`save-created`, never
+  `save-written` — a refusal would strand the edits, v1 has no save-as door); a CLEAN
+  tab closes normally and a DIRTY one NEVER closes without an ask (the `×` door, the
+  `Ctrl+W` chord and the palette row all run through ONE guarded body — `close-dirty`
+  WITH THE COUNT; the window's `closeEvent` ignores while any tab is dirty), and the
+  ONE route past either is a chord-LESS palette row that writes its destruction down
+  as `close-discarded` (car I5's destructive-act law, spent a second time:
+  `commandShortcutAt(24)` is an empty string as DATA, exactly as revert's absence
+  was); the M19 read-only lock is READ BACK through `options()->isReadOnly()` and
+  never written around (`save-readonly`) — writing past a lock the app itself put on
+  the view would make the lock a lie. **THE VOCABULARY IS DATA**: u2G scans the app
+  TU's CODE lines (comment halves stripped — the comments are where the car EXPLAINS
+  its names) for quoted `save-`/`close-` literals and asserts SET EQUALITY both ways,
+  with C-S11 (a dropped name back in the code) and C-S13 (a shipped name renamed →
+  missing AND extra at once) giving it teeth. The four write-side names are keyed by
+  **STAGE plus Qt's own kind**, measured, not guessed: `save-open-failed` /
+  `save-target-unwritable` (open-side OpenError / WriteError), `save-rename-failed` /
+  `save-write-failed` / `save-commit-failed` (commit-side) — and `save-permission`
+  DROPPED because no path produces `PermissionsError` (a name with no producer is the
+  class of name this project refuses; the kind's words ride Qt's own half of the
+  sentence). **THE DOOR'S RETURN CONTRACT, pinned because the bool alone CANNOT tell
+  the readings apart: `false` means the ask FAILED and the stored face names WHY; an
+  ask that needed no writing returns TRUE with its own NAME** — a caller that wants
+  the KIND reads the face, never the bool. THE FLIP PAIR is pinned BOTH sides in one
+  slot (the correction stands: car I0…I6 never wrote an all-open-dirty pin to flip):
+  a bare `CodeEditor::setPlainText` leaves the document modified (catch #6's engine,
+  C-S14 kills THAT leg) and every `openFile` tab reports `isModified() == false` with
+  no marker (C-S1, the app's `markSaved()` removed, kills the other). The dirty marker
+  is `● ` written by ONE label builder off ONE path currency and wired to
+  `CodeDocument::modificationChanged` — C-S5 (marker never shown) and C-S20 (the
+  wiring gone) are DIFFERENT deaths, the second pinning the marker's MOVEMENT, which
+  a label pin alone would not. **THE LINE-ENDING FACE THIS MACHINE OPENED AND DID NOT
+  SMOOTH: the loader folds CRLF/CR to LF (car I0), `markSaved()` at load asserts the
+  SEMANTIC content and not a byte identity, so a CRLF file opens CLEAN with an LF
+  buffer, `save-unchanged` refuses to write and the disk keeps every `\r` — and the
+  user's first edit-then-save rewrites EVERY ending in the file.** Pinned as the face
+  (u2H), and the honest absence is named: NOTHING in this app knows a document's
+  original line endings, so U2-3 gets NO such lever and this record is where that is
+  written down. THE FOLD GOT ITS FIRST TEETH AT THE APP DOOR nine cars after it
+  landed: its ORDER is load-bearing (CRLF pairs first, lone CR second — C-S18 swaps
+  them and every CRLF splits twice) and a trailing pair costs ONE line, not two (my
+  first pin expected a phantom empty last line; a scratch fold probe showed the
+  BUFFER was right and my reading wrong — the core's rule is newlines + 1). THE
+  PERMISSION FIXTURES ARE ENVIRONMENT-AWARE: u2D MEASURES whether DAC bites and
+  asserts in BOTH branches, because CI's archlinux job runs AS ROOT where a
+  chmod-0444 file does NOT refuse — the fixture the fleet cannot bypass is a
+  DIRECTORY at the target path (measured: that answers at OPEN, which refuted the
+  opening's guess that it is a rename-side face), and where DAC does not bite the leg
+  pins the environment's truth (the save lands) rather than faking a refusal. Ctrl+S
+  is legal because the view's frozen table binds NO `Key_S` EVER, and the audit leg
+  runs the negative control (a bare `s` MUST type) — plus a SECOND chord fact this
+  car made data: the palette is at **25 rows** (23 through U0 + the save + the named
+  escape), the save row's hint `Ctrl+S` is pinned as PRESENCE the way I5 pinned
+  revert's ABSENCE. FIVE FIXTURE FACTS the drills earned (each recorded because the
+  next slot inherits it): `QTest::keyClick` with NO modifier types the LOWERCASE
+  glyph (three byte pins expected a capital they never sent — every byte pin here is
+  lowercase ON PURPOSE); a splice that writes this file from a text block SWALLOWS one
+  level of C++ escapes (spell `\\r`/`\\n` in an inserted slot and verify the inserted
+  bytes); `QDir(path).rmdir(name)` takes a CHILD of `path`; `QCloseEvent` has
+  `isAccepted()`, not `accepted()`; a value-returning helper cannot hold a `QVERIFY`
+  (an unreadable file answers a NAMED `<unreadable:…>`, never an empty string a byte
+  pin would pass on). TWO PROBE FACTS U2-4 MUST READ: the tab strip is MOVABLE and
+  `QTabBar::moveTab` carries `tabData` (the path) together with `tabText` — a drag
+  cannot label a tab by another file's path, and the user's tab ORDER is part of the
+  session's shape, not noise. TWENTY CONTROL RUNS, TWENTY WITH TEETH, ZERO RETIRED
+  (a 17-run batch, then a FULL 20-run re-run once the last two fold controls landed;
+  all reverted and re-greened — pre-baseline 81 passed / 0 failed, post-baseline 82 /
+  0, the 8 new u2 slots), with THE INSTRUMENT NOTE recorded: the
+  residue grep flagged two `save-permission` lines that are COMMENTS explaining why
+  the name does not exist — the naive grep is the wrong instrument for a vocabulary,
+  u2G's comment-stripping scan is the right one. `tst_ide` grew **74 → 82 passed / 0
+  failed / 0 skipped**; U2-2 moved NO version literal, added NO ctest entry (TEN
+  stay), touched NO binding, NO installed header and NO public view API, so the
+  close's codegen audit is EXPECTED BYTE-IDENTICAL (read BOTH ways, the I5 shape).
 - The frozen surface widens **only additively** (Gate 1.5 precedent): no new
   view mapping/geometry primitives. **GATE 4 LEDGER catch #1 (car I1,
   2026-11-28) made the first such widening actually NEEDED:

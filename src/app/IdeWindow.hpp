@@ -115,7 +115,74 @@ public:
     int editorCount() const;
     CodeEditor* editorAt(int index) const;
     CodeEditor* currentEditor() const;
-    void closeTabAt(int index); // the session drop + deleteLater (demo law)
+    // car U2-2: the close door REFUSES a DIRTY tab (answer 1 of this machine:
+    // nothing throws away a user's edits silently). True = the tab is gone,
+    // false = refused, and closeFace() names the face ("close-dirty").
+    bool closeTabAt(int index); // the session drop + deleteLater (demo law)
+
+    // ---- GATE 5 car U2 machine U2-2: THE SAVE FACE (LEDGER catch #6's answer) ----
+    // THE ONE SAVE DOOR — Ctrl+S, the palette row and every caller share THIS door;
+    // the contract the owner's six answers fix (PLAN's U2-2 block, written before the
+    // code): an explicit user act only, NEVER autosave and NEVER at another trigger
+    // (a task run never saves a buffer — car I4's law rides). Outcomes and refusals
+    // are NAMES, readable as data: `save-written`, `save-created` (the file was gone
+    // — answer 2 takes the CREATE, because a refusal would strand the edits with no
+    // save-as door in v1), `save-unchanged` (a CLEAN document writes NOTHING — answer
+    // 3: no mtime churn, no silent clobber of an external disk edit), and the refusals
+    // `save-no-tab`, `save-readonly` (the app refuses to write AROUND its own M19
+    // read-only lock rather than invent a bypass), and the FIVE STAGE+KIND names the
+    // QSaveFile measurement earned (PLAN's U2-2 record carries the probe witnesses) —
+    // the STAGE says WHERE the write died and Qt's OWN kind says which error answered:
+    // OPEN side `save-open-failed` (OpenError: the directory the temp file needs is
+    // gone or unusable) and `save-target-unwritable` (WriteError: Qt checks the
+    // EXISTING file first — a read-only file, or a DIRECTORY standing at the path; the
+    // opening guessed that one was a rename-side face and the probe says it answers at
+    // OPEN); COMMIT side `save-rename-failed` (RenameError: the final atomic rename
+    // lost), `save-write-failed` (WriteError AT COMMIT: the temp's bytes were flushed
+    // and the landing failed) and `save-commit-failed` (any other kind, including the
+    // measured UnspecifiedError "Unknown error" a mid-window `chmod` produces) — the
+    // WHICH-kind truth, car I5's vocabulary law. SKIP HONESTY, recorded at the site:
+    // the FOUR of these the door can actually reach each have their own `tst_ide` leg;
+    // `save-rename-failed` and `save-commit-failed` are pinned at the LAYER by a
+    // forced-race probe and are NOT reachable through the door — ONE synchronous
+    // QSaveFile call cannot lose a race against itself, so pinning those two through
+    // the door would build a fixture and call it a face. NO `save-permission` (no path this app walks
+    // hands that kind to QSaveFile, and a name no code produces is the class of name
+    // this car refuses — Qt's own "Permission denied" sentence still rides the
+    // evidence half, so the truth is not lost), NO `save-dir-missing` (the opening's
+    // name claimed a verdict ABOUT the directory the app does not have), NO
+    // `save-outside-project` (the app has no project boundary at its OPEN door, so the
+    // name would invent a rule) and NO disk-conflict name (answer 4: no stat at load,
+    // no mtime compare — such a compare LIES and a refusal with no escape is a trap).
+    // The write is ATOMIC (QSaveFile: a temp in the target's own dir + one rename),
+    // because half-written bytes in the user's file are damage, not a face. The save
+    // NEVER rides LspHub::saveDocument (answer 6: that door's willSaveWaitUntil reply
+    // EDITS the document, asynchronously, possibly after our bytes are on disk — a
+    // server edit nobody asked for, car I3's refused class).
+    bool saveActiveFile();
+    // The bare NAME of the last outcome/refusal ("" = never asked). Pinned as DATA
+    // exactly the way car I5 pinned the revert's missing chord — a face a test can
+    // NAME, not a sentence it has to parse.
+    QString saveFace() const { return saveFace_; }
+    // THE SENTENCE, built in exactly ONE place from the stored name + detail (the
+    // git-summary one-builder law: the status bar, the palette printout and the pins
+    // all read THIS, never a second sentence factory).
+    QString saveSummary() const;
+    // THE NAMED DESTRUCTIVE ESCAPE (answer 1): closes the tab DISCARDING its unsaved
+    // edits, and names the act ("close-discarded"). Palette row ONLY — NO chord, car
+    // I5's law for a destructive act: a door + a palette row, never a mistype away.
+    bool closeTabWithoutSaving(int index);
+    // THE DIRTY READS: per tab and counted (the counted-face law — a refused window
+    // close names HOW MANY, never just "some"). `tabLabelAt` is the tab's visible
+    // label: `● name` while dirty, `name` when clean (answer 5, pinned as data).
+    bool tabDirtyAt(int index) const;
+    QString tabLabelAt(int index) const;
+    int dirtyTabCount() const;
+    QString closeFace() const { return closeFace_; } // "" / "close-dirty" / "close-discarded"
+    int closeBlockedCount() const { return closeDirtyCount_; } // what a refused close named
+    // The close face's SENTENCE — the same one builder the status bar posts (no
+    // second sentence factory, the git chrome law again).
+    QString closeSummary() const;
 
     // The Find-in-Files doors (the panel IS the driver; the tst calls
     // these same doors). An empty project root is an honest refusal in
@@ -751,6 +818,8 @@ private:
     // car I2 internals:
     void registerBuiltInCommands();           // the ctor registry
     void closeActiveTabCommand();             // chord + palette share it
+    // GATE 5 car U2 machine U2-2, answer 1's escape row (palette ONLY — no chord).
+    void closeActiveTabWithoutSavingCommand();
     void kickPoolWalk(const QString& root);   // the LIST-face pool refresh
     void onPoolFileListed(const QString& filePath);
     void onPoolFinished(int scanned, int matched, int total, int skipped,
@@ -899,6 +968,29 @@ private:
                                   // chord: the transient modifier IS Ctrl and
                                   // the mode is a settings knob, so the frozen
                                   // chord table changes not at all)
+    // GATE 5 car U2 machine U2-2: the registry APPEND again — TWO rows. The save
+    // carries its Ctrl+S DISPLAY hint (and the chord's PRESENCE is pinned as data,
+    // the way car I5 pinned the revert's ABSENCE: the view's frozen table binds NO
+    // Key_S EVER, and the mask audit runs as a leg with its negative control that a
+    // bare `s` MUST type). The destructive close-without-saving carries NO chord.
+    void registerSaveCommands();
+    // The tab label builder (ONE place): `● name` while the tab's document is
+    // modified, `name` when clean (answer 5). It rides the DOCUMENT's own
+    // modificationChanged signal — the app never re-derives dirtiness — and it is
+    // keyed by the EDITOR, not by an index, because indexes SHIFT when a tab closes.
+    void refreshTabLabelFor(CodeEditor* editor);
+    // The shared close body: allowDirty = false is the GUARDED door (a dirty tab is
+    // refused by name and nothing closes), true is the palette's named escape.
+    bool closeTabAtAllowingDirty(int index, bool allowDirty);
+    // The face stores (one store, one sentence builder — see saveSummary()).
+    void noteSaveFace(const QString& name, const QString& detail = QString());
+    bool refuseSaveFace(const QString& name, const QString& detail = QString());
+    void noteCloseFace(const QString& name, int dirtyCount,
+                       const QString& detail = QString());
+    // The close face reaches the user through ONE line: the status bar posts
+    // closeSummary(), and closeSummary() is the only place that sentence exists
+    // (the tab door and the window close would otherwise be two writers).
+    void postCloseFace();
     // The tab door's half of the U0 face: at every currentChanged, if the
     // recommendation's three clauses hold (fed ∧ painted==0 ∧ no .clangd)
     // and the latch is down, post the ONE message and raise the latch.
@@ -981,6 +1073,15 @@ private:
     // GATE 5 car U0: the zero-paint status face's once-per-project-open latch
     // (openProject lowers it; the tab door raises it — see noteInlayFaceAtTabDoor).
     bool inlayZeroFaceShown_ = false;
+    // GATE 5 car U2 machine U2-2: the save face and the close face. ONE store each —
+    // the bare NAME plus the evidence half (Qt's own error text for a write failure,
+    // or a dirty count) — because the SENTENCE must live in one builder (the git
+    // chrome's two-sources defect is the reason this shape exists at all).
+    QString saveFace_;                    // "" = never asked; else a save- NAME
+    QString saveDetail_;                  // the evidence half, never a verdict
+    QString closeFace_;                   // "" / "close-dirty" / "close-discarded"
+    QString closeDetail_;                 // the close face's evidence (the tab's name)
+    int closeDirtyCount_ = 0;             // the count a refused close NAMED
 
     // car I4 state. The runner's process is Qt-parented (the window owns it)
     // and killed by hand in the dtor/closeEvent BEFORE the widgets go away.

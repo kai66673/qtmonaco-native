@@ -57,6 +57,8 @@
 #include <QDirIterator> // car U0: the never-write pin's tree snapshot (names +
                         // bytes, walked over the scratch project only)
 #include <QStatusBar>
+#include <QCloseEvent> // car U2-2: the WINDOW close's refusal face
+#include <QSet>    // car U2-2: the save/close vocabulary scan, as data
 #include <QTemporaryDir>
 #include <QDirIterator> // car I6 J2: the grep-as-data leg walks the view's own
                         // headers (the VCS-blind law pinned as DATA, not prose)
@@ -166,6 +168,14 @@ private:
     } // VOID on purpose: a QVERIFY inside a value-returning helper is the
       // return-statement-with-no-value trap — callers spell the path with
       // temp_->filePath(name) themselves
+
+    QString readFileText(const QString& path) // THE DISK'S OWN TESTIMONY: a save
+    {                                        // face is a CLAIM, the bytes on disk
+        QFile file(path);                    // are the FACT. The same no-QVERIFY-in-
+        if (!file.open(QIODevice::ReadOnly)) // a-value-helper law rides: an
+            return QStringLiteral("<unreadable:%1>").arg(file.errorString());
+        return QString::fromUtf8(file.readAll());
+    } // an unreadable file answers a NAMED face, never a false pass
 
 private slots:
     void init()
@@ -579,7 +589,7 @@ private slots:
     void paletteRegistryFilterAndRun()
     {
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 23); // the built-ins — car I3
+        QCOMPARE(window_->commandRowCount(), 25); // the built-ins — car I3
         // appended SIX LSP commands at the END of the frozen registry order,
         // car I4 appended SIX TASK commands after those, car I5 FOUR GIT
         // commands after those, and car U0 THREE INLAY HINTS rows after
@@ -601,8 +611,8 @@ private slots:
         QVERIFY(window_->commandLabelAt(0).contains(                                     // capital П)
             QStringLiteral("\u041f\u0430\u043b\u0438\u0442\u0440\u0430")));
         window_->typePaletteQuery(QString()); // back to registry order
-        QCOMPARE(window_->commandRowCount(), 23); // I4's six + I5's four + U0's
-                                                  // three ride it
+        QCOMPARE(window_->commandRowCount(), 25); // I4's six + I5's four + U0's
+                                                  // three + U2-2's two ride it
 
         // Run the CLOSE-TAB command through the palette (real effect —
         // the registry is not a poster):
@@ -625,9 +635,9 @@ private slots:
         window_->closeOverlay();
         window_->showCommandPalette();
         QVERIFY(!window_->runPaletteCommand(99));
-        QCOMPARE(window_->commandRowCount(), 23); // rows intact (I3's six, I4's
-                                                  // six, I5's four and U0's
-                                                  // three appended
+        QCOMPARE(window_->commandRowCount(), 25); // rows intact (I3's six, I4's
+                                                  // six, I5's four, U0's three
+                                                  // and U2-2's two appended
                                                   // commands ride this face too)
         QVERIFY(window_->commandPaletteVisible()); // palette stays
     }
@@ -2036,7 +2046,7 @@ private slots:
         // THE REGISTRY: four (I2) + six (I3) + six (I4) + four (I5) — an
         // append, and the older rows in their frozen positions.
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 23); // I5's four ride rows 16..19
+        QCOMPARE(window_->commandRowCount(), 25); // I5's four ride rows 16..19
                                                   // (pinned by the I5 slot),
                                                   // U0's three append at
                                                   // 20..22 (pinned by its slot)
@@ -3151,7 +3161,7 @@ private slots:
         // never move (the palette's tie law is registry ORDER). THE REVERT'S
         // MISSING CHORD IS DATA: an empty hint IS the absence.
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 23); // U0's three ride past the
+        QCOMPARE(window_->commandRowCount(), 25); // U0's three ride past the
                                                   // git block (its slot pins
                                                   // the append + the no-chord
                                                   // rows of its own)
@@ -4468,9 +4478,10 @@ private slots:
     {
         // The append law of I2/I3/I4/I5 a fourth time: the frozen rows are
         // untouched and the new ones land at the TAIL (the count pins across
-        // this file moved 20 -> 23 — the NUMBER, never the content).
+        // this file moved 20 -> 23, and U2-2 moved them again to 25 — the NUMBER,
+        // never the content of the frozen rows.
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 23);
+        QCOMPARE(window_->commandRowCount(), 25);
         QCOMPARE(window_->commandLabelAt(16).contains(
             QStringLiteral("Перейти к следующему изменению")), true); // I5's four unmoved
         QCOMPARE(window_->commandShortcutAt(16), QStringLiteral("Alt+J"));
@@ -4479,14 +4490,20 @@ private slots:
         QVERIFY(window_->commandLabelAt(22).contains(QStringLiteral("Подсветки")));
         // NONE carries a chord, pinned AS DATA (the revert's face of I5): the
         // transient modifier IS Ctrl itself and the mode is a settings knob —
-        // the frozen chord table changes not at all, so the mask audit rides
-        // unchanged and needs no new leg THIS car.
+        // the frozen chord table changes not at all, so no mask leg was needed for
+        // THESE rows. (Car U2-2 is the car that DOES add a chord — Ctrl+S — and its
+        // own slot runs the audit leg with the negative control.)
         QCOMPARE(window_->commandShortcutAt(20), QString());
         QCOMPARE(window_->commandShortcutAt(21), QString());
         QCOMPARE(window_->commandShortcutAt(22), QString());
-        QCOMPARE(window_->commandLabelAt(23), QString()); // past the end:
-                                                          // empty, never a
-                                                          // wrap-around
+        // U2-2 MOVED THIS BOUNDARY: row 23 used to be past the end and now carries
+        // the save row, with the named escape at 24 and the past-the-end empty at 25.
+        // The count pins across this file moved 20 -> 23 (U0) -> 25 (U2-2) — the
+        // NUMBER, never the content of the frozen rows.
+        QVERIFY(!window_->commandLabelAt(23).isEmpty()); // the save row lands here
+        QVERIFY(!window_->commandLabelAt(24).isEmpty()); // …then the named escape
+        QCOMPARE(window_->commandLabelAt(25), QString()); // past the end: empty,
+                                                          // never a wrap-around
     }
 
     void u0FeedCountsPaintedAndHiddenAndTheFaceNamesBoth()
@@ -4795,6 +4812,644 @@ private slots:
                                          // detector answers per ask against
                                          // the CURRENT project
     }
+
+    // ------------------------------------------------- GATE 5 car U2 machine U2-2:
+    // THE SAVE FACE (LEDGER catch #6's answer) and the close guards. The six
+    // semantics answers this machine asked the owner (PLAN's U2-2 block) are the
+    // contract; the NAME of every outcome/refusal is the observation channel
+    // (`saveFace()`/`closeFace()`), never a sentence a test has to parse.
+
+    void u2ACatchSixTheLoadedTabIsCleanAndTheMarkerIsTabData()
+    {
+        // THE FLIP PAIR, BOTH HALVES AT ONE TREE (the opening prescribed a BEFORE
+        // pin that car I0…I6 never wrote — the record says so plainly instead of
+        // pretending a pin flipped). THE BEFORE HALF: the raw load mechanism,
+        // pinned here so the AFTER half can never pass for the wrong reason (the
+        // same mechanism rides tst_codeeditor::documentModifiedLifecycle…, and
+        // removing the view's replace trio would kill that leg while removing the
+        // app's markSaved() kills these).
+        {
+            CodeEditor bare;
+            bare.setPlainText(QStringLiteral("one\ntwo\n"));
+            QVERIFY2(bare.document()->isModified(),
+                     "a bare load no longer leaves a document modified: catch #6's "
+                     "mechanism is gone and the clean-tab legs below would be vacuous");
+        }
+        // THE AFTER HALF at the app's OWN door — the face catch #6 named is GONE:
+        // 12 tabs used to open dirty; now none does, and the marker proves it.
+        writeFile(QStringLiteral("u2a/a.txt"), "one\ntwo\n");
+        const QString a = temp_->filePath(QStringLiteral("u2a/a.txt"));
+        window_->openProject(temp_->filePath(QStringLiteral("u2a")));
+        QVERIFY(window_->openFile(a));
+        QCOMPARE(window_->tabDirtyAt(0), false);
+        QCOMPARE(window_->dirtyTabCount(), 0);
+        QCOMPARE(window_->tabLabelAt(0), QStringLiteral("a.txt")); // NO marker
+
+        // THE MARKER IS DATA, and it rides the DOCUMENT's own transition signal:
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClick(editor, Qt::Key_X);
+        QVERIFY(window_->tabDirtyAt(0));
+        QCOMPARE(window_->dirtyTabCount(), 1);
+        QCOMPARE(window_->tabLabelAt(0), QStringLiteral("\u25cf a.txt")); // answer 5
+
+        // THE SAVE DOOR: the marker leaves with the saved state (ONE label builder,
+        // so "clean" is never a second opinion elsewhere), and the BYTES on DISK are
+        // the buffer's, read back through the file itself.
+        QVERIFY(window_->saveActiveFile());
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-written"));
+        // THE SENTENCE, from the ONE builder: a SUCCESS names the FILE (the human
+        // face); every REFUSAL sentence carries its NAME (pinned at the legs that
+        // produce refusals) — the git-summary posture, spent on saves.
+        QVERIFY(window_->saveSummary().contains(QStringLiteral("a.txt")));
+        QVERIFY(!window_->tabDirtyAt(0));
+        QCOMPARE(window_->dirtyTabCount(), 0);
+        QCOMPARE(window_->tabLabelAt(0), QStringLiteral("a.txt"));
+        QCOMPARE(readFileText(a), QStringLiteral("xone\ntwo\n"));
+
+        // ANSWER 1's RIDE: the loaded-then-saved tab is now closable WITHOUT an ask,
+        // because there is nothing to lose — the guard is about dirt, not about tabs.
+        QCOMPARE(window_->closeTabAt(0), true);
+        QCOMPARE(window_->editorCount(), 0);
+    }
+
+    void u2BTheWrittenFaceAndTheCreateFaceAreNotTheSameName()
+    {
+        // ANSWER 2: a file that vanished from disk is WRITTEN, and the outcome calls
+        // itself a CREATE. A refusal (`save-vanished`, the opening's guess) would
+        // strand the edits: v1 has no save-as door. The create is bounded to the path
+        // this tab already read — the app never invents a path.
+        writeFile(QStringLiteral("u2b/a.txt"), "one\ntwo\n");
+        const QString a = temp_->filePath(QStringLiteral("u2b/a.txt"));
+        window_->openProject(temp_->filePath(QStringLiteral("u2b")));
+        QVERIFY(window_->openFile(a));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClick(editor, Qt::Key_Q);
+        QVERIFY(window_->saveActiveFile());
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-written")); // the path WAS there
+
+        QVERIFY(QFile::remove(a)); // the file goes away underneath the tab
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClick(editor, Qt::Key_R);
+        QVERIFY(window_->tabDirtyAt(0));
+        QVERIFY(window_->saveActiveFile());
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-created")); // NOT save-written
+        QVERIFY2(window_->saveSummary().contains(QStringLiteral("\u0441\u043e\u0437\u0434\u0430\u043d")),
+                 qPrintable(window_->saveSummary())); // "файла не было — создан заново"
+        QCOMPARE(readFileText(a), QStringLiteral("rqone\ntwo\n")); // the bytes are BACK
+        QVERIFY(!window_->tabDirtyAt(0));                    // and the tab is clean
+
+        // ANSWER 3: a CLEAN document writes NOTHING — pinned by the DISK's own bytes,
+        // not by a mtime claim. An external hand writes different bytes; the reflex
+        // Ctrl+S must NOT clobber them, must NOT churn the file, and must say so.
+        writeFile(QStringLiteral("u2b/a.txt"), "FOREIGN-BYTES\n");
+        QVERIFY(window_->saveActiveFile());
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-unchanged"));
+        QCOMPARE(readFileText(a), QStringLiteral("FOREIGN-BYTES\n")); // NOT touched
+        // …and the BUFFER is not clobbered by the save either — the two halves of the
+        // divergence stay divergent until the user resolves them, which IS the face.
+        QCOMPARE(editor->toPlainText(), QStringLiteral("rqone\ntwo\n"));
+        QVERIFY(!window_->tabDirtyAt(0));
+    }
+
+    void u2CNoTabAndTheReadonlyLockRefuseByTheirOwnNames()
+    {
+        // NO TAB: the ask is impossible, and the face names WHICH kind of impossible.
+        QCOMPARE(window_->saveActiveFile(), false);
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-no-tab"));
+        QVERIFY(window_->saveSummary().contains(QStringLiteral("save-no-tab")));
+        QCOMPARE(window_->editorCount(), 0); // the refusal invented no tab and no path
+
+        // THE M19 READ-ONLY LOCK IS NOT WRITTEN AROUND. The lever that arms it for a
+        // NORMAL tab is U2-3's settings chain; the knob itself is the view's public
+        // options door, and this is the SAME door that lever will drive. Writing past
+        // a lock the app put on the view would make the lock a lie.
+        writeFile(QStringLiteral("u2c/a.txt"), "one\n");
+        const QString a = temp_->filePath(QStringLiteral("u2c/a.txt"));
+        window_->openProject(temp_->filePath(QStringLiteral("u2c")));
+        QVERIFY(window_->openFile(a));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClick(editor, Qt::Key_K);
+        const QString diskBefore = readFileText(a);
+        editor->options()->setReadOnly(true);
+        QCOMPARE(window_->saveActiveFile(), false);
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-readonly"));
+        QCOMPARE(readFileText(a), diskBefore);   // NOTHING was written
+        QVERIFY(window_->tabDirtyAt(0));         // and the tab never claimed to be saved
+
+        // THE LOCK IS A KNOB, NOT A LIFE SENTENCE: lifting it lets the same ask land
+        // (the refusal is about the lock, not about the app's inability to write).
+        editor->options()->setReadOnly(false);
+        QVERIFY(window_->saveActiveFile());
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-written"));
+        QVERIFY(!window_->tabDirtyAt(0));
+    }
+
+    void u2DTheWriteSideNamesComeFromFixturesTheEnvironmentCannotBypass()
+    {
+        // THE FIXTURE LAW, written because THE ENVIRONMENT CAN LIE: a chmod-0444 file
+        // refuses a write for uid 1000 and NOT for root, and CI's archlinux job runs
+        // as root — so a chmod-based pin would be a fake pass on half the fleet. The
+        // slot therefore MEASURES which fixtures bite and asserts in BOTH branches;
+        // the NAME it asserts is the same in every environment (car I5's
+        // no-git-answers-no-git-by-name law, spent on a permission face).
+        writeFile(QStringLiteral("u2d/probe.txt"), "p\n");
+        const QString probe = temp_->filePath(QStringLiteral("u2d/probe.txt"));
+        QFile::setPermissions(probe, QFileDevice::ReadOwner);
+        QFile probeFile(probe);
+        const bool dacBites = !probeFile.open(QIODevice::WriteOnly);
+        probeFile.close();
+        QFile::setPermissions(probe, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+
+        // FACE 1 — `save-open-failed`: the target's DIRECTORY IS GONE. No DAC in
+        // sight, so the face is deterministic on every host.
+        writeFile(QStringLiteral("u2d/gone/x.txt"), "one\ntwo\n");
+        const QString x = temp_->filePath(QStringLiteral("u2d/gone/x.txt"));
+        window_->openProject(temp_->filePath(QStringLiteral("u2d")));
+        QVERIFY(window_->openFile(x));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClick(editor, Qt::Key_Z);
+        QVERIFY(QFile::remove(x));
+        QVERIFY(QDir(temp_->filePath(QStringLiteral("u2d"))).rmdir(QStringLiteral("gone")));
+        QCOMPARE(window_->saveActiveFile(), false);
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-open-failed"));
+        QVERIFY(window_->saveSummary().contains(QStringLiteral("save-open-failed")));
+        QVERIFY(window_->tabDirtyAt(0)); // a refused save never claims the bytes landed
+
+        // FACE 2 — `save-target-unwritable`: something that REFUSES the write STANDS
+        // at the target path. A DIRECTORY there bites for root and uid 1000 alike
+        // (measured: the open answers WriteError, "Filename refers to a directory"),
+        // which is why THIS is the fixture the fleet cannot bypass — and the opening
+        // guessed this face belonged on the rename side. It did not: measured.
+        writeFile(QStringLiteral("u2d/ro.txt"), "one\n");
+        const QString ro = temp_->filePath(QStringLiteral("u2d/ro.txt"));
+        QVERIFY(window_->openFile(ro));
+        editor = window_->currentEditor();
+        QVERIFY(editor);
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClick(editor, Qt::Key_V);
+        QVERIFY(QFile::remove(ro));
+        QVERIFY(QDir().mkpath(ro)); // a directory takes the file's place
+        QCOMPARE(window_->saveActiveFile(), false);
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-target-unwritable"));
+        QVERIFY(QFileInfo(ro).isDir()); // the object standing at the path is UNDISTURBED
+        QVERIFY(window_->tabDirtyAt(0));
+
+        // FACE 3 — the READ-ONLY FILE, the case a user actually walks into. Where DAC
+        // bites, this is where the ATOMICITY PROMISE gets its witness: the refused
+        // write leaves the target's BYTES and SIZE alone. Where it does not bite
+        // (root), the leg asserts the environment's truth instead of pretending the
+        // refusal happened — a fake pass is worse than a smaller pin.
+        writeFile(QStringLiteral("u2d/plain.txt"), "KEEP-ME\nKEEP-ME-2\n");
+        const QString plain = temp_->filePath(QStringLiteral("u2d/plain.txt"));
+        QVERIFY(window_->openFile(plain));
+        editor = window_->currentEditor();
+        QVERIFY(editor);
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClick(editor, Qt::Key_W);
+        QVERIFY(QFile::setPermissions(plain, QFileDevice::ReadOwner));
+        const qint64 sizeBefore = QFileInfo(plain).size();
+        const bool saved = window_->saveActiveFile();
+        if (dacBites) {
+            QCOMPARE(saved, false);
+            QCOMPARE(window_->saveFace(), QStringLiteral("save-target-unwritable"));
+            QCOMPARE(readFileText(plain), QStringLiteral("KEEP-ME\nKEEP-ME-2\n")); // BYTE-INTACT
+            QCOMPARE(QFileInfo(plain).size(), sizeBefore);
+            QVERIFY(window_->tabDirtyAt(0)); // the edits survive the refusal, unsaved
+        } else {
+            // THE NAMED OTHER BRANCH: this host ignores the file's own write bit, so
+            // the save lands. Pinned as the environment's reading, not as a refusal.
+            QVERIFY2(saved, "DAC does not bite here, yet the save refused anyway: the "
+                            "refusal came from somewhere the fixture never built");
+            QCOMPARE(window_->saveFace(), QStringLiteral("save-written"));
+            QCOMPARE(readFileText(plain), QStringLiteral("wKEEP-ME\nKEEP-ME-2\n"));
+        }
+        QFile::setPermissions(plain, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    }
+
+    void u2ENothingClosesADirtyTabWithoutAnAsk()
+    {
+        // ANSWER 1: closing NEVER discards quietly. The guarded door refuses BY NAME
+        // and closes NOTHING; the window close is refused too, WITH THE COUNT; the
+        // one route past either is the palette's named escape, which has no chord.
+        writeFile(QStringLiteral("u2e/a.txt"), "one\n");
+        writeFile(QStringLiteral("u2e/b.txt"), "two\n");
+        const QString a = temp_->filePath(QStringLiteral("u2e/a.txt"));
+        const QString b = temp_->filePath(QStringLiteral("u2e/b.txt"));
+        window_->openProject(temp_->filePath(QStringLiteral("u2e")));
+        QVERIFY(window_->openFile(a));
+        QVERIFY(window_->openFile(b));
+        QCOMPARE(window_->editorCount(), 2);
+        CodeEditor* eb = window_->currentEditor(); // the focus law: b is current
+        QVERIFY(eb);
+        QVERIFY(eb->document()->toPlainText() == QStringLiteral("two\n"));
+        eb->setPosition(TextPosition{0, 0});
+        QTest::keyClick(eb, Qt::Key_Z);
+        QCOMPARE(window_->dirtyTabCount(), 1);
+        QCOMPARE(window_->tabDirtyAt(0), false); // the CLEAN tab is untouched by the guard
+
+        QCOMPARE(window_->closeTabAt(1), false); // the `×` door
+        QCOMPARE(window_->editorCount(), 2);     // NOTHING closed
+        QCOMPARE(window_->closeFace(), QStringLiteral("close-dirty"));
+        QCOMPARE(window_->closeBlockedCount(), 1); // the COUNT is part of the face
+        QVERIFY(window_->closeSummary().contains(QStringLiteral("close-dirty")));
+
+        // THE CHORD ROUTE AND THE PALETTE ROW ARE THE SAME COMMAND BODY, so there is
+        // exactly ONE place a close can be refused and ONE name for the refusal:
+        eb->setFocus();
+        QTest::qWait(20);
+        QTest::keyClick(eb, Qt::Key_W, Qt::ControlModifier);
+        QCOMPARE(window_->editorCount(), 2);
+        QCOMPARE(window_->closeFace(), QStringLiteral("close-dirty"));
+        window_->showCommandPalette();
+        QVERIFY(window_->commandLabelAt(3).contains(QStringLiteral("\u0417\u0430\u043a\u0440\u044b\u0442\u044c")));
+        QVERIFY(window_->runPaletteCommand(3)); // the row RAN…
+        QCOMPARE(window_->editorCount(), 2);    // …and its door REFUSED
+        window_->closeOverlay();
+
+        // THE CLEAN TAB CLOSES NORMALLY (the guard is about dirt, not about tabs):
+        QCOMPARE(window_->closeTabAt(0), true);
+        QCOMPARE(window_->editorCount(), 1);
+        QCOMPARE(window_->tabDirtyAt(0), true); // the survivor is the dirty one
+
+        // THE WINDOW CLOSE IS REFUSED TOO, and it names HOW MANY:
+        QCloseEvent ev;
+        QApplication::sendEvent(window_.get(), &ev);
+        QCOMPARE(ev.isAccepted(), false);
+        QCOMPARE(window_->closeFace(), QStringLiteral("close-dirty"));
+        QCOMPARE(window_->closeBlockedCount(), 1);
+
+        // THE NAMED ESCAPE: a palette row, NO chord, and the destruction is WRITTEN
+        // DOWN in the face (`close-discarded`) instead of passing for a normal close.
+        window_->showCommandPalette();
+        QVERIFY(window_->commandLabelAt(24).contains(QStringLiteral("\u0411\u0415\u0417 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f")));
+        QVERIFY(window_->runPaletteCommand(24));
+        window_->closeOverlay();
+        QCOMPARE(window_->editorCount(), 0);
+        QCOMPARE(window_->closeFace(), QStringLiteral("close-discarded"));
+        // THE ESCAPE THREW THE EDITS AWAY AND WROTE NOTHING — pinned as the
+        // divergence, not smoothed over: the file still holds its own bytes.
+        QCOMPARE(readFileText(b), QStringLiteral("two\n"));
+
+        // NOW THE WINDOW MAY CLOSE (nothing dirty stands in the way):
+        QCloseEvent ev2;
+        QApplication::sendEvent(window_.get(), &ev2);
+        QCOMPARE(ev2.isAccepted(), true);
+    }
+
+    void u2FSaveChordReachesTheWindowAndItsRowsCarryTheirHintsAsData()
+    {
+        // THE CHORD-MASK AUDIT, one more leg (the I2/I3/I4/I5 precedent): the view's
+        // frozen table binds NO `Key_S` EVER, so Ctrl+S reaches the WINDOW with the
+        // editor's own state intact.
+        writeFile(QStringLiteral("u2f/a.txt"), "alpha\n");
+        const QString a = temp_->filePath(QStringLiteral("u2f/a.txt"));
+        window_->openProject(temp_->filePath(QStringLiteral("u2f")));
+        QVERIFY(window_->openFile(a));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        editor->setFocus();
+        QTest::qWait(20);
+        const QString before = editor->toPlainText();
+
+        // LEG A — THE CHORD ON A CLEAN TAB FIRST, while the tab is REALLY clean: the
+        // view typed NOTHING, the focus stayed on the editor, and the door's OWN face
+        // is answer 3's no-write truth (a clean document writes NOTHING — no bytes,
+        // no mtime churn, no clobber of whatever the disk holds right now).
+        const QString diskAtStart = readFileText(a);
+        QTest::keyClick(editor, Qt::Key_S, Qt::ControlModifier);
+        QCOMPARE(editor->toPlainText(), before);
+        QVERIFY(editor == window_->currentEditor());
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-unchanged"));
+        QCOMPARE(readFileText(a), diskAtStart); // the chord wrote NOTHING
+
+        // LEG B — THE NEGATIVE CONTROL (the I4 law): a bare `s` MUST type, or every
+        // "the view typed nothing" claim above is vacuous.
+        QTest::keyClick(editor, Qt::Key_S);
+        QVERIFY2(editor->toPlainText() != before,
+                 "a bare `s` typed NOTHING here, so the mask leg would be vacuous");
+
+        // …AND THE UNDO-LATCH FACE, which answer 3's boundary EXACTLY: undoing the
+        // typed character returns the TEXT to the file's shape, and the tab stays
+        // DIRTY, because "clean" in this app is the DOCUMENT'S OWN FLAG (it turns
+        // false only through an explicit markSaved), never a text comparison. The app
+        // never stats the file and never compares buffers (answer 4's no-compare law),
+        // so a tab whose text happens to match the disk still asks — and the marker
+        // says so HONESTLY rather than claiming a save that never happened.
+        editor->undo();
+        QCOMPARE(editor->toPlainText(), before);
+        QCOMPARE(readFileText(a), diskAtStart); // the disk was never touched
+        QVERIFY(window_->tabDirtyAt(0));        // …and the tab is STILL dirty
+        QCOMPARE(window_->tabLabelAt(0), QStringLiteral("\u25cf a.txt"));
+
+        // DIRTY IT AND LET THE SAME CHORD LAND THE BYTES (the chord and the palette
+        // row and every caller share ONE door):
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClick(editor, Qt::Key_T);
+        QVERIFY(window_->tabDirtyAt(0));
+        QTest::keyClick(editor, Qt::Key_S, Qt::ControlModifier);
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-written"));
+        QVERIFY(!window_->tabDirtyAt(0));
+        // (A FIXTURE FACT this file now spells out, because three legs tripped on it:
+        // `QTest::keyClick` with NO modifier produces the LOWERCASE glyph, so every
+        // byte pin here types lowercase on purpose — a pin that expected a capital it
+        // never sent would be a pin of the fixture, not of the app.)
+        QCOMPARE(readFileText(a), QStringLiteral("talpha\n"));
+
+        // THE REGISTRY, AS DATA — and THE HINTS ARE THE POINT. The save row's chord
+        // PRESENCE is pinned the way car I5 pinned the revert's ABSENCE; the
+        // destructive escape row carries NO hint at all, which is the same law spent
+        // on a second act. (The count pins across this file move 23 -> 25.)
+        window_->showCommandPalette();
+        QCOMPARE(window_->commandRowCount(), 25);
+        QVERIFY(window_->commandLabelAt(23).contains(QStringLiteral("\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c")));
+        QCOMPARE(window_->commandShortcutAt(23), QStringLiteral("Ctrl+S")); // PRESENCE
+        QVERIFY(window_->commandLabelAt(24).contains(QStringLiteral("\u0411\u0415\u0417 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f")));
+        QCOMPARE(window_->commandShortcutAt(24), QString()); // THE ESCAPE HAS NO CHORD:
+                                                             // a destructive act is a
+        QCOMPARE(window_->commandLabelAt(25), QString());    // row, never a mistype
+        window_->closeOverlay();
+    }
+
+    void u2GVocabularyIsDataAndTheDroppedNamesStayOutOfTheCode()
+    {
+        // THE SAVE/CLOSE VOCABULARY PINNED AS DATA, the way car I6 pinned the view's
+        // VCS-blind law: the scan reads the app TU's CODE lines (comment halves
+        // stripped — the comments are where the car EXPLAINS its vocabulary, and a
+        // comment naming a dropped face is not a face the code produces), and
+        // collects the quoted `save-`/`close-` literals. A new face OR a new palette
+        // row has to pass through this pin, which is the whole point.
+        const QString src = QStringLiteral(QMN_TEST_SRC_DIR);
+        QVERIFY2(QDir(src).exists(), qPrintable(src)); // the configure-time face
+        QFile file(src + QStringLiteral("/app/IdeWindow.cpp"));
+        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(QStringLiteral("unreadable: ") + file.fileName()));
+        const QRegularExpression nameRx(QStringLiteral("\"((?:save|close)-[a-z-]+)\""));
+        QSet<QString> found;
+        for (const QString& raw : QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'))) {
+            const QString code = raw.section(QLatin1String("//"), 0, 0);
+            auto it = nameRx.globalMatch(code);
+            while (it.hasNext())
+                found.insert(it.next().captured(1));
+        }
+        const QStringList expected{
+            // the palette row ids (the registry IS a face a test names):
+            QStringLiteral("close-tab"), QStringLiteral("close-tab-without-saving"),
+            QStringLiteral("save-file"),
+            // the save door's outcomes and refusals — THREE outcomes
+            // (written/created/unchanged), TWO ask-time refusals (no-tab, readonly)
+            // and FIVE write-side names keyed by STAGE plus Qt's kind, two OPEN-side
+            // and three COMMIT-side (the measurement is PLAN's U2-2 block):
+            QStringLiteral("save-written"), QStringLiteral("save-created"),
+            QStringLiteral("save-unchanged"), QStringLiteral("save-no-tab"),
+            QStringLiteral("save-readonly"), QStringLiteral("save-open-failed"),
+            QStringLiteral("save-target-unwritable"), QStringLiteral("save-rename-failed"),
+            QStringLiteral("save-write-failed"), QStringLiteral("save-commit-failed"),
+            // the close side:
+            QStringLiteral("close-dirty"), QStringLiteral("close-discarded"),
+        };
+        QStringList missing;
+        for (const QString& name : expected)
+            if (!found.contains(name))
+                missing << name;
+        QStringList extra;
+        for (const QString& name : found)
+            if (!expected.contains(name))
+                extra << name;
+        QVERIFY2(missing.isEmpty() && extra.isEmpty(),
+                 qPrintable(QStringLiteral("vocabulary drifted — missing: ")
+                            + missing.join(QLatin1Char(',')) + QStringLiteral(" extra: ")
+                            + extra.join(QLatin1Char(','))));
+
+        // THE NAMES THIS CAR DROPPED, absent from the CODE. Each one is a name the
+        // opening guessed and the measurement or the design refused; a name back in
+        // the code is a face back in the product.
+        for (const QString& ghost : {QStringLiteral("save-permission"),
+                                     QStringLiteral("save-dir-missing"),
+                                     QStringLiteral("save-unreadable-dir"),
+                                     QStringLiteral("save-vanished"),
+                                     QStringLiteral("save-outside-project"),
+                                     QStringLiteral("save-changed-on-disk")})
+            QVERIFY2(!found.contains(ghost), qPrintable(ghost + QStringLiteral(" is BACK in the app TU")));
+
+        // THE INLINE POSITIVE CONTROLS (car I6's lesson: a zero over one TU means
+        // nothing if the scan sees nothing anywhere). The SAME scan over a sample
+        // line finds both an injected face and the app's honest ones.
+        QSet<QString> control;
+        const QString sample = QStringLiteral(
+            "    if (x) return QStringLiteral(\"save-invented-name\"); // save-commented\n");
+        auto it = nameRx.globalMatch(sample.section(QLatin1String("//"), 0, 0));
+        while (it.hasNext())
+            control.insert(it.next().captured(1));
+        QCOMPARE(control.size(), 1);
+        QVERIFY(control.contains(QStringLiteral("save-invented-name")));
+        QVERIFY(found.contains(QStringLiteral("save-target-unwritable"))); // the scan SEES
+        // the names this car ADDED, so the ghost zeros above are a reading and not a
+        // blind regex.
+    }
+
+    void u2HTheLoaderFoldFeedsTheSaveAndTheFirstRealSaveRewritesTheEndings()
+    {
+        // CAR I5 PINNED this fold for the GIT BASE blob against the loader's fold
+        // ("a CRLF-head-blob fold that must match the loader's fold"). This slot
+        // pins the SAME helper through the app's OWN load door — the fold has lived
+        // in readTextFile since car I0 and NO tst_ide leg ever gave it teeth there.
+        // THE DIVERGENCE THIS CAR OPENS AND DOES NOT SMOOTH: the buffer holds LF, the
+        // disk holds CRLF, and the tab says CLEAN, because `markSaved()` at load
+        // asserts the SEMANTIC content ("nothing of the text has changed"), not a
+        // byte-for-byte identity with what the disk holds. Answer 4's no-stat /
+        // no-compare law is why the app never notices, and answer 3's no-write-when-
+        // clean law is why the disk keeps its CRLF until the user edits.
+        writeFile(QStringLiteral("u2h/crlf.txt"), "one\r\ntwo\r\n");
+        const QString p = temp_->filePath(QStringLiteral("u2h/crlf.txt"));
+        window_->openProject(temp_->filePath(QStringLiteral("u2h")));
+        QVERIFY(window_->openFile(p));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+
+        // THE FOLD ITSELF, as data: two CRLF pairs became two LF lines, and the
+        // buffer carries NO '\r' at all.
+        QCOMPARE(editor->toPlainText(), QStringLiteral("one\ntwo\n"));
+        QVERIFY(!editor->toPlainText().contains(QLatin1Char('\r')));
+        // THE FOLD'S ARITHMETIC, pinned as numbers because the fold's ORDER is what
+        // decides it: two CRLF pairs became two '\n', and the core's line rule is
+        // newlines + 1, so the buffer holds 3 line slots — "one", "two", and the
+        // empty line the final '\n' opens. A trailing pair adds ONE line, never two:
+        // a fold that replaced lone '\r' FIRST would answer 4 slots here (each CRLF
+        // splitting into '\n\n'), and that is exactly the mutation control C-S18.
+        QCOMPARE(editor->document()->lineCount(), 3);
+        QCOMPARE(readFileText(p), QStringLiteral("one\r\ntwo\r\n")); // the DISK keeps its own
+        QCOMPARE(window_->tabDirtyAt(0), false);                     // …and the tab is CLEAN
+
+        // ANSWER 3 + ANSWER 4 TOGETHER, on a CRLF file: the save REFUSES to write and
+        // the disk keeps every byte AND every '\r'. The save is not asked to notice
+        // that its own bytes would differ, because the app never reads the file to
+        // decide (no stat at load, no compare at save — the whole no-conflict design).
+        // THE DOOR'S RETURN CONTRACT, pinned here because the two readings differ:
+        // `false` means "the ask FAILED and the face names why"; `save-unchanged` is
+        // NOT a failure — nothing needed writing and the tab really is saved — so it
+        // returns TRUE with its own NAME. A caller that wants the KIND reads the
+        // face, never the bool. (Pinned in both slots that meet this face.)
+        QCOMPARE(window_->saveActiveFile(), true);
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-unchanged"));
+        QCOMPARE(readFileText(p), QStringLiteral("one\r\ntwo\r\n"));
+
+        // THE FACE THE USER ACTUALLY WALKS INTO: edit ONE LINE, save, and the WHOLE
+        // file comes back with LF endings — the endings ride the BUFFER, because the
+        // buffer is the only truth this app writes from. Pinned, not smoothed: the
+        // file's second line changed endings even though the user never touched it.
+        // THE HONEST ABSENCE, named here so a later car owns it: nothing in U2 keeps
+        // a document's original line endings, and no settings lever exists for them;
+        // a real line-ending face (preserve / convert / ask) is a FUTURE car's
+        // semantics question, not something this machine invents mid-flight.
+        editor->setPosition(TextPosition{0, 0});
+        QTest::keyClick(editor, Qt::Key_X);
+        QVERIFY(window_->tabDirtyAt(0));
+        QVERIFY(window_->saveActiveFile());
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-written"));
+        QCOMPARE(readFileText(p), QStringLiteral("xone\ntwo\n")); // LF EVERYWHERE now
+        QVERIFY(!readFileText(p).contains('\r'));
+        QVERIFY(!window_->tabDirtyAt(0));
+
+        // A CR-ONLY file folds the SAME way (the helper's second replace, pinned
+        // because a fold that handles CRLF and not CR is half a fold).
+        writeFile(QStringLiteral("u2h/cr.txt"), "a\rb\r\n");
+        const QString cr = temp_->filePath(QStringLiteral("u2h/cr.txt"));
+        QVERIFY(window_->openFile(cr));
+        // THE MIXED FILE (lone CR + CRLF + CRLF): the helper's SECOND replace, pinned
+        // because a fold that knows CRLF and not CR is half a fold. Three breaks
+        // became three '\n' — NOT five — which is the CRLF-FIRST ORDER made visible:
+        // fold a lone '\r' first and every CRLF splits twice (6 line slots). THE
+        // FIXTURE DEFECT THIS LEG PAID FOR: my first draft read "a\rb\r\n" and
+        // expected a phantom empty last line; the scratch fold probe showed the
+        // buffer was RIGHT and my reading of the fold was wrong.
+        writeFile(QStringLiteral("u2h/mixed.txt"), QByteArray("a\rb\r\nc\r\n"));
+        const QString mixed = temp_->filePath(QStringLiteral("u2h/mixed.txt"));
+        QVERIFY(window_->openFile(mixed));
+        QCOMPARE(window_->currentEditor()->toPlainText(), QStringLiteral("a\nb\nc\n"));
+        // "a","b","c" + the empty line the final '\n' opens = 4 slots:
+        QCOMPARE(window_->currentEditor()->document()->lineCount(), 4);
+        QVERIFY(!window_->currentEditor()->toPlainText().contains(QLatin1Char('\r')));
+
+        // THE WITNESS THAT THE FOLD NEVER DELETES A BREAK: a REAL blank line (a CRLF
+        // pair followed by another CRLF pair) still becomes its own empty line. This
+        // is what separates "a trailing pair costs ONE line" from "the fold swallows
+        // empty lines", and it is where the swapped-order fold over-counts the other
+        // way (it would answer 4 slots here instead of 3).
+        writeFile(QStringLiteral("u2h/blank.txt"), QByteArray("x\r\n\r\n"));
+        const QString blank = temp_->filePath(QStringLiteral("u2h/blank.txt"));
+        QVERIFY(window_->openFile(blank));
+        QCOMPARE(window_->currentEditor()->toPlainText(), QStringLiteral("x\n\n"));
+        QCOMPARE(window_->currentEditor()->document()->lineCount(), 3); // "x","",""
+    }
+
+    // ================================= GATE 5 car U2 machine U2-2: THE SAVE FACE,
+    // THE MUTATION CONTROLS, RECORD — a pointer, not a test. 20 runs in two
+    // batches (`/tmp/opencode/u2v-controls-run1-C-S1-17.log`, `u2v-controls-2.log`):
+    // scratch harness, never committed, never ctest. Every patch asserts its anchor
+    // `hits == 1` BEFORE building (the I6 law: a harness must FAIL its mutation,
+    // never report through it), every mutation is reverted by a targeted patch, and
+    // the CLEAN baseline was GREEN before and after (81, then 82 passed / 0 failed).
+    // Twenty runs, twenty with teeth, zero retired as vacuous. THE VERDICTS THIS
+    // BLOCK RECORDS, slot by slot, so the next car reads which pin has teeth:
+    //   C-S1  the load's `markSaved()` removed            -> u2A… FAILS: catch #6 is
+    //        back — every loaded tab is dirty again, so the AFTER half of the flip
+    //        pair IS the pin that dies (and the BEFORE half stays green, which is the
+    //        pair working: the mechanism did not move);
+    //   C-S14 the VIEW's replace trio refuses to mark modified -> u2A… FAILS at the
+    //        BEFORE leg with its OWN message ("a bare load no longer leaves a
+    //        document modified") — the pair's other half, so neither side can go
+    //        vacuous on the other's back;
+    //   C-S5  the `● ` prefix dropped from the label builder -> u2A… FAILS at the
+    //        marker-is-tab-data leg;
+    //   C-S20 the document's `modificationChanged` no longer wired to the label
+    //        refresh -> u2A… FAILS: the tab's LABEL and the tab's TRUTH drift apart
+    //        mid-session (a save pulls them back, which is exactly why a label pin
+    //        alone would not have caught this);
+    //   C-S2  the clean-document no-write guard gone       -> u2B… FAILS at the
+    //        foreign-bytes leg: the save CLOBBERS what another hand wrote (answer 3
+    //        is what protects a divergence the app never stats and never compares);
+    //   C-S3  the create face collapsed into `save-written` -> u2B… FAILS: answer 2's
+    //        "the file was gone and is back" stops being visible in the face;
+    //   C-S4  an OPEN failure sent to the COMMIT half of the stage+kind name ->
+    //        u2D… FAILS at the gone-directory leg: `save-open-failed` answers
+    //        `save-commit-failed`, i.e. the name stops saying WHERE it failed;
+    //   C-S8  the read-only lock bypassed                 -> u2C… FAILS: the app
+    //        writes AROUND the M19 lock it put on the view itself, making the lock a
+    //        lie (the output pane's dogfood bet, car I4's, included);
+    //   C-S6  the guarded tab-close door lets dirt through -> u2E… FAILS: the `×`,
+    //   C-S7  the window's close guard gone               -> u2E… FAILS: the count
+    //        face never fires (both routes of answer 1, and NOTHING closed pin dies);
+    //   C-S12 the named escape starts SAVING              -> u2E… FAILS at the
+    //        divergence leg: the file no longer holds its own bytes, so the escape
+    //        stopped being a discard wearing a name;
+    //   C-S15 the escape's `close-discarded` face silenced -> u2E… FAILS: the act
+    //        passes for a normal close (destruction written down vs destruction
+    //        claimed, the impostor-face class from car I5, spent on a close);
+    //   C-S17 the SAVE refusal sentence loses its NAME    -> u2D… FAILS at the
+    //        one-builder pin: `saveSummary()` drops the `(%1)` name half and keeps only
+    //        Qt's own words — the kind the door named stops reaching the human face (the
+    //        same two-sources class, on the save side);
+    //   C-S16 the refusal sentence loses its NAME         -> u2E… FAILS at the
+    //        one-builder pin: `closeSummary()` no longer carries `close-dirty`, i.e.
+    //        the face exists in the door and not in the sentence (the git chrome's
+    //        two-sources defect, refused here);
+    //   C-S9  the Ctrl+S chord deleted while the palette hint still claims it ->
+    //        u2F… FAILS at the chord leg (the hint-as-data law cuts BOTH ways: the
+    //        registry may not promise a chord the app does not install);
+    //   C-S10 the destructive escape GAINS a chord        -> u2F… FAILS at the
+    //        hint-emptiness pin: car I5's "a destructive act is a door + a palette
+    //        row, never a mistype away" is pinned as DATA, so a second act cannot
+    //        quietly buy back the law;
+    //   C-S11 a DROPPED name (`save-permission`) put back in the code -> u2G… FAILS
+    //        at the set-equality pin (the `extra` half), which is what gives the six
+    //        ghost-name assertions their teeth;
+    //   C-S13 a shipped name RENAMED (`save-refused`)      -> u2G… FAILS with BOTH
+    //        halves at once (missing AND extra) — the proof the vocabulary pin is an
+    //        EQUALITY, not a one-way presence scan;
+    //   C-S18 the fold's two replaces SWAPPED (lone CR first) -> u2H… FAILS at the
+    //        line-count pins: every CRLF splits twice, and the buffer gains phantom
+    //        empty lines the user never typed (the fold's ORDER is the product);
+    //   C-S19 the fold's lone-CR half DELETED             -> u2H… FAILS: the mixed
+    //        CR file reaches the buffer with its CRs intact (half a fold is no fold).
+    //
+    // THE FIXTURE DEFECTS this machine paid for, each recorded because the next
+    // slot's fixture inherits it:
+    //   F1 `QTest::keyClick` with NO modifier produces the LOWERCASE glyph — three
+    //      byte pins expected a capital they never sent. Every byte pin in the u2
+    //      slots types lowercase ON PURPOSE; a pin that expects the other thing pins
+    //      the fixture, not the app.
+    //   F2 A SCRATCH SPLICE THAT WRITES THIS FILE FROM A TEXT BLOCK SWALLOWS ONE
+    //      LEVEL OF C++ ESCAPES: the block's writer turns `\n` into a REAL newline
+    //      and leaves `\r` as two characters, so a fixture spelled `"\rb\r\n"` by
+    //      hand lands as `"\rb\r\n"` only if the block spells them `\\r` / `\\n`.
+    //      A slot text inserted by a script must therefore spell C++ escapes DOUBLED
+    //      and the inserted bytes must be verified (`grep`/byte dump), not assumed.
+    //      THE COST PAID: the resulting fixture was VALID (5 bytes, real CRs) but I
+    //      READ its fold wrong and expected a phantom empty last line — the scratch
+    //      fold probe settled it, and the corrected pin now spells the arithmetic.
+    //   F3 `QDir(path).rmdir(name)` takes a CHILD of `path`, not the directory's own
+    //      name — a fixture meant to remove a directory removed NOTHING and the leg
+    //      would have pinned a `save-open-failed` that never had a cause.
+    //   F4 `QCloseEvent` has `isAccepted()`, not `accepted()` (the old Qt3-style
+    //      spelling is gone; the compile caught this one, not a test).
+    //   F5 A VALUE-RETURNING test helper cannot hold a `QVERIFY` — the trap car I0
+    //      spelled for `writeFile`, walked into again while adding `readFileText`.
+    //      The repair is a NAMED unreadable face (`<unreadable:…>`), never an empty
+    //      string a byte pin would pass on for the wrong reason.
+    //
+    // AND THE INSTRUMENT NOTE, because a harness can mislead with a TRUE grep: the
+    // residue grep flagged two `save-permission` lines in `IdeWindow.cpp` — both are
+    // COMMENTS explaining why that name does not exist. u2G strips each line's
+    // comment half and scans only CODE, and IT is the instrument that proves the
+    // claim; the naive grep is the wrong tool for a vocabulary, and the record says
+    // which instrument proves what (car I6's C12 lesson, re-spent on a scan shape).
 
     // THE J2 MUTATION CONTROLS, RECORD — not a test, a pointer, so the runs are
     // findable where the pins are. Every control ran against the built tree and was

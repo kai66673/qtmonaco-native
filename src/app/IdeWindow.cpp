@@ -44,6 +44,10 @@
 #include <QStyledItemDelegate> // own tree — zero view API, and the color is a
                                // table the doors read, never a paint-time guess)
 #include <QRegularExpression> // car I4: the problem matcher
+#include <QSaveFile> // car U2-2: THE SAVE DOOR WRITES ATOMICALLY (a temp in the
+                     // target's own directory + ONE rename): half-written bytes in
+                     // the user's file are damage, not a face, and its error() is the
+                     // WHICH-kind evidence the save- vocabulary is built from
 #include <QSet>
 #include <QUrl>
 #include <QHBoxLayout>
@@ -187,6 +191,16 @@ constexpr char kTaskSourceTag[] = "qmn-tasks";
 // deeper: .qmn/<name>.json under the project root).
 constexpr char kTasksConfigName[] = ".qmn/tasks.json";
 constexpr char kWorkspaceRootToken[] = "${WORKSPACE_ROOT}";
+
+// GATE 5 car U2 machine U2-2: the honest no-op face of a CLOSE ask with no tab open
+// (the F7-outside-diff precedent — a loud status line, never a silent shrug). TWO
+// close commands now make that ask (the guarded one and the palette's named escape),
+// so the sentence lives HERE, in one place, instead of being typed twice (the git
+// chrome's two-sources defect is the reason this shape exists at all).
+QString noOpenTabFace()
+{
+    return QStringLiteral("Нет открытой вкладки");
+}
 
 } // namespace
 
@@ -373,6 +387,20 @@ IdeWindow::IdeWindow(QWidget* parent)
     connect(scPalette, &QShortcut::activated, this, &IdeWindow::showCommandPalette);
     auto* scCloseTab = new QShortcut(QKeySequence(QStringLiteral("Ctrl+W")), this);
     connect(scCloseTab, &QShortcut::activated, this, &IdeWindow::closeActiveTabCommand);
+
+    // ---- GATE 5 car U2 machine U2-2: THE SAVE CHORD. Ctrl+S is the one chord this
+    // car adds, and the CHORD-MASK AUDIT ran on it (the I2 law, one more leg): the
+    // view's frozen keymap binds NO `Qt::Key_S` EVER — a scan of its table for the
+    // `S` identifier piece finds only `Key_Shift` and `Key_ScrollLock`, never a
+    // `Key_S` case label, bare or with modifiers — so Ctrl+S reaches the WINDOW with
+    // the editor's own state untouched. tst_ide pins that leg WITH its negative
+    // control (a bare `s` MUST type into the document, or "the view typed nothing"
+    // is vacuous), and this chord's PRESENCE is pinned as data the way car I5 pinned
+    // the revert's ABSENCE. THE CLOSE-WITHOUT-SAVING ESCAPE ADDS NO CHORD AT ALL: a
+    // destructive act is a door + a palette row, never a mistype away (I5's law,
+    // spent a second time).
+    auto* scSave = new QShortcut(QKeySequence(QStringLiteral("Ctrl+S")), this);
+    connect(scSave, &QShortcut::activated, this, [this] { saveActiveFile(); });
 
     // ---- car I3: the outline dock, its refresh policy, the LSP chords and
     // the two feature overlays. The overlays are plain children again (the
@@ -589,6 +617,22 @@ IdeWindow::~IdeWindow()
 // covers a delete; a real close goes through HERE).
 void IdeWindow::closeEvent(QCloseEvent* event)
 {
+    // GATE 5 car U2 machine U2-2, answer 1: THE WINDOW NEVER DISCARDS DIRTY BUFFERS.
+    // A close with any dirty tab is IGNORED and named, with the COUNT shown (the
+    // counted-face law) — the user resolves each tab through the save door or the
+    // palette's named escape, and the count is what makes that actionable. The
+    // consequence is recorded, not hidden: quitting with N dirty tabs takes the
+    // escape N times, because v1 has no "close all" door and inventing one would be
+    // a destruction with no ask behind it.
+    const int dirty = dirtyTabCount();
+    if (dirty > 0) {
+        noteCloseFace(QStringLiteral("close-dirty"), dirty);
+        postCloseFace();
+        event->ignore();
+        return; // a REFUSED close kills NOTHING either: a running task stays running
+                // (car I4's death rides an ACCEPTED close only, and the user who sees
+                // "не закрывается" still has their build going)
+    }
     killRunningTask();
     event->accept();
 }
@@ -763,6 +807,17 @@ void IdeWindow::addEditorTab(const QString& path, const QString& text)
 {
     auto editor = std::make_unique<CodeEditor>();
     editor->setPlainText(text);
+    // GATE 5 car U2 machine U2-2 — LEDGER CATCH #6'S OTHER HALF. `setPlainText`
+    // DOES leave a document modified (the replace bracket closes through the
+    // document's edit trio — pinned at the view layer by
+    // tst_codeeditor::documentModifiedLifecycleIsMarkSavedBounded), so a LOADED tab
+    // has to be told it is saved, or every tab in the IDE is dirty forever and the
+    // dirty marker, the save door and the session's dirty flag all mean nothing.
+    // `markSaved()` is the document's OWN public door (no API widening — the catch's
+    // own prescription), and the load pattern is the documented set-then-markSaved.
+    // NO autosave anywhere rides on this: the app writes ONLY at the save door, at
+    // the settings door and at the session door (U2-3/U2-4), never on a timer.
+    editor->document()->markSaved();
 
     CodeEditor* raw = editor.release(); // the tab owns it from here
 
@@ -801,9 +856,20 @@ void IdeWindow::addEditorTab(const QString& path, const QString& text)
 
     const int index = tabs_->addTab(raw, QFileInfo(path).fileName());
     tabs_->tabBar()->setTabData(index, path);
+    // car U2-2: the label is the SAME builder's output from the first frame (the
+    // document is clean at this point, so the tab shows its plain name — and this is
+    // the ONE place a tab label is ever written, so "clean" is never a second
+    // opinion elsewhere).
+    refreshTabLabelFor(raw);
 
     connect(raw, &CodeEditor::cursorMoved, this, &IdeWindow::updateStatusLabel);
     connect(raw, &CodeEditor::selectionChanged, this, &IdeWindow::updateStatusLabel);
+    // car U2-2 answer 5: the DIRTY MARKER rides the DOCUMENT's own transition signal
+    // (modificationChanged fires ONLY on transitions, so a keystroke in an already
+    // dirty tab costs no label write). Keyed by the EDITOR, never by an index —
+    // indexes SHIFT when a tab closes, and a stale index would relabel a stranger.
+    connect(raw->document(), &qmn::view::CodeDocument::modificationChanged, this,
+            [this, raw] { refreshTabLabelFor(raw); });
     // car I3's refresh law: an edit re-arms the outline's debounce (the ask
     // lands a beat after the last keystroke — never per keystroke).
     connect(raw, &CodeEditor::textChanged, this, [this] {
@@ -814,15 +880,239 @@ void IdeWindow::addEditorTab(const QString& path, const QString& text)
     tabs_->setCurrentIndex(index);
 }
 
-void IdeWindow::closeTabAt(int index)
+bool IdeWindow::closeTabAt(int index)
 {
-    QWidget* page = tabs_->widget(index);
+    return closeTabAtAllowingDirty(index, false);
+}
+
+bool IdeWindow::closeTabWithoutSaving(int index)
+{
+    return closeTabAtAllowingDirty(index, true);
+}
+
+// GATE 5 car U2 machine U2-2, answer 1: CLOSING NEVER DISCARDS QUIETLY. The guarded
+// door refuses a DIRTY tab BY NAME (`close-dirty`) and closes NOTHING — the same
+// shape car I5 built for a destructive act: the ask is refused loudly, the face is a
+// NAME a test can read, and the ONLY route past it is the explicit escape below (a
+// palette row, NO chord, so a mistype can never throw work away). The count is part
+// of the face (the counted-face law): "закрыть нельзя, есть N несохранённых" is more
+// actionable than "нельзя".
+bool IdeWindow::closeTabAtAllowingDirty(int index, bool allowDirty)
+{
+    CodeEditor* page = qobject_cast<CodeEditor*>(tabs_->widget(index));
     if (!page)
-        return;
+        return false; // no such tab: NO face invented for a non-event
+    const bool dirty = page->document() && page->document()->isModified();
+    if (dirty && !allowDirty) {
+        noteCloseFace(QStringLiteral("close-dirty"), dirtyTabCount());
+        postCloseFace();
+        return false;
+    }
+    if (dirty) {
+        // The NAMED escape ran (the palette row / closeTabWithoutSaving). The act is
+        // still recorded in the face — a destruction nobody writes down is the class
+        // of invention this train refuses — and the tab's OWN name rides the sentence.
+        noteCloseFace(QStringLiteral("close-discarded"), 1,
+                      QFileInfo(tabs_->tabBar()->tabData(index).toString()).fileName());
+        postCloseFace();
+    }
     tabs_->removeTab(index); // does NOT delete: the editor does, now
-    session_->closeDocument(qobject_cast<CodeEditor*>(page));
+    session_->closeDocument(page);
     page->deleteLater();
     updateStatusLabel();
+    return true;
+}
+
+// ---- GATE 5 car U2 machine U2-2: THE SAVE FACE (LEDGER catch #6's answer) ----
+
+namespace {
+
+// THE WHICH-KIND MAPPING (car I5's vocabulary law: a refusal names WHICH failure,
+// never a bare "failed") — AND THESE NAMES CAME FROM A MEASUREMENT, not from the
+// enum's spelling. A scratch probe over Qt 6.12's `QSaveFile` (uid 1000, never
+// root, so a chmod actually bites) walked the paths the IDE can reach and read
+// WHICH kind Qt reports AT THE STAGE that failed. The witnesses ride PLAN's U2-2
+// record; the shape of the table comes from them:
+//   the target's directory is gone          -> OpenError   "No such file or directory"
+//   the target's directory is not writable  -> OpenError   "Permission denied"
+//   a path component is a file              -> OpenError   "Not a directory"
+//   the existing file is read-only          -> WriteError  "Existing file … is not writable"
+//   a DIRECTORY stands at the target path   -> WriteError  "Filename refers to a directory"
+//   the final rename loses a forced race    -> RenameError "Is a directory"
+// So an app name carries the STAGE plus Qt's kind, and Qt's own sentence rides the
+// evidence half of the summary: the user reads WHICH thing refused in the system's
+// own words beside the kind this app named. THREE corrections this measurement made
+// AT THE SITE, all recorded in PLAN's U2-2 block: the opening's
+// `unreadable-dir`/`save-dir-missing` became `save-open-failed` (the app sees an
+// OPEN failure, not a verdict ABOUT the directory); `save-permission` DROPPED — no
+// path this app can walk hands it that kind, and a name no code produces is exactly
+// the class this car refuses (the kind is not lost: it rides the evidence half);
+// and `save-rename-failed` does NOT cover "a directory stands at the path" — that
+// face answers `save-target-unwritable`, measured, not assumed.
+QString saveFaceForFailure(bool atCommit, QFileDevice::FileError err)
+{
+    if (!atCommit) {
+        // open() said no. The observed kinds are OpenError (the directory the temp
+        // file needs is gone or unusable) and WriteError (Qt checks the EXISTING
+        // target first: a read-only file, a directory standing in the way).
+        switch (err) {
+        case QFileDevice::WriteError: return QStringLiteral("save-target-unwritable");
+        default: return QStringLiteral("save-open-failed");
+        }
+    }
+    // commit() said no: the bytes were handed over and the LANDING failed.
+    switch (err) {
+    case QFileDevice::RenameError: return QStringLiteral("save-rename-failed");
+    case QFileDevice::WriteError: return QStringLiteral("save-write-failed");
+    default: return QStringLiteral("save-commit-failed");
+    }
+}
+
+} // namespace
+
+bool IdeWindow::saveActiveFile()
+{
+    CodeEditor* editor = currentEditor();
+    const QString path = currentTabPath();
+    if (!editor || path.isEmpty())
+        return refuseSaveFace(QStringLiteral("save-no-tab"), QStringLiteral("нет активной вкладки с файлом"));
+    // THE READ-ONLY LOCK IS RESPECTED, not bypassed (the M19 lock is an OPTIONS knob,
+    // read back through options()->isReadOnly()): writing around a lock the app itself
+    // put on the view would make the lock a lie.
+    if (editor->options()->isReadOnly())
+        return refuseSaveFace(QStringLiteral("save-readonly"), QFileInfo(path).fileName());
+    // ANSWER 3: A CLEAN DOCUMENT WRITES NOTHING. No bytes, no mtime change, and no
+    // silent clobber of whatever the disk holds right now; the face says so.
+    if (!editor->document()->isModified()) {
+        noteSaveFace(QStringLiteral("save-unchanged"), QFileInfo(path).fileName());
+        statusBar()->showMessage(saveSummary());
+        return true;
+    }
+    // ANSWER 2: a VANISHED file is WRITTEN, and the outcome calls itself a CREATE.
+    // (A refusal would strand the edits: v1 has no save-as door.) The create is
+    // bounded to the path this tab already read — the app never invents a path.
+    const bool existed = QFileInfo(path).exists();
+    QSaveFile out(path); // ATOMIC: temp in the target's own dir + one rename. Half a
+                         // file in the user's tree is damage, not a face.
+    if (!out.open(QIODevice::WriteOnly))
+        return refuseSaveFace(saveFaceForFailure(false, out.error()), out.errorString());
+    out.write(editor->toPlainText().toUtf8());
+    if (!out.commit())
+        return refuseSaveFace(saveFaceForFailure(true, out.error()), out.errorString());
+    noteSaveFace(existed ? QStringLiteral("save-written") : QStringLiteral("save-created"),
+                 QFileInfo(path).fileName());
+    // ANSWER 6: the document's OWN door, NOT LspHub::saveDocument. The hub's door
+    // would also run willSaveWaitUntil, whose reply EDITS the document —
+    // asynchronously, i.e. possibly after our bytes are already on disk, splitting
+    // buffer from file and making the tab dirty again. A server edit nobody asked for
+    // is car I3's refused class ("v1 never runs a server's arbitrary will"); the
+    // server already holds every keystroke through didChange, so nothing is lost.
+    editor->document()->markSaved();
+    refreshTabLabelFor(editor); // the marker goes away with the saved state
+    statusBar()->showMessage(saveSummary());
+    return true;
+}
+
+// THE SENTENCE, built in exactly ONE place from the stored name + evidence (the git
+// chrome's two-sources defect is the reason this shape exists: the status bar, the
+// palette printout and the test pins all read THIS string).
+QString IdeWindow::saveSummary() const
+{
+    if (saveFace_.isEmpty())
+        return QStringLiteral("сохранение: ещё не спрашивали");
+    if (saveFace_ == QLatin1String("save-written"))
+        return QStringLiteral("сохранено: %1").arg(saveDetail_);
+    if (saveFace_ == QLatin1String("save-created"))
+        return QStringLiteral("файла не было — создан заново: %1").arg(saveDetail_);
+    if (saveFace_ == QLatin1String("save-unchanged"))
+        return QStringLiteral("писать нечего (уже сохранено): %1").arg(saveDetail_);
+    if (saveFace_ == QLatin1String("save-no-tab"))
+        return QStringLiteral("сохранение отказано (save-no-tab): %1").arg(saveDetail_);
+    if (saveFace_ == QLatin1String("save-readonly"))
+        return QStringLiteral("сохранение отказано (save-readonly): вкладка «%1» под блокировкой только-для-чтения")
+                   .arg(saveDetail_);
+    // THE FOUR WRITE-SIDE NAMES (save-open-failed / save-target-unwritable /
+    // save-rename-failed / save-commit-failed) all carry Qt's OWN sentence as the
+    // evidence half — this app names the KIND and the stage, the system supplies the
+    // reason, in one line. That is also why the mapping has no `save-permission`
+    // name: the kind ("Permission denied") rides THIS half, and a name no path in
+    // this app produces is the class of name this car refuses (see the probe
+    // witnesses above).
+    return QStringLiteral("сохранение отказано (%1): %2").arg(saveFace_, saveDetail_);
+}
+
+QString IdeWindow::closeSummary() const
+{
+    if (closeFace_ == QLatin1String("close-dirty"))
+        return QStringLiteral("закрыть нельзя (close-dirty): несохранённых вкладок — %1")
+                   .arg(closeDirtyCount_);
+    if (closeFace_ == QLatin1String("close-discarded"))
+        return QStringLiteral("закрыто без сохранения (close-discarded): %1").arg(closeDetail_);
+    return QStringLiteral("закрытие: отказа не было");
+}
+
+void IdeWindow::postCloseFace()
+{
+    statusBar()->showMessage(closeSummary());
+}
+
+void IdeWindow::noteSaveFace(const QString& name, const QString& detail)
+{
+    saveFace_ = name;
+    saveDetail_ = detail;
+}
+
+bool IdeWindow::refuseSaveFace(const QString& name, const QString& detail)
+{
+    noteSaveFace(name, detail);
+    statusBar()->showMessage(saveSummary());
+    return false;
+}
+
+void IdeWindow::noteCloseFace(const QString& name, int dirtyCount, const QString& detail)
+{
+    closeFace_ = name;
+    closeDirtyCount_ = dirtyCount;
+    closeDetail_ = detail;
+}
+
+bool IdeWindow::tabDirtyAt(int index) const
+{
+    CodeEditor* editor = editorAt(index);
+    return editor && editor->document() && editor->document()->isModified();
+}
+
+QString IdeWindow::tabLabelAt(int index) const
+{
+    return index >= 0 && index < tabs_->count() ? tabs_->tabBar()->tabText(index) : QString();
+}
+
+int IdeWindow::dirtyTabCount() const
+{
+    int n = 0;
+    for (int i = 0; i < tabs_->count(); ++i)
+        if (tabDirtyAt(i))
+            ++n;
+    return n;
+}
+
+// THE ONE LABEL BUILDER (answer 5's face pinned as data): `● name` while the tab's
+// document is modified, plain `name` when it is not. Every writer of a tab label
+// goes through here, so there is no second opinion about what "dirty" looks like.
+void IdeWindow::refreshTabLabelFor(CodeEditor* editor)
+{
+    if (!editor)
+        return;
+    const int index = tabs_->indexOf(editor);
+    if (index < 0)
+        return; // the view is already off the tab strip (a close in flight)
+    const QString path = tabs_->tabBar()->tabData(index).toString();
+    const QString name = path.isEmpty() ? tabs_->tabBar()->tabText(index)
+                                        : QFileInfo(path).fileName();
+    const bool dirty = editor->document() && editor->document()->isModified();
+    const QString label = dirty ? QStringLiteral("\u25cf ") + name : name;
+    if (tabs_->tabBar()->tabText(index) != label)
+        tabs_->tabBar()->setTabText(index, label);
 }
 
 void IdeWindow::runSearch(const QString& text, bool caseSensitive,
@@ -1053,6 +1343,10 @@ void IdeWindow::registerBuiltInCommands()
                              // modifier is Ctrl itself and the mode is a
                              // settings knob, so the frozen chord table is
                              // untouched and the mask audit rides unchanged)
+    registerSaveCommands();  // GATE 5 car U2 machine U2-2: TWO rows APPEND (the
+                             // same tie law). The save row carries its Ctrl+S
+                             // DISPLAY hint; the destructive close-without-saving
+                             // row carries NONE, pinned as an empty string.
 }
 
 void IdeWindow::closeActiveTabCommand()
@@ -1060,10 +1354,26 @@ void IdeWindow::closeActiveTabCommand()
     if (tabs_->count() == 0) {
         // The honest no-op face (the F7-outside-diff precedent): a loud
         // status line, never a silent shrug.
-        statusBar()->showMessage(QStringLiteral("\u041d\u0435\u0442 \u043e\u0442\u043a\u0440\u044b\u0442\u043e\u0439 \u0432\u043a\u043b\u0430\u0434\u043a\u0438"));
+        statusBar()->showMessage(noOpenTabFace());
         return;
     }
+    // U2-2 answer 1: this is the GUARDED door — a dirty tab is refused BY NAME and
+    // nothing closes. The chord, the tab's `×` and this palette row all share it, so
+    // there is exactly one place where a close can be refused and one name for it.
     closeTabAt(tabs_->currentIndex());
+}
+
+// GATE 5 car U2 machine U2-2, answer 1's ESCAPE: the palette's named destructive row
+// (NO chord — car I5's law for a destructive act, spent a second time). The ask is
+// unmistakable because it is a row the user aims at, and the ACT is written down in
+// the close face (`close-discarded`) rather than left silent.
+void IdeWindow::closeActiveTabWithoutSavingCommand()
+{
+    if (tabs_->count() == 0) {
+        statusBar()->showMessage(noOpenTabFace());
+        return;
+    }
+    closeTabWithoutSaving(tabs_->currentIndex());
 }
 
 void IdeWindow::kickPoolWalk(const QString& root)
@@ -4704,6 +5014,26 @@ void IdeWindow::registerInlayCommands()
     reg(QStringLiteral("inlay-hints-mode"),
         QStringLiteral("Подсветки — переключить режим отображения"),
         QString(), [this] { cycleInlayHintsMode(); });
+}
+
+// GATE 5 car U2 machine U2-2 — the registry APPEND for the save face. TWO rows, and
+// the DISTINCTION between them is the whole design: the save row carries its Ctrl+S
+// DISPLAY hint (a constructive act is a chord away, and its presence is pinned as
+// data the way car I5 pinned the revert's absence), while the close-without-saving
+// row carries NO hint at all — a destructive act in v1 is a door + a palette row,
+// never a mistype away (car I5's law, spent a second time on a second act).
+void IdeWindow::registerSaveCommands()
+{
+    const auto reg = [this](const QString& id, const QString& label,
+                            const QString& shortcutText, std::function<void()> fn) {
+        commands_.append(Command{ id, label, shortcutText, std::move(fn) });
+    };
+    reg(QStringLiteral("save-file"),
+        QStringLiteral("Сохранить активный файл"),
+        QStringLiteral("Ctrl+S"), [this] { saveActiveFile(); });
+    reg(QStringLiteral("close-tab-without-saving"),
+        QStringLiteral("Закрыть активную вкладку БЕЗ сохранения (правки теряются)"),
+        QString(), [this] { closeActiveTabWithoutSavingCommand(); });
 }
 
 } // namespace qmn::app
