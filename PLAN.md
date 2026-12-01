@@ -4276,8 +4276,101 @@ this car removes):**
      forever, and a rename is a user-file break — which the unknown-key refusal turns
      into a LOUD, NAMED face instead of a silent default, the very reason question 2's
      recommendation is refuse.
-  **THE CODE WAITS FOR THESE ANSWERS. The next write in this block will be the
-  ANSWER SET, stamped at this site, and only then the machine's code.**
+  **THE CODE WAS HELD UNTIL THESE ANSWERS LANDED — they arrived THE SAME DAY, 2026-12-02
+  («Принимаю все 6 рекомендаций»), and the ANSWER SET is stamped at THIS site below.
+  The hold is spent; the block below IS the contract, and the code that follows it is
+  the machine's first code.**
+  **THE OWNER ANSWERED ON 2026-12-02: «Принимаю все 6 рекомендаций» — ALL SIX TAKEN
+  AS RECOMMENDED, stamped here at the block's own site, and THIS is the point where
+  U2-3 code becomes legal.** The six, as law: (1) **WHOLE-FILE REFUSAL** — a settings
+  file is read whole or contributes NOTHING, because a half-applied template is the
+  same lie as a half-registry of tasks; (2) **AN UNKNOWN KEY REFUSES THE WHOLE FILE BY
+  NAME** — the DIVERGENCE from `tasks.json` (which ignores unknown keys) is taken
+  knowingly, recorded as a divergence; (3) **FIELD-BY-FIELD MERGE** — each layer
+  contributes only the fields it names, and a REFUSED layer contributes nothing, which
+  is a different claim from a valid layer contributing all of it; (4) **THE CHAIN IS
+  READ AT THE PROJECT-OPEN DOOR PLUS ONE RE-READ DOOR as a palette row with NO CHORD**
+  — never a watcher, never a timer (I5's no-watcher stance and this car's no-timer
+  stance, both CARRIED BY NAME); (5) **THE CLI FACE MODES READ THE CHAIN AT THE SAME
+  ONE DOOR** (a mode that skips it is a second behaviour of one door — the two-sources
+  class) and **THE EXIT CODE STAYS THE RUN'S OWN**: a settings refusal is PRINTED into
+  the run's summary, it never rewrites the exit code, because a settings typo is not
+  the reason a report did not run — while an ASKED `--settings <file>` that does not
+  exist makes the ask IMPOSSIBLE (loud, exit nonzero, the `--git-report` posture);
+  (6) **THE KEY VOCABULARY IS THE STRUCT'S OWN 16 FIELD NAMES, FLAT**, enums spelled
+  EXACTLY as the view declares their enumerators, and `codeFont` as
+  `{pixelSize, hinting, family?}` where an ABSENT `family` means the system-fixed base
+  — the names are forever, and refusal (2) is what turns a future rename into a LOUD
+  NAMED face instead of a silent default.
+
+  **THE MACHINE'S OWN FACE DECISIONS, MEASURED BEFORE CODE AND RECORDED AT THE SITE
+  (the U2-2 pattern: a face the question set did not cover is measured, named and
+  corrected at the site, with the fix riding the commit — probe 2 `u23_env_probe.cpp`
+  + `u23-env-probe-1.log`, scratch, never committed, never ctest):**
+  - **THE APP PATH WHEN `$XDG_CONFIG_HOME` IS UNSET** (the answer took ONE path and no
+    fallback, but "unset" is a state a real desktop HAS, so the path is a face): the
+    reading is `$XDG_CONFIG_HOME` when set, else **`$HOME/.config/qmn-ide-demo/
+    settings.json`** (the XDG base the answer's single path implies, NOT a second
+    search path), and if `$HOME` is uncomputable the app layer is SKIPPED with a NAMED
+    reason. MEASURED: the hand-built fallback reads `/home/kai/.config/qmn-ide-demo/
+    settings.json`, while **`QStandardPaths::standardLocations(ConfigLocation)` would
+    answer `/home/kai/.config` + the application/organization name — a DIFFERENT
+    location from the one the owner approved**, so the code hand-builds the path and
+    the record names why Qt's helper is NOT used (using it would silently move the
+    file out of the approved face).
+  - **THE ENV SWAP IS REAL IN BOTH DIRECTIONS** (the I5 PATH-swap law spent on
+    `XDG_CONFIG_HOME`): a `qputenv` in the test process IS visible to a `QProcess`
+    child started with `QProcessEnvironment::systemEnvironment()` (measured: the child
+    printed the swapped value), and after `qunsetenv` the same child prints `unset` —
+    which is the NEGATIVE CONTROL that makes the restore a FACT and not a claim, and
+    the pin must run it exactly like I5's PATH leg.
+  - **JSON COERCION IS A TRAP THE READER MUST REFUSE:** `QJsonValue` has ONE numeric
+    kind (`isDouble` for every number — measured `80`, `80.0` and `80.5` are the same
+    kind, so an integer field's wholeness is the reader's arithmetic and NOT a type
+    check: `fmod(80.5,1)=0.5` vs `fmod(80.0,1)=0`), and `toBool()`/`toInt()`/
+    `toString()` **coerce silently** (`toBool()` returns false for a NUMBER and for a
+    STRING; `toInt(-7)` on `80.5` answers -7, on a string answers -7) — so the reader
+    tests the KIND it wants and never trusts a `toX()` fallback, or a file of the wrong
+    shapes would "apply" as garbage. **`null`/array/object are just more wrong kinds**,
+    measured as distinct readings, all refused by the same name.
+  - **ENUM SPELLING IS EXACT, NOT CASE-INSENSITIVE:** `"Relative"` lands, `"relative"`
+    and `"Fuzzy"` and `2` (a NUMBER where an enum name is expected) all refuse. Qt's
+    own enum-name tables exist, but the file's vocabulary is the VIEW's enumerators, so
+    the reader keeps its own name→value table and the tripwire pin ties that table to
+    the enumerators, because a view enum RENAME that leaves the table behind is exactly
+    the drift the demo's settings tripwire already refuses.
+  - **A DUPLICATE KEY GETS NO REFUSAL NAME — and the ABSENCE is pinned** (measured:
+    `"duplicate": 1, "duplicate": 2` parses with NO error and yields ONE key holding
+    the LAST value — JSON has no duplicate face, and refusing on it would invent a face
+    Qt does not hand out, the class of thing this gate refuses). What the reader owes
+    instead is its OWN key set from the parsed object (`QJsonObject::keys()`), which is
+    what refusal (2) scans: a duplicate is invisible to the product, recorded plainly
+    rather than smoothed with a name the layer cannot honestly produce.
+  **THE REFUSAL VOCABULARY, one prefix, as the rename-/save-/close- law requires**
+  (a subsystem's faces never masquerade as another's): `settings-malformed-json`
+  (parse error OR a non-object root — the two faces ONE name because both mean "not a
+  settings document"), `settings-unknown-key` (naming the key and the FILE),
+  `settings-bad-value` (naming the field and the reason: wrong kind, non-whole integer,
+  out-of-range number, unknown enum name), `settings-unreadable` (a file that EXISTS
+  but cannot be read — distinct from ABSENT, which is never an error for the two
+  discovered layers), and `settings-missing-file` (an ASKED `--settings` path that does
+  not exist — the ask-is-impossible face). **ABSENCE IS NOT AN ERROR for the app layer
+  and the project layer** (the answer's table), so no `settings-absent` name exists,
+  and NO name at all is the honest face for "the layer simply was not there" — a
+  summary says which layers RAN.
+  **THE CODE THAT FOLLOWS THIS RECORD** is the two readers + the merge + the apply law
+  in `qmn_ide_app` (QtCore-only reader TUs, the `GitFace` precedent; the apply half
+  rides the EXISTING `applySettings`/`collectSettings` doors — ZERO new view API, so
+  the codegen audit stays EXPECTED BYTE-IDENTICAL), the project-open + re-read doors,
+  ONE palette row (registry 25 → **26**, the count pins moving as data), the
+  `--settings <file>` CLI option, and the pin set: every precedence row its own leg,
+  the merge as data, the refusal names as data, the never-write-settings-file absence
+  pin (the `.clangd` posture), the XDG swap-and-restore leg with its negative control,
+  the three font readings (no-family = DEFINITION-equal to the shipped recipe,
+  family-NAMED = knob-equal but NOT definition-equal, and the knob read-back), and the
+  `readOnly` lever meeting U2-2's save guard (a `readOnly: true` project arms the M19
+  lock on EVERY tab, and the save door already refuses against it by NAME).
+
 
 - **U2-4 — the session**: `.qmn/session.json` written at window close and at
   project switch (NOT on a timer — see answer 3's named non-constant), restored at

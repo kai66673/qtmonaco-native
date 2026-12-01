@@ -26,8 +26,13 @@ WITH **U2-3 (THE SETTINGS CHAIN) AS THE OPEN MACHINE — ITS OPENING RECORD
 (PLAN's U2-3 block, 2026-12-02) WAS WRITTEN BEFORE ANY U2-3 CODE, re-states the car
 opening's precedence table, adds the font-equality and JSON-kind facts its probe
 measured, names the U0-cycle-row ↔ settings-file interaction as a TEMPLATE-then-live-
-act law, and puts SIX semantics questions to the OWNER — NO U2-3 CODE EXISTS UNTIL
-THOSE ANSWERS LAND, and they will be stamped at that block's own site**; catch #6 stays OPEN until the
+act law, and puts SIX semantics questions to the OWNER — ALL SIX ANSWERED THE SAME
+DAY («Принимаю все 6 рекомендации»), the ANSWER SET stamped at that block's own site,
+plus the machine's OWN measured face decisions (the `$HOME/.config` fallback when
+`$XDG_CONFIG_HOME` is unset, why `QStandardPaths` is NOT used, JSON's single numeric
+kind and its silent `toX()` coercions the reader must refuse, why a DUPLICATE key gets
+NO refusal name because JSON has no duplicate face, and the one-prefix
+`settings-`/five-name refusal vocabulary)**; catch #6 stays OPEN until the
 CAR closes, and U2-2's line-ending finding is recorded there as a NAMED ABSENCE — see
 the U2 bullets below**) → U3 the
 diff TAB (blame and the diff panel are owner-LIFTED exclusions at this opening)
