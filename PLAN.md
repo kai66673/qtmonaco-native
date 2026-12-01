@@ -4156,6 +4156,129 @@ this car removes):**
   file ever written silently by the IDE (the never-write law, the `.clangd` law's
   posture, pinned as an absence: the scratch tree stays byte-unchanged after every
   ask).
+  **U2-3 OPENED 2026-12-02 — THE SETTINGS CHAIN. THE OPENING OF THIS CAR ALREADY
+  ANSWERED ITS BIG STRUCTURAL QUESTIONS (answer 4 of the car opening: the precedence
+  table AS DATA, the ONE app path, the `.qmn/settings.json` home, the LOUD
+  malformed-file posture, the 16 fields as the whole vocabulary, apply-to-all-open-
+  and-every-later-one). What this MACHINE'S opening record adds is the face work the
+  car opening could not see, and it is written BEFORE any U2-3 code, with the six
+  questions it found put to the OWNER (in the owner's language, with worked examples
+  and the price of every option) — NO U2-3 CODE IS WRITTEN UNTIL THOSE ANSWERS LAND,
+  and the answers will be stamped into THIS block at the site, not into a new one.**
+
+  **WHAT THE OPENING PROBE MEASURED FIRST (scratch `u23_settings_probe.cpp` +
+  `u23-settings-probe-final.log` + the earlier `u23-settings-probe-1..5.log`, never
+  committed, never ctest — the settings face is NOT a cost axis, and the numbers say
+  so):** a 16-key settings document is **577 bytes**, reads off disk in **~10–20 µs**
+  (first round) settling to **~6–10 µs**, parses in **~4–10 µs**, and
+  `applySettings` over **12 live editors** costs **~7–9 µs** warm (the FIRST apply in
+  a process is **220–500 µs** — the cold-fontDatabase cost the car opening already
+  named, and it is named, not a budget), i.e. **~0.6–0.8 µs per editor**; the
+  `collectSettings` read-back over the same 12 editors is **~1.3–2.4 µs**; a
+  3-key sample file is 114 bytes compact / 169 pretty. **So the whole chain (read +
+  parse + apply to a live window) is well under a tenth of a millisecond, and NO cap
+  on the settings file needs a number from a cost curve** — unlike I4/I5/I6's caps,
+  which were each picked from a measurement. THE CAP THAT SETTINGS DOES NEED is a
+  reading, not a cost: Q1 below is about WHERE a defect stops the read, and the answer
+  decides what a face means, not what it costs.
+
+  **THE FACTS THE FACE DESIGN RESTS ON, all measured, none borrowed:**
+  - **The shipped font recipe resolves to the GENERIC family name `monospace`**
+    (`demoDefaultCodeFont()` reports family `[monospace]`, `pixelSize` 14,
+    `hintingPreference` `PreferNoHinting`(=1), and `QFontDatabase::systemFont(FixedFont)`
+    on this host is also `monospace`) — so the per-machine-family fear the car opening
+    did not name **does not bite on this host**, and the file can carry a family
+    without stranding a user's tree on another box.
+  - **`QFont::operator==` is load-bearing TODAY** (the demo's
+    `defaultSettingsMirrorFreshEditorDefaults` tripwire compares `EditorSettings`
+    against a fresh editor's live `options()`/`theme()`, and `EditorSettings` has a
+    defaulted `operator==` that walks `QFont::operator==`), and the probe found its
+    seam: a font rebuilt as **system-fixed + 14px + PreferNoHinting IS
+    definition-equal** to `demoDefaultCodeFont()` (YES), while the same three knobs
+    built from a **LITERAL family string** are **NOT** (`QFont("monospace") != the
+    system-font definition — the resolved system font carries resolution state that
+    `operator==` compares). THE FACE THAT FOLLOWS, written before code: a settings
+    file with NO `family` key must rebuild its font as `systemFont(FixedFont)` +
+    pixelSize + hinting (definition-equal to the shipped recipe, so a font-less file
+    keeps the drift tripwire honest), and a file that NAMES a family produces an
+    EXPLICIT, different definition — at which point any "settings mirror the
+    defaults" pin must compare **KNOBS** (`family()` / `pixelSize()` /
+    `hintingPreference()`), never `operator==`, and the tripwire's existing
+    `operator==` reading must not be silently weakened to make a new pin pass.
+    **THE PIN THIS OBLIGES:** a leg that arms a font through the file and reads the
+    KNOB back, plus a leg that pins the font-less path as DEFINITION-equal, plus a
+    leg pinning the family-NAMED path as NOT-definition-equal but knob-equal — the
+    three readings are three different faces and a pin of one is not a pin of the
+    others.
+  - **JSON's own face, measured:** `QJsonValue` has **NO int type** (`isDouble` for
+    everything numeric — so `longLineRulerColumn: 80` and `zoomFactor: 1.0` are the
+    same JSON kind, and an integer field's "is it a whole number" check is the
+    reader's arithmetic, not a type check); a **DUPLICATE key has no face at all**
+    (`"duplicate": 1, "duplicate": 2` yields ONE key holding the LAST value — so a
+    hand-edited file can silently lose a field and NO parse error exists to catch it;
+    this is the settings-specific reading the car opening's malformed posture does
+    not cover, and Q1's answer decides whether the reader may refuse on a duplicate
+    or is forbidden to invent a face Qt does not have).
+  - **`tasks.json`'s existing posture, read BACK at the site (the precedent Q1
+    argues from):** a parse failure or a non-object root refuses LOUDLY and names the
+    FILE; a structural defect inside refuses through ONE shape that CLEARS the
+    registry — "a half-registry of tasks is the lie a silent partial read tells" —
+    while **unknown KEYS are IGNORED**, and the ONE inside-value refusal the code
+    actually has is the **matcher NAME** (`the MATCHER IS NAMED, NEVER CONFIGURED
+    INLINE`, an unknown name refuses through the task's own face, not the config's).
+    So car U2's opening sentence "unknown keys refused by name (NOT passed through
+    silently — the tasks.json posture)" **names a DIVERGENCE from tasks.json, not a
+    copy of it**, and the divergence is deliberate (a settings key is vocabulary a
+    human typed; a tasks.json extra key may belong to another tool). **THE DIVERGENCE
+    IS RECORDED AS A DIVERGENCE, and Q1 asks the owner to take it knowingly.**
+
+  **THE INTERACTION WITH U0'S LIVE KNOB, named before code because it is the one
+  place two writers meet:** `inlayHintsMode` is BOTH a settings field (U2-3's lever)
+  and a palette CYCLE row U0 shipped (a live act that changes the mode NOW, no file
+  involved). The law the record writes: **the file's value is the TEMPLATE, the
+  palette row is a live act ON TOP of it** — a re-read of the settings chain
+  overwrites the live mode with the file's value, and that is the honest face, not a
+  bug to smooth (and the reverse never happens: a live cycle NEVER writes the file,
+  U0's never-write law rides whole).
+
+  **THE SIX QUESTIONS PUT TO THE OWNER 2026-12-02 (RUSSIAN, worked examples, the
+  price of each option, a recommendation on every one — the owner-question law this
+  car already paid for once):**
+  1. whole-file refusal vs per-field refusal for a human-written settings file
+     (the half-registry law's reach — RECOMMENDED: whole-file refusal, and
+     `tasks.json` cited as the precedent the IDE already froze);
+  2. unknown key = a whole-file refusal by NAME (the car opening's word, a deliberate
+     DIVERGENCE from tasks.json, which IGNORES unknown keys) vs ignore (RECOMMENDED:
+     refuse, with the divergence taken knowingly);
+  3. layer MERGE field-by-field (each layer contributes only the fields it names) vs
+     whole-file layer override (RECOMMENDED: field-by-field — the whole-file reading
+     would force a user to copy every setting into the project file to change one,
+     the two-copies hazard; the refused-layer law stays independent: a REFUSED layer
+     contributes NOTHING, which is not the same claim as a valid layer contributing
+     all of it);
+  4. WHEN the chain is read in a live window, and whether the re-read gets a palette
+     row (RECOMMENDED: at the project-open door PLUS one re-read door as a palette
+     row with NO chord; NEVER a watcher and NEVER a timer — the session's no-timer
+     stance and I5's no-watcher stance spent on settings too, both CARRIED BY NAME);
+  5. whether the CLI face modes (`--git-report`, `--task-*`) read the chain at all,
+     and whether a settings refusal may touch their EXIT CODE (RECOMMENDED: read at
+     the ONE project-open door, always — a mode that skips it is a second behavior of
+     one door, the two-sources class — and the exit code STAYS the run's own, the
+     refusal printed into the run's summary: the I4 exit-code law cuts BOTH ways, a
+     wrapper that reports success for a failing build is a lie AND a settings typo is
+     not the reason a report did not run);
+  6. the KEY vocabulary and the font face (RECOMMENDED: 16 FLAT keys spelled exactly
+     as the struct's field names, enums spelled exactly as the VIEW declares its
+     enumerators (`On`/`Relative`/`BackgroundFrame`/`Always`/`WhileCtrl`/`Light`…) so
+     there is no third spelling, `codeFont` as an object `{pixelSize, hinting,
+     family?}` where an ABSENT `family` means the system fixed base — the choice the
+     probe makes load-bearing above). THE PRICE NAMED, not hidden: these names are
+     forever, and a rename is a user-file break — which the unknown-key refusal turns
+     into a LOUD, NAMED face instead of a silent default, the very reason question 2's
+     recommendation is refuse.
+  **THE CODE WAITS FOR THESE ANSWERS. The next write in this block will be the
+  ANSWER SET, stamped at this site, and only then the machine's code.**
+
 - **U2-4 — the session**: `.qmn/session.json` written at window close and at
   project switch (NOT on a timer — see answer 3's named non-constant), restored at
   `openProject` behind `kSessionMaxTabs = 16` with the excess COUNTED AND SHOWN,

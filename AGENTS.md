@@ -22,7 +22,12 @@ LEDGER catch #6: THE IDE HAS NO SAVE FACE AND EVERY TAB OPENS DIRTY — **THE OP
 CAR, OPENED 2026-12-01 WITH ITS OPENING RECORD WRITTEN BEFORE ANY CODE, AND ITS
 FIRST MACHINE U2-1 (THE LANGUAGE FACTORY REGISTRY) CLOSED THE SAME DAY AND MACHINE
 U2-2 (THE SAVE FACE — catch #6's ANSWER — plus the close guards) CLOSED 2026-12-02,
-WITH **U2-3 (THE SETTINGS CHAIN) AS THE OPEN MACHINE**; catch #6 stays OPEN until the
+WITH **U2-3 (THE SETTINGS CHAIN) AS THE OPEN MACHINE — ITS OPENING RECORD
+(PLAN's U2-3 block, 2026-12-02) WAS WRITTEN BEFORE ANY U2-3 CODE, re-states the car
+opening's precedence table, adds the font-equality and JSON-kind facts its probe
+measured, names the U0-cycle-row ↔ settings-file interaction as a TEMPLATE-then-live-
+act law, and puts SIX semantics questions to the OWNER — NO U2-3 CODE EXISTS UNTIL
+THOSE ANSWERS LAND, and they will be stamped at that block's own site**; catch #6 stays OPEN until the
 CAR closes, and U2-2's line-ending finding is recorded there as a NAMED ABSENCE — see
 the U2 bullets below**) → U3 the
 diff TAB (blame and the diff panel are owner-LIFTED exclusions at this opening)
