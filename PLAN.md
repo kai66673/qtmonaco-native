@@ -4611,6 +4611,163 @@ this car removes):**
   `.qmn/tasks.json` inside a scratch repo IS itself an added candidate row — the
   suppression face is exactly what stops the session file from showing as untracked
   noise and from being paired with another file).
+  **U2-4 OPENED 2026-12-03 — THE SESSION. THIS BLOCK IS ITS OPENING RECORD, written
+  BEFORE any U2-4 code, and it puts SIX questions to the OWNER (the set went out in
+  the owner's language, with worked examples and the price of every option — the U1
+  lesson; this block is its content). NO U2-4 CODE IS WRITTEN UNTIL THOSE ANSWERS
+  LAND, and the answer set will be stamped into THIS block at the site.**
+
+  **THE OPENING PROBE FIRST** (scratch `u24_session_probe.cpp`, logs
+  `u24-session-probe-1.log` + `u24-session-probe-2.log` + `u24-probe-stderr*.log`: a
+  real offscreen `IdeWindow` driven through its OWN public doors + two scratch git
+  repos built by the probe itself under car I5's git-spawn law — never committed,
+  never ctest, never a budget). What it measured, none borrowed:
+
+  - **THE TAB-SET FACE THE CAR OPENING NEVER SAW, and it is the machine's biggest
+    semantics fact.** A project switch touches NO tab: five tabs at root A, switch to
+    root B, and the SAME five `CodeEditor*` objects are still there (`same objects:
+    1 1 1 1 1`), with a DIRTY tab's bytes and caret intact, and `closeTabAt` on that
+    dirty tab still refusing `close-dirty` — so the switch is the only act that ever
+    carries unsaved edits across a root boundary. Switch back to A: the same objects
+    again. The tab COUNT grew monotonically across three switches, 1 → 6 → 11 → 14,
+    and `openFile` of a path belonging to the OLD root, asked while root B is open,
+    answers TRUE and merely focuses the surviving tab — no second tab, no re-read.
+    THE FACE THAT FOLLOWS, written before code: a project's session list is a list of
+    paths under that root that happen to share one WINDOW, so writing it must
+    PARTITION by root prefix, and the app owns no door that closes a tab without an
+    ask. Q1 puts this to the owner.
+  - **THE WINDOW-CLOSE GUARD DECIDES WHAT A SESSION CAN CONTAIN.** With any tab
+    dirty, `closeEvent` ignores the close (`accepted=0`, face `close-dirty`, 16 tabs
+    intact), so a session written at window close ALWAYS sees an ALL-CLEAN tab set —
+    U2-2's flip pair (every `openFile` tab clean) plus its close guard means the
+    session's tab set is exactly the set of clean, on-disk files. That is why the
+    caret restore can never fight an unsaved buffer, and it is a law worth having
+    BEFORE the code, not discovered after it.
+  - **THE PAYLOAD, measured**: the 13-tab tabs array is **879 bytes** of compact JSON;
+    `saveState()` is **184 raw / 248 base64 bytes** and byte-IDENTICAL across a
+    project switch (docks only — tabs never enter it); the save call costs
+    **78–91 µs**; a restore call costs **~3 µs**. So the car opening's "~1 KB file"
+    estimate holds (879 + 248 + envelope ≈ 1.2 KB) and **the settings/session files
+    are still not a cost axis** — the cap is about the tab strip, the LSP `didOpen`
+    count and the parse windows, not about bytes.
+  - **THE RESTORE COST, measured with a control that gives it teeth**: 12 plain
+    `.txt` tabs open at **0.3 ms/tab** — that is the NO-GRAMMAR path, the honest
+    contrast, and it must NEVER be quoted as the post-cache cpp figure (U2-1 measured
+    **9.3–9.6 ms/tab** through the IDE's own door for cpp). So 16 restored cpp tabs
+    are a ~150 ms worst case, one compile amortized, which is what `kSessionMaxTabs`
+    is really for.
+  - **THE DOCK-STATE VERSION FACE, and the probe's own bug is the lesson**:
+    `saveState()` writes version **0**; `restoreState(state, -1)` returns FALSE and
+    restores NOTHING — that `-1` was MY sentinel, and a version test that passes a
+    version it does not control reads a FALSE that means nothing (fixed in probe 2:
+    the same stream restores TRUE under version 0 and FALSE under 7; `saveState(5)` is
+    a DIFFERENT 184-byte stream that restores under 5 and refuses under 0). THE FACE
+    THAT FOLLOWS: the session file MUST carry an explicit version constant paired with
+    the `saveState(kVersion)` call, and `restoreState(state, kVersion)` returning FALSE
+    IS the whole reading — the app never decodes Qt's stream.
+  - **THE CARET ∧ SCROLL FACE, measured**: opening a 401-line tab leaves
+    `firstVisibleLine()` at 0; `setSelection(300, 4)` ALONE moves the scroll to 295 —
+    the door's own reveal does the work, no extra call; after a `revealAt(50, Center)`
+    (firstVisible 47), a later `setSelection(320, 4)` moves the scroll to 315, i.e.
+    **the caret wins over any scroll applied before it**, while
+    `revealAt(…, Minimal)` moves the scroll WITHOUT moving the caret (the ordering
+    fact any "restore the scroll too" design must respect). An out-of-range caret end
+    CLAMPS (a 401-line file asked for 900:70 answers 400:0), so a session file left
+    from a tree that changed elsewhere is self-limiting — and the absence of a
+    "the caret moved because the file changed since" face is pinned as an absence,
+    never invented.
+  - **THE APP'S OWN FILES IN THE GIT FACE — the exclusion is load-bearing on BOTH
+    sides, and the probe caught the poisoning.** With `.qmn/` entirely untracked, git
+    answers the COLLAPSED row `.qmn/` and `gitTreeFaceForPath` still says `untracked`
+    for `.qmn/session.json` (car I5's inheritance works both ways). With `.qmn/`
+    PARTLY tracked, the rows become per-file (`keep.txt, .qmn/session.json,
+    .qmn/settings.json, plain-twin.txt`) and the rename pairing then EATS the app's
+    own file: **3 pair computes, `rename-ambiguous (2)`, `rename-dissimilar (1)`** —
+    a `session.json` I shaped as a byte-twin of a deleted file became a candidate and
+    made the honest pair ambiguous, i.e. the app's own writing stole another file's
+    rename story. So the exclusion must cover the TREE COLOR and the CANDIDATE POOL,
+    and the collapsed-directory row must inherit it. `gitBaseFaceForPath` answers
+    `no-blob` for all three `.qmn` names (correctly — no blob, no base).
+
+  **THREE CORRECTIONS THIS PROBE FORCES ON THE CAR OPENING, stamped at the site
+  rather than smoothed:** (i) the exclusion list's second half — "`.qmn/tasks.json` /
+  `.qmn/lsp.json` where the app wrote them" — has **no producer today**: the app never
+  writes any of the three config files (U2-3's never-write law; the IDE has no
+  `lsp.json`/`tasks.json` writer), so the only file the app writes in `.qmn/` is
+  `session.json`, and Q2 asks the owner to take the narrow rule knowingly; (ii) the
+  bullet above says the cap is applied "restored at `openProject` behind
+  `kSessionMaxTabs`" and does NOT say where the cap bites — write, read, or both —
+  which is Q5; (iii) the ordering the car opening pre-wrote ("restored at
+  `openProject`") needs its other half: the LEAVING root's file must be written
+  BEFORE the project fields are replaced (its tabs still carry the old root's paths)
+  and the new root's read AFTER, and car I3's order law (`ProjectSession::openDocument`
+  lands before `tabs_->addTab()`) rides as a TRIPWIRE for every restored tab.
+
+  **THE SIX QUESTIONS PUT TO THE OWNER (the set went out in Russian; content, with
+  each option's price):**
+  1. **What a project switch does with the leaving project's tabs.** (A) keep the
+     shipped law — nothing closes, write the leaving root's list first, then read and
+     open the new root's missing tabs; the price is a tab strip that GROWS across
+     roots (measured 14 after three switches) and a session that is per-root by
+     partition; (B) close the leaving root's tabs and restore the new root's — the
+     price is that it flips a pinned shipped law (car I0's "open tabs stay"), needs a
+     refusal channel on the `void openProject()` door, and forces the harder question
+     of what a project switch does with a DIRTY tab, which is exactly the act the
+     close guard refuses. RECOMMENDED: A.
+  2. **How wide the app's-own-files exclusion is.** (A) exclude ONLY what the app
+     writes (`.qmn/session.json`): the user's `lsp.json`/`tasks.json`/`settings.json`
+     keep their honest untracked/modified color (he wants to commit them) and stay
+     legitimate rename candidates; (B) exclude all four `.qmn/` protocol names: the
+     tree gets quieter but the app hides files it did not write. RECOMMENDED: A, with
+     the collapsed-`.qmn/`-row inheritance pinned either way.
+  3. **What restore does with tabs that are already open.** (A) open-only-what-is-
+     missing, restore the caret of CLEAN tabs only (never move a caret the user is
+     sitting in), focus the stored active path — measured: `openFile` of an open path
+     already answers TRUE and focuses it, so the restore is naturally idempotent;
+     (B) also close tabs the file does not mention — same price as Q1-B.
+     RECOMMENDED: A.
+  4. **The session file's path face and its dock-state version.** (A) paths relative
+     to the project root, so the file travels with the tree, price: a normalization
+     rule for `..` and a refusal NAME for a path that escapes the root, plus an
+     explicit dock-state version constant (measured version face above, `restoreState`
+     FALSE is the reading); (B) absolute paths — a simpler reader, no escapes, but the
+     file lives INSIDE the project and goes silent on another machine or after a
+     moved tree. RECOMMENDED: A + the explicit version constant. The reader posture
+     rides with it: absence is NOT an error (the settings law), a malformed file
+     refuses LOUDLY BY NAME with a `session-` prefix, and an unknown key refuses the
+     whole file (same vocabulary as settings — the file is machine-written but a human
+     may hand-fix it).
+  5. **Where `kSessionMaxTabs = 16` bites.** (A) on the WRITE (the file stays small;
+     the excess counted and shown in the write face) AND on the read (a hand-written
+     long file is clamped and counted), price: the extra tabs are dropped for good and
+     the face must say so; (B) write everything, clamp only at read, price: an
+     unbounded file — and the dock stream grows with the docks too. RECOMMENDED: A.
+  6. **Does the session also store the scroll position?** (A) caret only — the
+     `setSelection` reveal lands the caret on screen by itself, one number per tab, no
+     contradiction between two stored numbers; (B) also the scroll anchor, price: two
+     numbers that fight (measured order: the caret applied last wins) and a per-tab
+     view state to pin. RECOMMENDED: A.
+
+  **WHAT RIDES WHATEVER THE ANSWERS SAY (the laws this machine inherits):** the
+  session reader/writer is a QtCore-only app TU inside `qmn_ide_app` (the `GitFace` +
+  `SettingsChain` precedent) — NO new library, NO new export, NO public view API, NO
+  wheel/three-copies/typesystem change, NO new ctest entry (TEN stay), NO new chord
+  (the palette rows this machine may add are chord-less, and their ABSENCE gets pinned
+  as data the way the settings row's was); every refusal a NAME under ONE `session-`
+  prefix, built in ONE place (U2-2's/U2-3's one-face-builder law); every cap a NAMED
+  class constant a test can NAME, with its excess COUNTED AND SHOWN; the chain reads
+  the file at the SAME moments the car opening named and NEVER on a timer or a watcher
+  (the same no-watcher leg settings proved); the app WRITES `session.json` (that is
+  the machine's point) but NEVER any settings/tasks/lsp file — the never-write law
+  stays, so the two postures must be pinned as a PAIR, not confused; the caret and the
+  active tab come back through the ALREADY-PUBLIC `setSelection` (catch #1's channel,
+  spent by a third car) and the tab ORDER is read off the movable `QTabBar` whose
+  `moveTab` carries `tabData` with `tabText` (U2-2's probe fact); the tree-color and
+  pairing-candidate exclusions are pinned BOTH ways (a file that IS colored/paired and
+  the app's own file that is NOT) plus the collapsed-`.qmn/`-row inheritance; and a
+  session file left from a tree that changed elsewhere CLAMPS, it does not refuse —
+  the clamp is the view's own door's face and the app adds no second clamp.
+  **STATE AT THIS OPENING: no U2-4 code, no artifact, no version literal moved.**
 
 **WHAT U2 DOES NOT CHANGE:** NO public view API (so no wheel, no three-copies edit,
 no codegen expectation change, the shelf literal STAYS 1.2.0 — this car's new faces
