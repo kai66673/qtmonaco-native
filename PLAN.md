@@ -4767,7 +4767,81 @@ this car removes):**
   the app's own file that is NOT) plus the collapsed-`.qmn/`-row inheritance; and a
   session file left from a tree that changed elsewhere CLAMPS, it does not refuse —
   the clamp is the view's own door's face and the app adds no second clamp.
-  **STATE AT THIS OPENING: no U2-4 code, no artifact, no version literal moved.**
+  **THE OWNER ANSWERED ON 2026-12-03 — THE SIX-QUESTION SET TOOK THREE ANSWERS
+  AGAINST MY RECOMMENDATION,** and the answer set is stamped at THIS site, not into a
+  new block. Round one: (1) **B — NOT my recommendation**: a project switch CLOSES the
+  leaving root's tabs (I recommended keeping the shipped law); (2) A — as recommended:
+  only what the app writes is excluded, `.qmn/session.json`; (3) **B — NOT my
+  recommendation, and B is A PLUS closes**: restore also closes the tabs the file does
+  not mention (its caret law rides: open-only-what-is-missing, carets of CLEAN tabs
+  only, focus the stored active path); (4) the owner's OWN path rule, in his words:
+  *«Относительные для файлов внутри папки проекта. Для остальных абсолютные. Различать
+  по префиксу `"./"`»* — inside the project folder a path is root-relative carrying a
+  `./` prefix, outside it the path is absolute, and the PREFIX is how the reader tells
+  the two apart; (5) A — as recommended: `kSessionMaxTabs` bites on the WRITE and on
+  the READ, each side counting and showing its excess; (6) **B — NOT my
+  recommendation**: the per-tab record also carries the scroll anchor.
+  **THE THREE NON-RECOMMENDATIONS OPENED TWO SEMANTICS HOLES THAT THE CAR COULD NOT
+  SEE FROM ITS OWN OPENING, so a SECOND set went out the same day, again in Russian,
+  again with the price of every option — and ALL FOUR of those took the
+  recommendations:** (Ф1) **a project switch REFUSES LOUDLY BY NAME while any tab in
+  its closing set is DIRTY** — the switch closes tabs, closing a dirty tab without an
+  ask is exactly what U2-2's guard refuses, and v1 has no modal asker, so the refusal
+  IS the ask; `openProject` gains a refusal channel (it is an APP door on an app class,
+  not the frozen view surface, so no LEDGER entry is needed for the signature), and
+  car I0's pinned "open tabs stay" FLIPS as a NAMED PAIR, never a silent edit of the
+  old pin. (Ф2) **one umbrella name `session-tab-skipped` plus a counter** for a
+  listed path that cannot be opened (gone, unreadable, a directory, a broken path) —
+  the restore proceeds over the rest; per-cause names were REJECTED because part of
+  that machinery has no producer today, and a name with no producer is the class of
+  name this project refuses. (Ф3) **the anchor is a LINE NUMBER, restored through the
+  SHIPPED doors with a measured +1 compensation** — `revealAt(stored + 1, NearTop)` —
+  and the missing scroll-WRITE door is recorded as a NAMED ABSENCE rather than
+  widened: U2-4 takes NO public view API, and the widening (LEDGER catch #7) stays
+  un-taken with its reason written down. (Ф4) **the per-tab record carries path,
+  order, caret, anchor and the active flag ONLY** — fold state is deliberately NOT
+  stored, because a fold list written yesterday can be invalid over today's bytes and
+  `toggleFold` asks the view to hide exactly one boundary, so restoring folds would
+  manufacture state that no longer exists.
+
+  **THE REVEAL FACE, MEASURED AT THE ANSWER (scratch probe 3, `u24_reveal_probe.cpp`,
+  logs `u24-reveal-probe.log` + `u24-reveal-probe-2.log` — this is what makes Ф3-a
+  implementable with zero new view API, and it is an arithmetic the app may NOT
+  guess):** `firstVisibleLine()` is derived from a PIXEL scroll (`verticalScrollOffset()`
+  is a public READ door; **there is no write door** — scrolling happens through
+  wheel/scrollbar), and the reveal modes land with their own arithmetic:
+  `revealAt(L, NearTop)` answers **L − 1** (asked 10/50/200 → 9/49/199), while
+  **`revealAt(L + 1, NearTop)` lands EXACTLY on L** (0/1/12/100 exact at every
+  viewport height tried); `Center` is not an anchor face at all (asked 50 → 34);
+  `Minimal` leaves an already-near viewport alone (49 stayed 49); near the document's
+  end the anchor CLAMPS to the last full page (asked 380 and 400 in a 401-line file →
+  376 — the door's own honest face, not a defect), and lines 0/1 clamp to 0. The
+  tab's viewport in the IDE is set by the DOCK layout, not by the window size (the
+  editor showed 27 slots while the window was resized 400→600px tall), **so the dock
+  restore MUST happen before the per-tab anchor restore or the arithmetic belongs to a
+  viewport that no longer exists** — an ordering law, and the anchor's unit is the
+  SLOT, so the soft-wrap face rides as its own pin (M25's slots ≠ model lines).
+
+  **WHAT THE ANSWER SET CHANGES IN THE CAR'S OWN CONTRACT (corrected at the site,
+  and every one of these is a flip of something already pinned, named as a pair):**
+  the tab strip's invariant becomes **«the strip holds exactly the current project's
+  session list»**, so car I0's `openProject` comment ("A second openProject replaces
+  the tree; open tabs stay") and its test leg flip; `kSessionMaxTabs` now has TWO
+  bite sites with TWO counted faces; the exclusion's scope is ONE name (`.qmn/
+  session.json`) and the human `.qmn/lsp.json` / `tasks.json` / `settings.json` KEEP
+  their git color and their candidacy — narrower than the car opening's list, which is
+  what Q2-A means and the collapsed-`.qmn/`-row inheritance pin decides either way;
+  the per-tab record gains the anchor field; and the switch's dirty guard means the
+  session write at a switch can still see a dirty tab (the write belongs to the
+  LEAVING root, whose dirty tabs blocked the switch entirely — so at a switch that
+  RAN, every tab is clean, which is the same law the window-close write already has).
+  **THE HOLE THE MACHINE REFUSED TO FILL, written as an absence:** the exported
+  surface cannot SET a scroll offset, only read one; U2-4 restores a line-exact anchor
+  through `revealAt` and pins the compensation, and the pixel-exact door stays an
+  un-taken LEDGER catch with its cost recorded (a plain-Qt door on an already-bound
+  view class = no three-copies edit, but a real contract to pin: clamped px, folds,
+  wrap, resize). **STATE AT THIS OPENING: no U2-4 code, no artifact, no version
+  literal moved.**
 
 **WHAT U2 DOES NOT CHANGE:** NO public view API (so no wheel, no three-copies edit,
 no codegen expectation change, the shelf literal STAYS 1.2.0 — this car's new faces
