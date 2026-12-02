@@ -51,7 +51,31 @@ qt_add_library(qmn_ide_app STATIC
     # the word "rename" never enters one of its types (a test pins that absence as
     # DATA over the view's own headers).
     RenameMap.cpp
-    RenameMap.hpp)
+    RenameMap.hpp
+    # GATE 5 car U2 machine U2-3: the SETTINGS CHAIN reader — the four-layer precedence
+    # face (view defaults -> app file -> project file -> explicit --settings), in its
+    # OWN TU for the same reason GitFace and RenameMap are their own: the refusal
+    # vocabulary (`settings-*`) must live in ONE translation unit, and the window's
+    # header keeps the records behind a fwd-decl so tst_ide drives the chain through the
+    # window's doors and never names a settings record (the I0 fwd-decl law, a sixth
+    # time). QtCore only: the reader builds a QFont DEFINITION and a decoded
+    # EditorSettings, touches no widget, and — the never-write law — NEVER writes a
+    # settings file: this machine adds zero write face to the product at all.
+    SettingsChain.cpp
+    SettingsChain.hpp
+    # GATE 5 car U2: `EditorSettings.cpp` (the TEMPLATE's home — the font recipe,
+    # apply/collect pair) now compiles into BOTH app static libs: the demo's dialog
+    # always asked it, and U2-3's settings chain + IdeWindow's ctor ask it from the
+    # IDE side too. ONE SOURCE, two archives — the vocabulary cannot drift because
+    # there is one text; the linker pulls the object out of only the FIRST archive
+    # that resolves a reference, so even a binary linking both (the scratch-probe
+    # class) never sees a duplicate. Chosen over a new one-TU shared lib because the
+    # promotion law is a CAR decision and this is mid-car; if the pairing ever gains
+    # a third consumer or the two copies diverge by a fix, that's the car that
+    # promotes it. The demo tripwire (`defaultSettingsMirrorFreshEditorDefaults`)
+    # keeps pinning this single source against a fresh editor either way.
+    EditorSettings.cpp
+    EditorSettings.hpp)
 target_link_libraries(qmn_ide_app PUBLIC qmn_view)
 target_link_libraries(qmn_ide_app PRIVATE qmn_glue qmn_search qmn_fuzzy qmn_diff)
 

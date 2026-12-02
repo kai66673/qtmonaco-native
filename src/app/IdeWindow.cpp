@@ -6,6 +6,10 @@
 #include "RenameMap.hpp" // car I6 J2: the rename pairing (the same law — this TU
                          // is where the promoted `qmn::diff` layer is CONSUMED,
                          // and the header shows no diff type)
+#include "SettingsChain.hpp" // GATE 5 car U2 machine U2-3: the settings chain reader
+                             // (the GitFace/RenameMap law, a third time: the refusal
+                             // vocabulary `settings-*` lives in ONE TU, and this
+                             // window is its only owner)
 #include "fuzzy/FuzzyMatcher.hpp"
 #include "glue/LspHub.hpp"
 #include "glue/ProjectSession.hpp"
@@ -190,6 +194,9 @@ constexpr char kTaskSourceTag[] = "qmn-tasks";
 // The config file's home (the lsp.json fold's layout precedent, ONE door
 // deeper: .qmn/<name>.json under the project root).
 constexpr char kTasksConfigName[] = ".qmn/tasks.json";
+// GATE 5 car U2 machine U2-3: the settings file's home in the SAME config door
+// (the layout precedent, spelled once — a path written twice is a path that drifts).
+constexpr char kSettingsConfigName[] = ".qmn/settings.json";
 constexpr char kWorkspaceRootToken[] = "${WORKSPACE_ROOT}";
 
 // GATE 5 car U2 machine U2-2: the honest no-op face of a CLOSE ask with no tab open
@@ -241,6 +248,14 @@ IdeWindow::IdeWindow(QWidget* parent)
     renames_ = std::make_unique<RenameMap>();
     renames_->setLimits(kRenameCandidateMax, kRenamePairMax,
                         kRenameMinSimilarityPermille);
+
+    // GATE 5 car U2 machine U2-3: the settings chain, created HERE like the git face
+    // and the rename map before it (fwd-decl member, the I0 law). The chain is
+    // stateless between reads; the window keeps the merged TEMPLATE and the per-layer
+    // faces, and the chain reads the environment (XDG_CONFIG_HOME / HOME) at EVERY
+    // ask, never cached — a cached path is how a swapped-and-restored test leg starts
+    // pinning the wrong layer (car I5's PATH-swap law, spent on an env var).
+    settings_ = std::make_unique<SettingsChain>();
 
     // The project dock: Qt's OWN tree plumbing (QFileSystemModel +
     // QTreeView) — the only qmn code here is the open-on-double-click.
@@ -647,6 +662,17 @@ void IdeWindow::openProject(const QString& dirPath)
     // the IDE knows the root earlier — openProject IS the concept).
     session_->setWorkspaceRoot(projectRoot_);
     session_->loadConfig(); // no .qmn/lsp.json: silent, the tables stand
+    // GATE 5 car U2 machine U2-3: the SETTINGS half of the SAME one-config-door law
+    // (openProject IS the project concept — the tree, the pool, the outline, the git
+    // face and the tasks file all re-arm here, and now the settings chain does too,
+    // answer 4: the project-open door PLUS the palette's ONE re-read row, NEVER a
+    // watcher and NEVER a timer). The read lands EARLY — before git, the outline or
+    // any later face can act on a stale template — and reloadSettings() pushes the
+    // merged template onto every already-open tab exactly like a re-read does. The
+    // project-open read does NOT post to the shared status bar: the summary DOOR is
+    // its face, and the project's own message owns that bar at this moment (car I3's
+    // outline-steal lesson, riding every chrome that has joined since).
+    reloadSettings();
     // car I4: the task half of the SAME door (the config FILE is the door —
     // app code reads its own file, the shelf owns nothing here). THE LAW OF
     // THIS SEAM: a running task DIES at a project switch (the pool-replacement
@@ -820,6 +846,19 @@ void IdeWindow::addEditorTab(const QString& path, const QString& text)
     editor->document()->markSaved();
 
     CodeEditor* raw = editor.release(); // the tab owns it from here
+
+    // GATE 5 car U2 machine U2-3: every new tab rides the window's TEMPLATE, applied
+    // through the EXISTING `applySettings` door (car U0's mirrored pair — ZERO new
+    // view API). The gate opening's law reads "project settings apply to all open
+    // editors AND later ones": the open half is reloadSettings' loop, THIS line is
+    // the "later ones" half. It lands before the session open and the git arm so the
+    // first frame already carries the font/zoom/theme. And U0's
+    // TEMPLATE-then-live-act law rides this exact seam: a palette cycle of
+    // `inlayHintsMode` done a minute ago is a live act NEW tabs do not inherit (they
+    // ride the FILE's value), and a settings re-read overwrites the live cycle with
+    // the file's value — the file is the template, the cycle is on top of it, and the
+    // reverse never happens because the chain never writes (U0's never-write law).
+    applySettings(raw, settingsTemplate_);
 
     // CAR I3 ORDER LAW (the outline's first ask depends on it): the SESSION
     // open lands BEFORE the tab becomes current. tabs_->addTab() emits
@@ -1347,6 +1386,14 @@ void IdeWindow::registerBuiltInCommands()
                              // same tie law). The save row carries its Ctrl+S
                              // DISPLAY hint; the destructive close-without-saving
                              // row carries NONE, pinned as an empty string.
+    registerSettingsCommands(); // GATE 5 car U2 machine U2-3: ONE row APPEND (the
+                                // settings re-read — answer 4's ONE explicit door).
+                                // NO chord: the act is not destructive, but a
+                                // keystroke under the cursor must never be able to
+                                // pull files out from under the live template; the
+                                // chord ABSENCE is pinned as data (car I5 pinned
+                                // revert's absence, U2-2 pinned the escape row's —
+                                // this is the same reading a third time).
 }
 
 void IdeWindow::closeActiveTabCommand()
@@ -5034,6 +5081,282 @@ void IdeWindow::registerSaveCommands()
     reg(QStringLiteral("close-tab-without-saving"),
         QStringLiteral("Закрыть активную вкладку БЕЗ сохранения (правки теряются)"),
         QString(), [this] { closeActiveTabWithoutSavingCommand(); });
+}
+
+
+// ========== GATE 5 car U2 machine U2-3: THE SETTINGS CHAIN ==================
+// The laws live at the reader (SettingsChain.hpp / .cpp) and in PLAN's U2-3 block:
+// FOUR layers (view defaults -> app file -> project file -> explicit --settings),
+// ABSENCE IS NOT AN ERROR for the discovered layers, whole-file refusal, unknown-key
+// refusal (the deliberate divergence from tasks.json), FIELD-BY-FIELD merge, five
+// `settings-` names, no duplicate-key face, numbers ranged by the VIEW's own doors.
+// THE TRIGGERS, exactly two (owner's answer 4): this window's project-open door
+// (openProject) and the ONE chord-less palette row below. NEVER a watcher, NEVER a
+// timer, NEVER a keystroke — car I5's no-watcher stance and this car's no-timer
+// stance for the session file, both CARRIED BY NAME. And the chain NEVER WRITES a
+// settings file — car U0's `.clangd` never-write posture, pinned as an absence: the
+// scratch tree stays byte-unchanged after every settings ask.
+
+namespace {
+
+// THE ENUM MIRROR, mapped by NAME through switches. Every reader enumerator is
+// written out, so a NEW reader-side value fails to COMPILE here — that is the drift
+// guard (the header comment's first draft said "static_assert"; you cannot assert
+// across two different scoped enums, and a cast would ship a wrong face silently —
+// the correction is the switches, recorded at the site, the live-record way).
+IdeWindow::SettingsLayer mapSettingsLayer(SettingsChain::Layer layer)
+{
+    switch (layer) {
+    case SettingsChain::Layer::App: return IdeWindow::SettingsLayer::App;
+    case SettingsChain::Layer::Project: return IdeWindow::SettingsLayer::Project;
+    case SettingsChain::Layer::Explicit: return IdeWindow::SettingsLayer::Explicit;
+    }
+    return IdeWindow::SettingsLayer::App; // unreachable while the arms are complete
+}
+
+IdeWindow::SettingsStatus mapSettingsStatus(SettingsChain::LayerStatus status)
+{
+    switch (status) {
+    case SettingsChain::LayerStatus::Applied: return IdeWindow::SettingsStatus::Applied;
+    case SettingsChain::LayerStatus::Absent: return IdeWindow::SettingsStatus::Absent;
+    case SettingsChain::LayerStatus::Skipped: return IdeWindow::SettingsStatus::Skipped;
+    case SettingsChain::LayerStatus::Refused: return IdeWindow::SettingsStatus::Refused;
+    }
+    return IdeWindow::SettingsStatus::Absent; // unreachable while the arms are complete
+}
+
+// Token helpers for the template face — the tokens spell the FILE's OWN vocabulary
+// (`tabStopWidth=8`), so a pin names what landed in the same words the file used,
+// and there is no third vocabulary between file, template and pin.
+const char* lineNumberModeName(CodeEditor::LineNumbersMode m)
+{
+    switch (m) {
+    case CodeEditor::LineNumbersMode::Off: return "Off";
+    case CodeEditor::LineNumbersMode::On: return "On";
+    case CodeEditor::LineNumbersMode::Relative: return "Relative";
+    case CodeEditor::LineNumbersMode::Interval: return "Interval";
+    }
+    return "?";
+}
+
+const char* currentLineModeName(CodeEditor::CurrentLineMode m)
+{
+    switch (m) {
+    case CodeEditor::CurrentLineMode::Off: return "Off";
+    case CodeEditor::CurrentLineMode::Background: return "Background";
+    case CodeEditor::CurrentLineMode::BackgroundFrame: return "BackgroundFrame";
+    }
+    return "?";
+}
+
+const char* inlayHintsModeName(CodeEditor::InlayHintsMode m)
+{
+    switch (m) {
+    case CodeEditor::InlayHintsMode::Off: return "Off";
+    case CodeEditor::InlayHintsMode::Always: return "Always";
+    case CodeEditor::InlayHintsMode::WhileCtrl: return "WhileCtrl";
+    }
+    return "?";
+}
+
+const char* themePresetName(CodeEditorTheme::Preset p)
+{
+    switch (p) {
+    case CodeEditorTheme::Preset::Default: return "Default";
+    case CodeEditorTheme::Preset::Light: return "Light";
+    case CodeEditorTheme::Preset::Dark: return "Dark";
+    case CodeEditorTheme::Preset::Custom: return "Custom"; // READ-BACK only: no file
+                                                           // can ask for it (the
+                                                           // reader refuses it), so
+                                                           // it appears here ONLY
+                                                           // when a live edit pushed
+                                                           // a Custom theme into the
+                                                           // collected template
+    }
+    return "?";
+}
+
+const char* yesNo(bool b) { return b ? "on" : "off"; }
+
+} // namespace
+
+void IdeWindow::setExplicitSettingsFile(const QString& path)
+{
+    settings_->setExplicitFile(path);
+}
+
+QString IdeWindow::explicitSettingsFile() const
+{
+    return settings_->explicitFile();
+}
+
+bool IdeWindow::reloadSettings()
+{
+    EditorSettings merged;
+    QVector<SettingsChain::LayerReport> reports;
+    const QString projectFile = projectRoot_.isEmpty()
+        ? QString() // no project door has run: the project layer is Absent with no
+                    // path — an honest status, not a refusal
+        : QDir(projectRoot_).filePath(QLatin1String(kSettingsConfigName));
+    const bool askPossible = settings_->read(projectFile, &merged, &reports);
+
+    settingsFaces_.clear();
+    for (const SettingsChain::LayerReport& r : reports) {
+        SettingsLayerFace face;
+        face.layer = mapSettingsLayer(r.layer);
+        face.status = mapSettingsStatus(r.status);
+        face.path = r.path;
+        face.fields = r.fields;
+        face.refusal = r.refusal;
+        face.reasons = r.reasons;
+        settingsFaces_.append(face);
+    }
+
+    settingsTemplate_ = merged;
+    settingsReadOnce_ = true;
+    settingsSummaryText_ = settings_->summary(reports);
+
+    // APPLY TO EVERY OPEN TAB — the "all open editors" half of the gate opening's
+    // law (addEditorTab carries the "and later ones" half). The loop walks TABS
+    // only, and that IS the recorded posture, not an accident: the OUTPUT PANE
+    // lives in its own dock and is never a `tabs_` widget, so `readOnly: true`
+    // never makes the runner's M19 lock un-liftable and a `false` never unlocks a
+    // running task's output mid-run. The pane keeps its own face; a template that
+    // could reach it would be a second writer of the runner's lock.
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (CodeEditor* editor = editorAt(i))
+            applySettings(editor, settingsTemplate_);
+    }
+    return askPossible;
+}
+
+int IdeWindow::settingsLayerCount() const
+{
+    return settingsFaces_.size();
+}
+
+IdeWindow::SettingsLayer IdeWindow::settingsLayerAt(int index) const
+{
+    // THE OUT-OF-RANGE FACE for the enum doors: the first/neutral value, always
+    // accompanied by `settingsLayerCount()` naming the real extent — the string
+    // doors below answer "" (the `commandLabelAt` idiom), and NO door here guesses
+    // a truth past the extent. A test indexes through the count, exactly like every
+    // other indexed surface in this window (changeAt, commandLabelAt, gitStatusPaths).
+    if (index < 0 || index >= settingsFaces_.size())
+        return SettingsLayer::App;
+    return settingsFaces_.at(index).layer;
+}
+
+IdeWindow::SettingsStatus IdeWindow::settingsStatusAt(int index) const
+{
+    if (index < 0 || index >= settingsFaces_.size())
+        return SettingsStatus::Absent;
+    return settingsFaces_.at(index).status;
+}
+
+QString IdeWindow::settingsLayerPathAt(int index) const
+{
+    if (index < 0 || index >= settingsFaces_.size())
+        return QString();
+    return settingsFaces_.at(index).path;
+}
+
+int IdeWindow::settingsFieldCountAt(int index) const
+{
+    if (index < 0 || index >= settingsFaces_.size())
+        return 0;
+    return settingsFaces_.at(index).fields;
+}
+
+QString IdeWindow::settingsLayerRefusalAt(int index) const
+{
+    if (index < 0 || index >= settingsFaces_.size())
+        return QString();
+    return settingsFaces_.at(index).refusal;
+}
+
+int IdeWindow::settingsLayerReasonCountAt(int index) const
+{
+    if (index < 0 || index >= settingsFaces_.size())
+        return 0;
+    return settingsFaces_.at(index).reasons.size();
+}
+
+QString IdeWindow::settingsLayerReasonAt(int index, int reasonIndex) const
+{
+    if (index < 0 || index >= settingsFaces_.size())
+        return QString();
+    const QStringList& reasons = settingsFaces_.at(index).reasons;
+    if (reasonIndex < 0 || reasonIndex >= reasons.size())
+        return QString();
+    return reasons.at(reasonIndex);
+}
+
+QString IdeWindow::settingsSummary() const
+{
+    return settingsSummaryText_;
+}
+
+int IdeWindow::settingsRefusalCount() const
+{
+    int refused = 0;
+    for (const SettingsLayerFace& face : settingsFaces_)
+        if (face.status == SettingsStatus::Refused)
+            ++refused;
+    return refused;
+}
+
+QString IdeWindow::settingsTemplateSummary() const
+{
+    // ONE line, spelled in the FILE's OWN key vocabulary (see the helpers above):
+    // the pin reads `tabStopWidth=8` in exactly the words the file used. This is a
+    // FACE, not a settings-format serializer — the chain NEVER writes a file, so
+    // nothing here is ever parsed back by anyone; it exists so a human (and a pin)
+    // can name the template that a re-read pushed live.
+    const QFont& font = settingsTemplate_.codeFont;
+    return QStringLiteral(
+               "lineNumbersMode=%1 currentLineMode=%2 inlayHintsMode=%3 themePreset=%4 "
+               "tabStopWidth=%5 longLineRulerColumn=%6 zoomFactor=%7 codeFont='%8'|%9px|"
+               "hinting=%10 autoIndentEnabled=%11 tabChangesFocus=%12 "
+               "overviewRulerEnabled=%13 scrollBeyondLastLineEnabled=%14 autoCloseEnabled=%15 "
+               "readOnly=%16 indentGuidesEnabled=%17 softWrapEnabled=%18")
+        .arg(lineNumberModeName(settingsTemplate_.lineNumbersMode))
+        .arg(currentLineModeName(settingsTemplate_.currentLineMode))
+        .arg(inlayHintsModeName(settingsTemplate_.inlayHintsMode))
+        .arg(themePresetName(settingsTemplate_.themePreset))
+        .arg(settingsTemplate_.tabStopWidth)
+        .arg(settingsTemplate_.longLineRulerColumn)
+        .arg(settingsTemplate_.zoomFactor)
+        .arg(font.family())
+        .arg(font.pixelSize())
+        .arg(int(font.hintingPreference()))
+        .arg(yesNo(settingsTemplate_.autoIndentEnabled))
+        .arg(yesNo(settingsTemplate_.tabChangesFocus))
+        .arg(yesNo(settingsTemplate_.overviewRulerEnabled))
+        .arg(yesNo(settingsTemplate_.scrollBeyondLastLineEnabled))
+        .arg(yesNo(settingsTemplate_.autoCloseEnabled))
+        .arg(yesNo(settingsTemplate_.readOnly))
+        .arg(yesNo(settingsTemplate_.indentGuidesEnabled))
+        .arg(yesNo(settingsTemplate_.softWrapEnabled));
+}
+
+void IdeWindow::registerSettingsCommands()
+{
+    const auto reg = [this](const QString& id, const QString& label,
+                            const QString& shortcutText, std::function<void()> fn) {
+        commands_.append(Command{ id, label, shortcutText, std::move(fn) });
+    };
+    reg(QStringLiteral("settings-reload"),
+        QStringLiteral("Перечитать настройки (файл приложения, проект, --settings)"),
+        QString(), [this] {
+            // THE EXPLICIT ACT is the ONE moment settings chrome may post to the
+            // shared status bar: the user just asked, and the openFile-refusal
+            // posture says an explicit ask answers in that bar. The PROJECT-OPEN
+            // read never posts — the summary DOOR is its face (the ambient-chrome
+            // rule car I3 froze for the outline, riding the settings chain too).
+            reloadSettings();
+            statusBar()->showMessage(settingsSummaryText_);
+        });
 }
 
 } // namespace qmn::app

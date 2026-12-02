@@ -4372,6 +4372,232 @@ this car removes):**
   lock on EVERY tab, and the save door already refuses against it by NAME).
 
 
+- **U2-3 CLOSED 2026-12-02 (the code half — the settings chain reader, the window's
+  layer doors, the CLI face modes, the nine new `tst_ide` slots and the control runs).
+  No version literal moved (the pair + pydemo's fourth move at the CAR's close), ctest
+  STAYS TEN entries, NO public view API was touched — the three binding copies, the
+  typesystem and the shelf literal are untouched and the close's codegen audit stays
+  EXPECTED BYTE-IDENTICAL — and the ONLY palette change is the append at row 25
+  (registry 25 → **26**; every count pin across `tst_ide.cpp` moved as data, seven
+  sites + the past-the-end boundary 25 → 26).**
+  **THE CODE.** `src/app/SettingsChain.{hpp,cpp}` (QtCore ONLY, the `GitFace`
+  precedent, the sixth app TU behind a `unique_ptr` fwd-decl in the window header):
+  `read(projectSettingsPath, merged*, reports*)` walks the THREE layers in the
+  precedence order — hand-built `$XDG_CONFIG_HOME/qmn-ide-demo/settings.json`
+  (fallback `$HOME/.config/…` when XDG is UNSET **or RELATIVE**; `QStandardPaths`
+  deliberately NOT used, it answers a different location than the approved face) →
+  project `.qmn/settings.json` → the asked explicit path — and the window turns each
+  `LayerReport` into a `SettingsLayerFace` behind fourteen read doors (status/refusal/
+  reason(s)+count/path/fields-counted, the enum doors answering the FIRST/neutral
+  value out of range). THE FLOOR IS NEVER RESTATED: `*merged = EditorSettings{}`, the
+  same default-constructed template the demo's tripwire pins to a live editor. The
+  16-field vocabulary lives in ONE `settingsFields()` table of std::function writers
+  (`QMN_ENUM_PAIR(name, enumerator)` stringifies the enumerator — no third spelling
+  anywhere), and the summary sentence is built in ONE place (the git chrome's
+  two-sources defect is why). `IdeWindow::reloadSettings()` applies the template to
+  EVERY OPEN TAB through the EXISTING `applySettings` door and `addEditorTab` applies
+  it to each new tab (the TEMPLATE-then-live-act law comment at the site); the OUTPUT
+  PANE is deliberately NOT in that loop — runner-owned app chrome, a second writer of
+  its M19 lock is what the apply law refuses (pinned, not inferred). The CLI grows
+  `--settings <file>` (option declared WITH its valueName — a value option without
+  one becomes a boolean flag, and this exact defect turned the project dir into a
+  second positional early in the drill), an up-front missing/empty check that answers
+  exit 1 `the ask is impossible`, the chain summary printed when `settingsRefusalCount
+  () > 0` in the interactive and `--task` modes, and UNCONDITIONALLY under
+  `--git-report` before the git summary. `src/app/CMakeLists.txt` compiles
+  `EditorSettings.cpp` into BOTH app static libs (one source, two archives; the
+  linker pulls from the first archive that resolves — chosen over a new one-TU lib
+  because promotion is a CAR decision, comment at the site).
+  **ALL SIX OWNER ANSWERS RIDE THE CODE, and the answers' consequences were paid
+  where they bite:** whole-file refusal (1) + unknown-key refusal (2) are ONE
+  whole-file pass that collects EVERY defect before refusing — the unknown-key scan
+  PREPENDS its reasons so one report carries BOTH defect kinds, and the human fixes
+  the file in one pass; the divergence from tasks.json (which IGNORES unknown keys)
+  is deliberate and recorded at the reader. Field-by-field merge (3) is the
+  layer-copy law (below). Two triggers only (4): the project door + ONE chord-less
+  palette row (`settings-reload`, its chord ABSENCE pinned as an empty hint — the
+  third act of the absence-as-data law in this repo, and this time for a
+  NON-destructive act kept chord-less by choice: a mistyped chord must not pull the
+  live template out from under the user). The palette lambda is the ONE moment
+  settings chrome may post to the shared status bar; the project-open read NEVER
+  posts (car I3's steal law riding the settings chain too). CLI posture (5) as above.
+  The flat 16-key vocabulary (6) is pinned as data THREE ways (keys as the reader
+  spells them, keys as the template face prints them, enum spellings as the macro's
+  `#NAME` stringifies the enumerators — `Custom` ABSENT on purpose, a read-back
+  state, never a lever).
+  **THE LAYER-COPY LAW AND THE DEFECT IT PAID FOR FIRST:** the reader decodes each
+  layer ONTO A COPY (`EditorSettings layerState = *merged;` … hand the whole copy
+  back only if the layer survived) — a refused layer contributes NOTHING (answer 1)
+  while a surviving layer's unnamed fields ride through UNCHANGED (answer 3), and
+  that ONE line is both laws. THE FIRST DRAFT WROTE STRAIGHT THROUGH INTO `*merged`,
+  and the half-applied template was visible in the reader's own first drill BEFORE
+  any test existed (the mixed-file CLI leg printed a `tabStopWidth` that a
+  same-file unknown key should have vetoed). The defect is recorded because the
+  controls prove the pins now have teeth against exactly that shape: **C-T2** flips
+  the copy's initialization into a whole-file override (u2I's precedence tokens die),
+  **C-T3** re-opens the through-write (u2J's floor-token pin and u2N's template-
+  equality die; u2J's refused file now carries a VALID `longLineRulerColumn: 33`
+  next to the bad fields — a whole-file refusal without a good field next to the bad
+  ones could hide a half-applied good half, and u2N's mixed `{tabStopWidth: 9,
+  zoomFactor: "x"}` leg is the same teeth from the other side).
+  **THE STATUS/REFUSAL SPLIT, pinned both ways.** ABSENCE is a STATUS for the two
+  discovered layers (`файла нет (не ошибка)`), Skipped is the explicit layer nobody
+  asked for (not even a path to name), and NO `settings-absent` name exists — while
+  UNREADABLE is a REFUSAL at every layer (`settings-unreadable`, Qt's own words in
+  the reason half) and only the EXPLICIT layer can make the ASK impossible:
+  `reloadSettings()` FALSE means asked+missing (`settings-missing-file`) or
+  asked+unreadable; asked+MALFORMED returns TRUE with its own name (the ask
+  happened, the document lost — the same door-return contract U2-2 froze for the
+  save, pinned again because the bool alone cannot tell the readings apart).
+  `settings-malformed-json` is ONE name for BOTH halves (parse error, non-object
+  root — and an empty file answers the same name; the parse-error REASON is Qt's own
+  wording, and the reason half is not pinned to it — the NAME half is). The
+  UNREADABLE fixtures are environment-aware on U2-2's frozen law (the slot MEASURES
+  `dacBites` and pins its environment's truth in BOTH branches — CI's archlinux job
+  runs AS ROOT), plus the fixture the fleet cannot bypass: a DIRECTORY at the
+  settings path (`QFile::exists` YES, opening NO, root included — and it names
+  `settings-unreadable`, NOT absent: a directory occupying the path is not "no
+  file"). The JSON-coercion refusals (bool gets `0`, int gets `80.5`, a string that
+  LOOKS numeric, an enum lowercased or numeric — TWO reasons, ONE report) and the
+  RANGE-OWNERSHIP leg (`zoomFactor: -2` stores as the file said while the VIEW's own
+  door answers its own clamp — the reader never re-states a private bound, car I5's
+  law) all ride u2N, together with the THREE FONT READINGS (no-family = the shipped
+  recipe kept and only the named sub-keys move; family-NAMED = the family lands
+  verbatim, a nonexistent family is Qt's paint-time problem, not a refusal — the
+  reader claims no fontconfig knowledge; the recipe comparisons read `demoDefault-
+  CodeFont()`'s KNOBS, never the word "monospace", so the pin is machine-independent)
+  and the DUPLICATE-KEY ABSENCE pin (Applied, ONE contribution — `QJsonObject::keys()`
+  already folded it — and the LAST-value keeping pinned so the next Qt that keeps
+  FIRST gets LOUD; no refusal name for a face the format does not have).
+  **THE ENV LAW PROMOTED TO init():** the chain reads `XDG_CONFIG_HOME`/`HOME` at
+  EVERY ask (never cached — C-T18 proves the door has teeth against a cache), and
+  because `openProject` — which nearly EVERY tst_ide slot drives — now reads the
+  chain, EVERY slot runs with `XDG_CONFIG_HOME` neutralized into an empty directory
+  in its own temp tree (cleanup() restores the host value; without this, "the app
+  layer is Absent" would be a claim about the TEST MACHINE's real config). Slots that
+  swap env themselves ride an RAII `EnvSwap` whose restore survives a QVERIFY early-
+  return — car I5's PATH law spent one level harder: u2I stacks THREE swaps
+  (a real XDG dir, an UNSET, a fake HOME) and its last leg reads the BASELINE back
+  through the window's own path door (if any restore were a comment, that leg sees
+  `u2i/xdg` or `u2i/home` and shouts). The negative control inside the fallback leg
+  names a field NO other layer touches (`longLineRulerColumn`) — a leg using
+  `tabStopWidth` would ride the MERGE's precedence arithmetic and prove nothing about
+  the app file being READ; the control gets its teeth from choosing a field the merge
+  cannot hide behind.
+  **THE NEVER-WRITE + NO-WATCHER PAIR** (u2O): the tree snapshot (names AND bytes)
+  before and after every ASK — byte-identical, including that the reader never
+  "fixed" the human's missing trailing newline — and the watcher/timer absence read
+  from ONE face: rewrite the SAME path, pump 150 ms of real event time, and the
+  template, the open tab and the layer faces all still say the OLD value. THE
+  BASELINE-ORDERING DEFECT THIS SLOT FOUND ITSELF: the first draft took the snapshot
+  BEFORE the test's own legitimate rewrite, and the pin blamed the product for a byte
+  the TEST moved (the Actual/Expected pair named the rewrite, and the rewrite was
+  mine) — a never-write baseline must sit between the human's write and the ask.
+  SKIP HONESTY, stated: the reader's own "цепочка ещё не читалась" wording is
+  UNREACHABLE through the window doors (the window stores its summary only after a
+  read), so u2O pins the window's "never read" face as ZERO layers + an EMPTY
+  summary, and the unreachable string is named as unreachable rather than faked.
+  **THE VOCABULARY AS DATA** (u2Q, the u2G instrument spent on THREE layers at once):
+  the five refusal names + the ONE palette row id read as a SET EQUALITY both ways
+  over BOTH owning TUs' code lines (comment halves stripped — the comments are where
+  the car EXPLAINS its names, and an explanatory comment naming a ghost is not a
+  face); the four GHOST names refused at the opening (`settings-absent`,
+  `settings-duplicate-key`, `settings-out-of-range`, `settings-permission`) plus a
+  fifth never-spelled one (`settings-corrupted`) stay OUT of the code; the 16 keys
+  and the 11 file-facing enum spellings close the set. THE INLINE POSITIVES ride
+  (car I6's lesson: zeros over one file mean nothing if the scan sees nothing
+  anywhere) — the same regexes over a sample line shout, and the scan is proven to
+  SEE the shipped names.
+  **Nineteen mutation controls, NINETEEN WITH TEETH, ZERO retired** — and the batch
+  RAN TWICE because the machine itself was mid-incident (below): once under the
+  drifted-Debug tree (logs `u23-controls-run1.log`, both baselines green) and the
+  whole batch again under the restored Release tree (`u23-controls-run2-release.log`,
+  both baselines green — the shipping configuration is where the close's evidence
+  lives). Two controls needed REPAIR, recorded as pin-repairs not retirements:
+  **C-T8**'s first harness run died at its OWN anchor assert (expected one hit, found
+  FOUR — the identical compare inside four enum-field writers; the honest mutation
+  IS all four, so the harness grew an `all` mode that PRINTS the hit count and
+  asserts it again on the revert); **C-T18** (app-path cache) ran CLEAN the first
+  time — its injection point read as a no-op — and the control was RE-ANCHORED at
+  the one call site inside `read()`, where it dies at u2I's path door. The teeth are
+  paired with the reverts: every mutation reverted by targeted patch with the
+  injected text's hit count asserted, residue greps clean, and both baselines green
+  before and after (the I6 harness law). TWO HARNESS DEFECTS OF ITS OWN, recorded
+  because they are the class of nothing the fleet refuses: QtTest does NOT glob an
+  argument (`u2I*` answers "Unknown test function" and REPORTS that as a FAIL — the
+  harness read a red baseline of 9 fake fails and ABORTED the batch before any
+  mutation ran: the red-baseline rule caught it cold), and `-functions` prints
+  `name()`, so prefix expansion must strip the suffix or raise NAMED instead of
+  matching silently.
+  **THE FUZZY INCIDENT — the machine finding this car did not ask for.** The full
+  ctest over the drifted tree failed TWO more entries: the timing-sensitive `tst_diff`
+  cap slot (`wordDiffCapSurvivesBudgetExhaustedPairs`, 800 ms budget, measured 1828 ms
+  in ctest and 1840–1928 ms across five STANDALONE re-runs — a Debug-build run class,
+  not a regression: the AGENTS law says re-measure before touching the budget, and the
+  FIRST measurement to read is the cache's `CMAKE_BUILD_TYPE`) and `tst_fuzzy`
+  ABORTING with `ASSERT: "n <= d.size - pos" in qstring.h`. The root cause,
+  confirmed by a scratch driver that links the real layer and mirrors the pair loop:
+  **the TEST's brute-force reference has carried an off-by-one since car I2** — its
+  last enumeration step (`i == m-1`) probed `j == n`, one index PAST the end. Under
+  Release (the fleet's configuration) `QT_NO_DEBUG` compiles the inlined `QString::at`
+  assert OUT and `at(n)` lands on QString's NUL terminator, so the phantom probe never
+  fold-equals any needle char and the reference answered CORRECTLY ANYWAY — the fix
+  changed NOTHING measurable (40 000 pairs, the SAME 513 tie-class legs, the recorded
+  number; the witnesses are the pin's own counts before and after). The local build
+  tree had silently drifted to a Debug configure (cache rewritten 02:34 today, the
+  drift's cause NOT chased — recorded as unknown), Debug leaves `QT_NO_DEBUG`
+  undefined, and the assert turned a silent OOB read into a DETERMINISTIC abort at
+  pair 0 (needle `"BAB "` × hay `"bB.-caB~Bb"`, i=3, j=10, size 10). THE SHIPPED LAYER
+  WAS NEVER WRONG — the DP's own loops are bounded `j < n` (checked at the fix); the
+  defect lived in the REFERENCE side of the pair. AND THE RECORD CARRIES MY OWN
+  IMPOSTOR: the first root-cause comment written at the fix site blamed a qt6-base
+  6.12.0-5 upgrade "enabling asserts in release headers" — an UNVERIFIED theory
+  written BEFORE reading `qassert.h`, corrected AT THE SITE (the car's own law,
+  spent on its author). The tree is back at Release (`-DCMAKE_BUILD_TYPE=Release`)
+  and the full ctest re-ran 10/10 at 133.96 s; a Debug-configured tree is NOT a
+  fleet shape and its numbers are not run classes.
+  **THE FIXTURE DEFECTS THE DRILLS CAUGHT** (each recorded because the next slot
+  inherits it): the through-write first draft (above); the u2O baseline-ordering bug;
+  the value-returning-helper law repaid a THIRD shape — the u2Q `scan` lambda RETURNS
+  a set, so the compiler refuses its QVERIFY (the `if (!open) return found;` answer
+  dies LOUD at the set-equality pins, never silently); `QSet::size()` is a qsizetype
+  (an `QCOMPARE` against an int literal does not compile — `QVERIFY2(size == 16,
+  qPrintable(QString::number(size)))`); a scratch driver's `fprintf` argument order is
+  UNSPECIFIED — a temporary `QByteArray::constData()` next to sibling calls made
+  `"BAB "` read as `"BAB"` and sent the chase off in a circle for a round (the red
+  herring), and that driver's FIRST flag-loop checked `bound < 0` while the real
+  off-by-one is `bound == n` (the same bug, twice, in the instrument AND its
+  reviewer — the pair the fuzzy slot itself exists to catch); the CLI drill's
+  `tasks.json` command needs an absolute path AND a shebang (the runner's cwd is NOT
+  the project's; `Exec format error` is a runner failure — RC 1 with a launch-refusal
+  face — NOT the task's exit code, which the drill then proved verbatim: `код 3` →
+  RC 3, the settings refusal printed into the run's summary around it).
+  **THE CLI FACE MODES, re-run green over `/tmp/opencode/u23-cli/` (logs
+  `u23-cli-final*.log`, scratch, never ctest):** three-layer merge (1+2+1 fields
+  counted, exit 0, NO summary printed when `settingsRefusalCount()==0`); unknown-key +
+  bad-value in ONE file → `ОТКАЗ (settings-unknown-key): … (+ещё 1)` exit 0; malformed
+  → `settings-malformed-json` with QT'S OWN reason words; asked-missing → exit 1 loud;
+  `--task` mode: the task's exit code STAYS the run's own with the refusal printed
+  around it (answer 5 measured, not asserted); `--git-report` prints the settings
+  summary UNCONDITIONALLY before the git face (witnessed over a non-git scratch tree:
+  `применено полей 1` + the honest rename face `пар 0 · сравнено 0`). THE PER-LAYER
+  SENTENCE FACES as data: `применено полей N` / `файла нет (не ошибка)` / `не запрошен
+  (нет --settings)` / `ОТКАЗ (name): reason (+ещё K)`.
+  **STATE AT THIS MACHINE'S CLOSE:** `tst_ide` 82 → **91 passed / 0 failed / 0
+  skipped** (nine `u2I…u2Q` slots + the env-neutral init/cleanup + the 25→26 count
+  moves; the u2Q scan is the third vocabulary-as-data leg in this file), `tst_fuzzy`
+  12/12 (the reference-bound fix), ctest **TEN entries at 10/10** (133.96 s restored-
+  Release — wall-clock, a run class, never a budget), NO version literal moved, NO
+  new ctest entry, NO binding / installed header / public view API touched (the car
+  close's codegen audit is EXPECTED BYTE-IDENTICAL and must be read BOTH ways), the
+  palette at **26 rows** with row 25's chord absence pinned as DATA
+  (`commandShortcutAt(25)` an empty string), and the row-26 past-the-end empty pinned
+  against wrap-around. **U2-4 IS THE OPEN MACHINE** — its opening record (any owner
+  semantics questions it surfaces, in the owner's language, with worked examples and
+  the price of each option — the U1 lesson) BEFORE any U2-4 code; the U2-4 block
+  above is its contract, and the U2-2 probe facts it must read (the tab strip is
+  MOVABLE and `QTabBar::moveTab` carries `tabData` with `tabText` — the user's tab
+  ORDER is session shape, not noise) ride in the U2-2 close block.
 - **U2-4 — the session**: `.qmn/session.json` written at window close and at
   project switch (NOT on a timer — see answer 3's named non-constant), restored at
   `openProject` behind `kSessionMaxTabs = 16` with the excess COUNTED AND SHOWN,

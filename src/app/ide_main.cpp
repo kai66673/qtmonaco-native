@@ -15,6 +15,7 @@
 #include <QCommandLineParser>
 #include <QDir> // car I5: the git report resolves git's repo-relative map onto
                 // the disk (the same join the window's own doors do)
+#include <QFile>    // GATE 5 car U2-3: the --settings up-front existence face
 #include <QFileInfo>
 #include <QTimer>
 
@@ -70,6 +71,16 @@ int main(int argc, char* argv[])
     parser.addOption({QStringLiteral("task-default"),
                       QStringLiteral("Run the \"default\": true task instead of "
                                      "naming one (same I4 face as Ctrl+Shift+B)")});
+    parser.addOption({QStringLiteral("settings"),
+                      QStringLiteral("Layer ONE settings file on TOP of the chain "
+                                     "(app file -> project .qmn/settings.json -> this "
+                                     "one). GATE 5 car U2-3: an ASKED file that does "
+                                     "not exist makes the ASK impossible — loud, exit "
+                                     "1 — while a malformed one is a REFUSAL the chain "
+                                     "prints and runs on the layers below (the answer "
+                                     "set's precedence table, the --git-report "
+                                     "posture for the impossible face)."),
+                      QStringLiteral("file")});
     parser.addOption({QStringLiteral("git-report"),
                       QStringLiteral("Print the project's git face and the change "
                                      "marks of the files git itself names (car I5). "
@@ -87,7 +98,41 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    // GATE 5 car U2-3: THE --settings LAYER — the table's top row, asked from the
+    // CLI. THE UP-FRONT CHECK is the `--git-report` posture's CLI face: an ASKED
+    // file that is not there makes the ASK IMPOSSIBLE — LOUD, exit 1, in EVERY
+    // mode, before any window exists (the same shape as the directory refusal
+    // above). It does NOT replace the reader's own `settings-missing-file` /
+    // `settings-unreadable` faces: a file that exists at check time and dies
+    // before the read refuses through the chain, and the palette re-read reports
+    // it — the up-front check is the deterministic CLI half of one name, not a
+    // second face. A file that EXISTS but is MALFORMED is NOT this face: it is a
+    // REFUSAL, the chain runs on the layers below, and the exit code stays the
+    // RUN's own (answer 5: a settings typo is not the reason a report did not
+    // run — the I4 exit-code law cuts both ways).
+    const QString explicitSettings = parser.value(QStringLiteral("settings"));
+    if (parser.isSet(QStringLiteral("settings"))) {
+        // The empty-value half is MEASURED face, not a guess: the parser answers an
+        // unset option as an empty string, so `isEmpty()` WITHOUT `isSet` means
+        // "never asked" (Skipped, not an event), while `isSet` with an EMPTY value
+        // is an asked path that names nothing — the ask-is-impossible face too (an
+        // empty string is not a file).
+        if (explicitSettings.isEmpty() || !QFile::exists(explicitSettings)) {
+            fprintf(stderr, "qmn-ide-demo: --settings file not found: '%s' — the ask "
+                            "is impossible (run --help)\n",
+                    explicitSettings.toLocal8Bit().constData());
+            return 1;
+        }
+    }
+
     qmn::app::IdeWindow window;
+    // The explicit layer is REGISTERED before the project door so the ONE chain
+    // read openProject performs already carries it — the chain has no second read
+    // moment, and a layer handed over too late would be a second behavior of the
+    // door (the two-sources class). No project at all = the chain never reads at
+    // startup: the window then runs on the VIEW-default floor, and the palette's
+    // re-read row is the lever (the trigger rule's honest face, pinned).
+    window.setExplicitSettingsFile(explicitSettings);
     if (!positionals.isEmpty()) {
         const QFileInfo info(positionals.first());
         if (!info.isDir()) {
@@ -101,6 +146,13 @@ int main(int argc, char* argv[])
         // config (the demo reads config at ctor time; the IDE knows its
         // root earlier and folds at the root door).
         window.openProject(info.absoluteFilePath());
+        // Answer 5's PRINT half, as a DOOR not a substring: the CLI modes read the
+        // chain at the SAME one door, and a REFUSAL prints into the run's output —
+        // the exit code stays the run's own. `settingsRefusalCount()` is the count
+        // the face was built from; the sentence itself is the reader's ONE summary
+        // builder (no second sentence factory in main).
+        if (window.settingsRefusalCount() > 0)
+            fprintf(stderr, "%s\n", window.settingsSummary().toLocal8Bit().constData());
     }
     if (parser.isSet(QStringLiteral("lsp")))
         window.setLspEnabled(true);
@@ -183,6 +235,15 @@ int main(int argc, char* argv[])
         // the line names the counts even when they are zero.
         constexpr int kReportRenamePairsMax = 12;    // pair rows printed
         constexpr int kReportRenameRefuseMax = 12;   // refusal rows printed
+        // GATE 5 car U2-3: the settings chain joins the report's face list — the
+        // report prints EVERY project-level face it owns, and the chain is one
+        // (printed UNCONDITIONALLY here: a clean "применено полей N" line is a face
+        // too, and the report that prints nothing for a working chain would leave
+        // "read and clean" indistinguishable from "never read"). The refusal-only
+        // print above stays the rule for the OTHER modes, where the run's own
+        // summary owns the output and settings prose rides out only when it has a
+        // name to carry.
+        fprintf(stderr, "%s\n", window.settingsSummary().toLocal8Bit().constData());
         fprintf(stderr, "%s\n", window.gitSummary().toLocal8Bit().constData());
         const QStringList listed = window.gitStatusPaths();
         int printed = 0;

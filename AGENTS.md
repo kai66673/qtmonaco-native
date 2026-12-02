@@ -1008,6 +1008,65 @@ steps PROBE-OK on clangd 23.1.5) →
   failed / 0 skipped**; U2-2 moved NO version literal, added NO ctest entry (TEN
   stay), touched NO binding, NO installed header and NO public view API, so the
   close's codegen audit is EXPECTED BYTE-IDENTICAL (read BOTH ways, the I5 shape).
+- **CAR U2 MACHINE U2-3 CLOSED 2026-12-02 — THE SETTINGS CHAIN, app-side only.**
+  `src/app/SettingsChain.{hpp,cpp}` (QtCore ONLY, the `GitFace` precedent) reads the
+  THREE discovered layers at ONE door in the owner-approved precedence order —
+  hand-built `$XDG_CONFIG_HOME/qmn-ide-demo/settings.json` (fallback `$HOME/.config/…`
+  when XDG is unset OR RELATIVE; `QStandardPaths` deliberately NOT used, it answers a
+  different place than the approved face) → project `.qmn/settings.json` → the asked
+  `--settings` file — and the window mirrors each report behind read doors
+  (`SettingsLayer{App,Project,Explicit}` / `SettingsStatus{Applied,Absent,Skipped,
+  Refused}`, nested enums, codegen-neutral on an app class). THE MERGE LAW IS ONE
+  LINE: each layer decodes ONTO A COPY (`EditorSettings layerState = *merged;`) and
+  hands the whole copy back only if it survived — a REFUSED layer contributes NOTHING
+  (owner answer 1, whole-file refusal) while a surviving layer's UNNAMED fields ride
+  through unchanged (answer 3, field-by-field); the first draft wrote THROUGH into the
+  accumulated state and the half-merge was visible in the reader's own drill before
+  any test existed. THE FIVE REFUSAL NAMES (one prefix, pinned as DATA by u2Q's
+  comment-stripping SET-equality scan over BOTH owning TUs, with four+1 ghost names
+  kept out): `settings-malformed-json` (parse error OR non-object root, ONE name),
+  `settings-unknown-key` (a deliberate DIVERGENCE from tasks.json, which ignores
+  unknown keys), `settings-bad-value` (kind/wholeness/enum-name/font-subkey — every
+  field tests the JSON KIND it wants because `toX()` coerces silently),
+  `settings-unreadable`, `settings-missing-file`. ABSENCE is a STATUS for the two
+  discovered layers (no `settings-absent` exists); the DOOR CONTRACT repeats U2-2's —
+  `reloadSettings()` FALSE only for asked+missing/unreadable, asked+malformed returns
+  TRUE wearing its own name. TWO TRIGGERS ONLY (the project door + ONE chord-less
+  palette row at registry **26**, its chord ABSENCE pinned as data): NEVER a watcher,
+  NEVER a timer (pinned from one face: rewrite the file, pump 150 ms, nothing moves),
+  NEVER a WRITE (the tree's names AND bytes stand across every ask — the `.clangd`
+  posture), the OUTPUT PANE is deliberately outside the apply loop (runner-owned
+  lock, no second writer), and the chain reads the ENVIRONMENT at every ask — so
+  `tst_ide::init()` now NEUTRALIZES `XDG_CONFIG_HOME` for EVERY slot (cleanup
+  restores) and env-swapping slots ride an RAII `EnvSwap` (car I5's PATH law,
+  promoted because `openProject` every slot drives now reads the chain). The font
+  has THREE readings and pins read `demoDefaultCodeFont()`'s KNOBS, never the word
+  "monospace". 16 FLAT keys = the `EditorSettings` field names; enum spellings come
+  from `QMN_ENUM_PAIR(name, enumerator)` stringifying (`Custom` refused — a read-back
+  state, never a lever); no numeric range is re-invented where the VIEW clamps
+  privately. **Nineteen mutation controls, nineteen with teeth, zero retired** (the
+  batch ran twice: once under a drifted tree, once under the restored Release tree;
+  C-T8 grew an honest replace-all after its anchor assert found FOUR identical sites,
+  and C-T18 was RE-ANCHORED at the real call site after reading vacuous at the
+  function-definition site — pin-repairs, not retirements). **THE FUZZY INCIDENT,
+  recorded machine fact:** the same full ctest also failed the timing-sensitive
+  `tst_diff` cap slot and ABORTED `tst_fuzzy` — the local build tree had DRIFTED TO
+  A DEBUG CONFIGURE (cause not chased, recorded unknown). On a timing-sensitive slot
+  failing, READ THE CACHE'S `CMAKE_BUILD_TYPE` BEFORE re-measuring any budget: a
+  Debug-configured tree is NOT a fleet shape (CI and every run class here are
+  Release; `Q_ASSERT` is compiled OUT in Release TUs by `QT_NO_DEBUG`). The abort
+  found a REAL latent fixture defect that had ridden since car I2: `tst_fuzzy`'s
+  brute-force reference enumerated one index PAST the end at its last step
+  (`n - (m-1-i)` must be `n - m + i`) — harmless under Release (`at(n)` reads the NUL
+  terminator and never fold-equals a needle char: 40 000 pairs and the SAME 513
+  tie-class legs before and after), fatal under Debug. THE SHIPPED DP was never wrong
+  (its loops are bounded `j < n`). The root-cause comment's FIRST draft blamed a Qt
+  upgrade — an unverified theory corrected at the site (the impostor-face law, spent
+  on its author). `tst_ide` grew **82 → 91 passed / 0 failed / 0 skipped**; U2-3
+  moved NO version literal, added NO ctest entry (TEN stay, 133.96 s restored-
+  Release), touched NO binding, NO installed header and NO public view API. **U2-4
+  IS THE OPEN MACHINE** — its opening record (owner questions in the owner's
+  language) BEFORE any U2-4 code.
 - The frozen surface widens **only additively** (Gate 1.5 precedent): no new
   view mapping/geometry primitives. **GATE 4 LEDGER catch #1 (car I1,
   2026-11-28) made the first such widening actually NEEDED:

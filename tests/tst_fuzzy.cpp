@@ -103,7 +103,30 @@ RefResult refSolve(const QString& needle, const QString& hay)
                 }
                 return;
             }
-            for (int j = from; j <= n - (m - 1 - i); ++j) {
+            // THE BOUND, CORRECTED AT GATE 5 CAR U2 (2026-12-02, a RECORDED FIXTURE
+            // DEFECT FOUND LOUD, not smoothed): the old form `n - (m - 1 - i)` let
+            // the LAST step (i == m-1) probe `j == n` — an index one PAST the end.
+            // `n - m + i` is the same arithmetic read honestly: m-1-i characters
+            // still to place need m-1-i slots AFTER j, so j ≤ n-1-(m-1-i). The bug
+            // hid for a YEAR because the fleet builds Release — under QT_NO_DEBUG
+            // the inlined QString::at Q_ASSERT is compiled OUT, and at(n) lands on
+            // QString's NUL terminator, so the phantom probe never folded-equal to
+            // any needle char and the reference answered CORRECTLY ANYWAY (the
+            // fix changed nothing measurable: 40 000 pairs, the SAME 513 tie-class
+            // legs, the recorded number). What surfaced it was a machine fact, not
+            // a Qt fact: THIS build tree had drifted to a Debug configure (cache
+            // rewritten 2026-12-02 02:34, the drift's cause not chased — recorded
+            // as unknown), Debug leaves QT_NO_DEBUG undefined, and the assert
+            // turned a silent OOB read into a deterministic abort at pair 0
+            // (needle "BAB " × hay "bB.-caB~Bb", i=3, j=10, size 10; reproduced
+            // in a scratch driver to the pair before the fix, gone after). The
+            // scorer itself was NEVER wrong — the DP's own loops are bounded
+            // `j < n` (checked at the fix). A defect the fleet cannot see is
+            // exactly what a fixture must not carry; the car's lesson rode the
+            // close record: on a timing-sensitive slot failing, read the cache's
+            // CMAKE_BUILD_TYPE BEFORE re-measuring any budget — the same run's
+            // tst_diff cap slot had blown 800 ms at ~1.85 s for the same reason.
+            for (int j = from; j <= n - m + i; ++j) {
                 if (!refEqFolded(needle->at(i), hay->at(j)))
                     continue;
                 pos->append(j);

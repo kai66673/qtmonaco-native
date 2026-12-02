@@ -73,6 +73,10 @@
 #include <functional>
 
 using qmn::app::IdeWindow;
+using qmn::app::demoDefaultCodeFont; // GATE 5 car U2-3: the font-reading pins
+                                     // compare KNOBS against the ONE shipped
+                                     // recipe, machine-independently — the word
+                                     // "monospace" is never spelled in a pin
 using qmn::view::CodeEditor;
 using qmn::view::TextPosition;
 
@@ -157,6 +161,10 @@ class TestIde : public QObject {
 private:
     std::unique_ptr<IdeWindow> window_;
     std::unique_ptr<QTemporaryDir> temp_;
+    // GATE 5 car U2-3: the init()/cleanup() XDG_CONFIG_HOME neutralization state.
+    QString xdgNeutral_;
+    QByteArray xdgSaved_;
+    bool xdgHadSaved_ = false;
 
     void writeFile(const QString& name, const QByteArray& content)
     {
@@ -168,6 +176,55 @@ private:
     } // VOID on purpose: a QVERIFY inside a value-returning helper is the
       // return-statement-with-no-value trap — callers spell the path with
       // temp_->filePath(name) themselves
+
+    // GATE 5 car U2 machine U2-3: an ENV SWAP with a guaranteed restore. Car I5
+    // froze the law — "a slot that swaps PATH must restore it before any further
+    // claim" — as straight-line code; the settings chain needs the same law with
+    // RAII because QVERIFY EARLY-RETURNS from a slot on failure, and a leaked
+    // XDG_CONFIG_HOME or HOME would silently re-point every later slot in the one
+    // QTEST_MAIN process. The probe measured qputenv/qunsetenv visible to a
+    // QProcess child through systemEnvironment(), with the negative control after
+    // the restore; the window's own PATH DOORS are the in-process witness here.
+    struct EnvSwap
+    {
+        EnvSwap(const char* var, const QByteArray& value) // a NULL value UNSETS
+            : var_(var), prev_(qgetenv(var)), had_(!prev_.isNull())
+        {
+            if (value.isNull())
+                qunsetenv(var);
+            else
+                qputenv(var, value);
+        }
+        ~EnvSwap()
+        {
+            if (had_)
+                qputenv(var_.constData(), prev_);
+            else
+                qunsetenv(var_.constData());
+        }
+
+    private:
+        QByteArray var_;
+        QByteArray prev_;
+        bool had_;
+    };
+
+    // THE TEMPLATE FACE READ AS TOKENS: settingsTemplateSummary spells `key=value`
+    // pairs in the FILE's own vocabulary, and a pin that NAMES a token reads the
+    // same words the settings file used — no third vocabulary between file,
+    // template and pin (the one-place law spent on a reader face). NOTE: the
+    // `codeFont` token holds a quoted family that may contain SPACES, so token
+    // extraction is for the fifteen space-free fields; the font is pinned through
+    // the live KNOB doors instead (its three readings are three pins anyway).
+    static QString tokenOf(const QString& summary, const QString& key)
+    {
+        const QString prefix = key + QStringLiteral("=");
+        const int at = summary.indexOf(prefix);
+        if (at < 0)
+            return QString();
+        const int end = summary.indexOf(QLatin1Char(' '), at);
+        return summary.mid(at, end < 0 ? -1 : end - at);
+    }
 
     QString readFileText(const QString& path) // THE DISK'S OWN TESTIMONY: a save
     {                                        // face is a CLAIM, the bytes on disk
@@ -193,12 +250,35 @@ private slots:
         window_->show();
         window_->activateWindow();
         QTest::qWait(20);
+        // GATE 5 car U2-3: the settings chain reads the ENVIRONMENT at every ask,
+        // and openProject — which nearly every slot drives — now reads the chain.
+        // So EVERY slot runs with XDG_CONFIG_HOME pointed at an EMPTY directory
+        // inside the slot's own temp tree: without this, "the app layer is
+        // Absent" would be a claim about the TEST MACHINE's real config (a real
+        // user file at the host's XDG path reaching these pins is exactly the
+        // machine-dependent face the fleet refuses). cleanup() restores the host
+        // value; the settings slots that swap env THEMSELVES ride the scope guard
+        // below, whose capture baseline is this neutral value (car I5's PATH-swap
+        // law, promoted from the few slots that faked a tool on PATH to init(),
+        // because the settings read now sits on the door every slot opens).
+        xdgNeutral_ = temp_->filePath(QStringLiteral("xdg-neutral"));
+        QDir().mkpath(xdgNeutral_);
+        xdgSaved_ = qgetenv("XDG_CONFIG_HOME");
+        xdgHadSaved_ = !xdgSaved_.isNull();
+        qputenv("XDG_CONFIG_HOME", QFile::encodeName(xdgNeutral_));
     }
     void cleanup()
     {
         window_.reset(); // the window (hub/session/search) dies BEFORE
                          // the temp dir it may have open tabs in
         temp_.reset();
+        // THE SWAP RESTORED (the other half of the env law — a leaked neutral
+        // value would poison the next slot's baseline, exactly the class car I5
+        // named for PATH):
+        if (xdgHadSaved_)
+            qputenv("XDG_CONFIG_HOME", xdgSaved_);
+        else
+            qunsetenv("XDG_CONFIG_HOME");
     }
 
     // ------------------------------------------------------- I0: skeleton
@@ -589,7 +669,7 @@ private slots:
     void paletteRegistryFilterAndRun()
     {
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 25); // the built-ins — car I3
+        QCOMPARE(window_->commandRowCount(), 26); // the built-ins — car I3
         // appended SIX LSP commands at the END of the frozen registry order,
         // car I4 appended SIX TASK commands after those, car I5 FOUR GIT
         // commands after those, and car U0 THREE INLAY HINTS rows after
@@ -597,7 +677,10 @@ private slots:
         // append never disturbs the tie law's registry order — the slots
         // i4TaskChordsAndPaletteAppendAreMaskFree,
         // i5GitChordsPaletteRowsAndTheRevertHasNoChord and
-        // u0PaletteAppendsThreeRowsAndNoneCarriesAChord pin the appends)
+        // u0PaletteAppendsThreeRowsAndNoneCarriesAChord pin the appends. Car U2-3
+        // appended ONE more row after all of those (the settings re-read at row 25)
+        // and U2-2's pair sits before it — its own slots pin the row, the label and
+        // the chord absence.)
         QCOMPARE(window_->commandLabelAt(0).contains(
             QStringLiteral("\u0411\u044b\u0441\u0442\u0440\u043e\u0435 \u043e\u0442\u043a\u0440\u044b\u0442\u0438\u0435")), true); // REGISTRY
         QCOMPARE(window_->commandLabelAt(1).contains(
@@ -611,8 +694,9 @@ private slots:
         QVERIFY(window_->commandLabelAt(0).contains(                                     // capital П)
             QStringLiteral("\u041f\u0430\u043b\u0438\u0442\u0440\u0430")));
         window_->typePaletteQuery(QString()); // back to registry order
-        QCOMPARE(window_->commandRowCount(), 25); // I4's six + I5's four + U0's
-                                                  // three + U2-2's two ride it
+        QCOMPARE(window_->commandRowCount(), 26); // I4's six + I5's four + U0's
+                                                  // three + U2-2's two + U2-3's one
+                                                  // ride it
 
         // Run the CLOSE-TAB command through the palette (real effect —
         // the registry is not a poster):
@@ -635,9 +719,10 @@ private slots:
         window_->closeOverlay();
         window_->showCommandPalette();
         QVERIFY(!window_->runPaletteCommand(99));
-        QCOMPARE(window_->commandRowCount(), 25); // rows intact (I3's six, I4's
-                                                  // six, I5's four, U0's three
-                                                  // and U2-2's two appended
+        QCOMPARE(window_->commandRowCount(), 26); // rows intact (I3's six, I4's
+                                                  // six, I5's four, U0's three,
+                                                  // U2-2's two and U2-3's one
+                                                  // appended
                                                   // commands ride this face too)
         QVERIFY(window_->commandPaletteVisible()); // palette stays
     }
@@ -2046,10 +2131,11 @@ private slots:
         // THE REGISTRY: four (I2) + six (I3) + six (I4) + four (I5) — an
         // append, and the older rows in their frozen positions.
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 25); // I5's four ride rows 16..19
-                                                  // (pinned by the I5 slot),
-                                                  // U0's three append at
-                                                  // 20..22 (pinned by its slot)
+        QCOMPARE(window_->commandRowCount(), 26); // I5's four ride rows 16..19
+                                                  // (pinned by the I5 slot), U0's
+                                                  // three append at 20..22 and
+                                                  // U2-2's pair + U2-3's one close
+                                                  // the registry (their slots pin)
         QCOMPARE(window_->commandLabelAt(0).contains(
             QStringLiteral("Быстрое открытие")), true); // I2's four unmoved
         QCOMPARE(window_->commandLabelAt(3).contains(
@@ -3161,10 +3247,10 @@ private slots:
         // never move (the palette's tie law is registry ORDER). THE REVERT'S
         // MISSING CHORD IS DATA: an empty hint IS the absence.
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 25); // U0's three ride past the
-                                                  // git block (its slot pins
-                                                  // the append + the no-chord
-                                                  // rows of its own)
+        QCOMPARE(window_->commandRowCount(), 26); // U0's three ride past the
+                                                  // git block, U2-2's pair and
+                                                  // U2-3's one past those (their
+                                                  // slots pin the appends)
         QCOMPARE(window_->commandShortcutAt(16), QStringLiteral("Alt+J"));
         QCOMPARE(window_->commandShortcutAt(17), QStringLiteral("Alt+K"));
         QCOMPARE(window_->commandShortcutAt(18), QString()); // THE REVERT HAS NO
@@ -4478,10 +4564,10 @@ private slots:
     {
         // The append law of I2/I3/I4/I5 a fourth time: the frozen rows are
         // untouched and the new ones land at the TAIL (the count pins across
-        // this file moved 20 -> 23, and U2-2 moved them again to 25 — the NUMBER,
+        // this file moved 20 -> 23 (U0) -> 25 (U2-2) -> 26 (U2-3) — the NUMBER,
         // never the content of the frozen rows.
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 25);
+        QCOMPARE(window_->commandRowCount(), 26);
         QCOMPARE(window_->commandLabelAt(16).contains(
             QStringLiteral("Перейти к следующему изменению")), true); // I5's four unmoved
         QCOMPARE(window_->commandShortcutAt(16), QStringLiteral("Alt+J"));
@@ -4496,13 +4582,16 @@ private slots:
         QCOMPARE(window_->commandShortcutAt(20), QString());
         QCOMPARE(window_->commandShortcutAt(21), QString());
         QCOMPARE(window_->commandShortcutAt(22), QString());
-        // U2-2 MOVED THIS BOUNDARY: row 23 used to be past the end and now carries
-        // the save row, with the named escape at 24 and the past-the-end empty at 25.
-        // The count pins across this file moved 20 -> 23 (U0) -> 25 (U2-2) — the
-        // NUMBER, never the content of the frozen rows.
+        // U2-2 AND U2-3 MOVED THIS BOUNDARY: row 23 used to be past the end and now
+        // carries the save row, the named escape sits at 24, and the settings
+        // re-read row closed the registry at 25 — its own slot (u2O) pins the label
+        // and the chord absence AS DATA. The count pins across this file moved
+        // 20 -> 23 (U0) -> 25 (U2-2) -> 26 (U2-3) — the NUMBER, never the content of
+        // the frozen rows.
         QVERIFY(!window_->commandLabelAt(23).isEmpty()); // the save row lands here
         QVERIFY(!window_->commandLabelAt(24).isEmpty()); // …then the named escape
-        QCOMPARE(window_->commandLabelAt(25), QString()); // past the end: empty,
+        QVERIFY(!window_->commandLabelAt(25).isEmpty()); // …then the settings row
+        QCOMPARE(window_->commandLabelAt(26), QString()); // past the end: empty,
                                                           // never a wrap-around
     }
 
@@ -5166,15 +5255,16 @@ private slots:
         // THE REGISTRY, AS DATA — and THE HINTS ARE THE POINT. The save row's chord
         // PRESENCE is pinned the way car I5 pinned the revert's ABSENCE; the
         // destructive escape row carries NO hint at all, which is the same law spent
-        // on a second act. (The count pins across this file move 23 -> 25.)
+        // on a second act. (The count pins across this file moved 23 -> 25 (this
+        // car) -> 26 (U2-3's settings row lands at 25, pinned by its own slot).)
         window_->showCommandPalette();
-        QCOMPARE(window_->commandRowCount(), 25);
+        QCOMPARE(window_->commandRowCount(), 26);
         QVERIFY(window_->commandLabelAt(23).contains(QStringLiteral("\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c")));
         QCOMPARE(window_->commandShortcutAt(23), QStringLiteral("Ctrl+S")); // PRESENCE
         QVERIFY(window_->commandLabelAt(24).contains(QStringLiteral("\u0411\u0415\u0417 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f")));
         QCOMPARE(window_->commandShortcutAt(24), QString()); // THE ESCAPE HAS NO CHORD:
                                                              // a destructive act is a
-        QCOMPARE(window_->commandLabelAt(25), QString());    // row, never a mistype
+        QCOMPARE(window_->commandLabelAt(26), QString());    // row, never a mistype
         window_->closeOverlay();
     }
 
@@ -5347,6 +5437,870 @@ private slots:
         QVERIFY(window_->openFile(blank));
         QCOMPARE(window_->currentEditor()->toPlainText(), QStringLiteral("x\n\n"));
         QCOMPARE(window_->currentEditor()->document()->lineCount(), 3); // "x","",""
+    }
+
+
+    // ================================= GATE 5 car U2 machine U2-3: THE SETTINGS
+    // CHAIN. Nine slots for the four-layer face (the car opening's answer 4 as
+    // DATA, the machine's six owner answers as code): the merge and precedence,
+    // whole-file refusal and the unknown-key divergence, the malformed-json name
+    // and its halves, absence-as-status vs refusal-as-face, the ask-impossible
+    // door contract, the JSON-coercion refusals and the font's THREE readings,
+    // the two-triggers-only law with the watcher/timer/WRITER absences, the
+    // template reaching every tab while the OUTPUT PANE stays out, and the whole
+    // vocabulary (keys, enum spellings, refusal names) pinned as DATA.
+    // THE ENV LAWS ride: every slot runs with XDG_CONFIG_HOME neutralized in
+    // init(); slots that swap env use the scope guard whose restore survives a
+    // QVERIFY early-return (car I5's PATH law, re-spent on a variable, with the
+    // swap-and-restore NEGATIVE CONTROL leg exactly like I5 ran it for PATH).
+
+    void u2ITheFourLayersMergeFieldByFieldAndTheOrderIsPrecedence()
+    {
+        // THE PRECEDENCE TABLE AS DATA: app file -> project file -> explicit,
+        // each layer contributing ONLY the fields it NAMES (owner answer 3). The
+        // project's `tabStopWidth: 8` beats the app's `6`; the explicit layer
+        // beats both; and fields nobody names ride on the view-default floor.
+        const QString floor = window_->settingsTemplateSummary(); // before ANY
+        // read: the window's template is a default-constructed EditorSettings —
+        // the floor the demo's tripwire pins to a fresh editor's live defaults,
+        // so "the floor survives a refusal" is pinned against the floor itself,
+        // never a typed constant that could drift with it.
+        writeFile(QStringLiteral("u2i/xdg/qmn-ide-demo/settings.json"),
+                  QByteArray("{\"softWrapEnabled\": true, \"tabStopWidth\": 6}"));
+        writeFile(QStringLiteral("u2i/proj/.qmn/settings.json"),
+                  QByteArray("{\"tabStopWidth\": 8}"));
+        writeFile(QStringLiteral("u2i/explicit.json"), QByteArray("{\"zoomFactor\": 1.5}"));
+        const QString xdg = temp_->filePath(QStringLiteral("u2i/xdg"));
+        {
+            EnvSwap swapXdg("XDG_CONFIG_HOME", QFile::encodeName(xdg));
+            const QString explicitPath = temp_->filePath(QStringLiteral("u2i/explicit.json"));
+            window_->setExplicitSettingsFile(explicitPath);
+            QCOMPARE(window_->explicitSettingsFile(), explicitPath);
+            window_->openProject(temp_->filePath(QStringLiteral("u2i/proj")));
+            // (TRIGGER ONE, the project door — the chain reads at that door and
+            // nowhere else; a bare `reloadSettings()` here would test the reader
+            // without the trigger the owner's answer names.)
+            QCOMPARE(window_->settingsLayerCount(), 3);
+            QCOMPARE(window_->settingsLayerAt(0), IdeWindow::SettingsLayer::App);
+            QCOMPARE(window_->settingsLayerAt(1), IdeWindow::SettingsLayer::Project);
+            QCOMPARE(window_->settingsLayerAt(2), IdeWindow::SettingsLayer::Explicit);
+            QCOMPARE(window_->settingsLayerPathAt(0),
+                     xdg + QStringLiteral("/qmn-ide-demo/settings.json"));
+            QCOMPARE(window_->settingsStatusAt(0), IdeWindow::SettingsStatus::Applied);
+            QCOMPARE(window_->settingsFieldCountAt(0), 2); // counted, through a
+            QCOMPARE(window_->settingsFieldCountAt(1), 1); // door, not prose
+            QCOMPARE(window_->settingsFieldCountAt(2), 1);
+            QCOMPARE(window_->settingsRefusalCount(), 0);
+            const QString merged = window_->settingsTemplateSummary();
+            QVERIFY2(merged.contains(QStringLiteral("tabStopWidth=8")),
+                     qPrintable(merged)); // project beats app — the merge is the
+                                          // OWNER's answer, visible as a token
+            QVERIFY(merged.contains(QStringLiteral("softWrapEnabled=on"))); // the
+                                          // app layer's field SURVIVES the
+                                          // project layer's silence (field-by-
+                                          // field, not whole-document override)
+            QVERIFY(merged.contains(QStringLiteral("zoomFactor=1.5"))); // explicit
+                                                                        // beats both
+            // THE LIVE FACE: a tab opened after the read rides the template
+            // through the EXISTING apply door — no new view API, and the read
+            // reaches options()/theme() where they are observable.
+            writeFile(QStringLiteral("u2i/proj/a.txt"), "one\n");
+            QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("u2i/proj/a.txt"))));
+            CodeEditor* editor = window_->currentEditor();
+            QVERIFY(editor);
+            QCOMPARE(editor->options()->tabStopWidth(), 8);
+            QVERIFY(editor->options()->softWrapEnabled());
+            QCOMPARE(editor->options()->zoomFactor(), 1.5);
+        }
+        // (the explicit file is STILL set for the second act below — the layer
+        // stays asked until cleared; that standing is itself part of the face.)
+        {
+            // THE FALLBACK FACE WHEN `$XDG_CONFIG_HOME` IS UNSET — a state a real
+            // desktop HAS, so the path is a face (the machine's own measured
+            // decision, PLAN's U2-3 block): the hand-built
+            // `$HOME/.config/qmn-ide-demo/settings.json`, pinned EXACT because
+            // `QStandardPaths::standardLocations(ConfigLocation)` would answer a
+            // DIFFERENT location (measured at the opening: `~/.config` + the
+            // org/app name), and the approved face is the approved string.
+            const QString fakeHome = temp_->filePath(QStringLiteral("u2i/home"));
+            QDir().mkpath(fakeHome);
+            EnvSwap killXdg("XDG_CONFIG_HOME", QByteArray()); // null = UNSET
+            EnvSwap homeSwap("HOME", QFile::encodeName(fakeHome));
+            QVERIFY(window_->reloadSettings());
+            QCOMPARE(window_->settingsStatusAt(0), IdeWindow::SettingsStatus::Absent);
+            QCOMPARE(window_->settingsLayerPathAt(0),
+                     fakeHome + QStringLiteral("/.config/qmn-ide-demo/settings.json"));
+            // THE NEGATIVE CONTROL FOR THE SWAP ITSELF (car I5 ran the PATH leg
+            // this way and got the teeth): the swap must be VISIBLE where it is
+            // claimed visible — an app-layer file that EXISTS at the swapped path
+            // is READ, which only a real env read explains.
+            QDir().mkpath(fakeHome + QStringLiteral("/.config/qmn-ide-demo"));
+            // The field this leg names is one NO other layer touches
+            // (`longLineRulerColumn`) — had the leg used `tabStopWidth`, the
+            // PROJECT layer's 8 would ride on top of the app layer's 7 (the
+            // merge's own precedence arithmetic), and a green pin would prove
+            // nothing about the app file being READ. The control gets its teeth
+            // from choosing a field the merge cannot hide behind.
+            writeFile(QStringLiteral("u2i/home/.config/qmn-ide-demo/settings.json"),
+                      QByteArray("{\"longLineRulerColumn\": 40}"));
+            QVERIFY(window_->reloadSettings());
+            QCOMPARE(window_->settingsStatusAt(0), IdeWindow::SettingsStatus::Applied);
+            QVERIFY(window_->settingsTemplateSummary().contains(
+                QStringLiteral("longLineRulerColumn=40")));
+            QVERIFY(window_->settingsTemplateSummary().contains(
+                QStringLiteral("tabStopWidth=8"))); // the project layer still
+                                                    // outranks the app layer —
+                                                    // BOTH readings in one leg
+        }
+        // THE RESTORE IS A FACT, NOT A CLAIM: every guard died at its brace and
+        // the chain unwound to the BASELINE init() installed — the SAME path door
+        // now reads the neutral value, and the layer is Absent again (the neutral
+        // dir is empty). If any restore were a comment — phase 1's swap, the
+        // unset, or the fake HOME — this leg would see u2i/xdg or u2i/home and
+        // shout. Three stacked swaps unwinding in order is the car I5 PATH law
+        // spent one level harder, and the witness is the window's own door.
+        QVERIFY(window_->reloadSettings());
+        QCOMPARE(window_->settingsLayerPathAt(0),
+                 xdgNeutral_ + QStringLiteral("/qmn-ide-demo/settings.json"));
+        QCOMPARE(window_->settingsStatusAt(0), IdeWindow::SettingsStatus::Absent);
+    }
+
+    void u2JUnknownKeyRefusesTheWholeFileAndEveryDefectIsShown()
+    {
+        // OWNER ANSWER 2, the deliberate DIVERGENCE from tasks.json (which
+        // IGNORES unknown keys — a task file's extra key may belong to another
+        // tool, a settings key is vocabulary a HUMAN typed): an unknown key
+        // refuses the WHOLE file, and the refusal SHOWS EVERY defect at once so
+        // the human fixes the file in ONE pass, not one restart per defect.
+        const QString floor = window_->settingsTemplateSummary();
+        writeFile(QStringLiteral("u2j/xdg/qmn-ide-demo/settings.json"),
+                  QByteArray("{\"softWrapEnabled\": true}"));
+        writeFile(QStringLiteral("u2j/proj/.qmn/settings.json"),
+                  QByteArray("{\"longLineRulerColumn\": 33, \"tabStopWidth\": \"six\", "
+                             "\"wieht\": 1, \"zzz\": 2}"));
+        // (the 33 is the point: the whole-file refusal only has TEETH when a
+        // valid field sits next to the bad ones — a reader that decoded fields
+        // straight into the accumulated state would apply 33 and refuse the
+        // rest, and the half-applied template is exactly the lie answer 1
+        // refuses. The pin below demands the FLOOR's ruler token.)
+        writeFile(QStringLiteral("u2j/explicit.json"),
+                  QByteArray("{\"lineNumbersMode\": \"Relative\"}"));
+        EnvSwap swap("XDG_CONFIG_HOME", QFile::encodeName(temp_->filePath("u2j/xdg")));
+        window_->setExplicitSettingsFile(temp_->filePath(QStringLiteral("u2j/explicit.json")));
+        window_->openProject(temp_->filePath(QStringLiteral("u2j/proj")));
+        QCOMPARE(window_->settingsStatusAt(0), IdeWindow::SettingsStatus::Applied);
+        QCOMPARE(window_->settingsFieldCountAt(0), 1);
+        QCOMPARE(window_->settingsStatusAt(1), IdeWindow::SettingsStatus::Refused);
+        QCOMPARE(window_->settingsLayerRefusalAt(1), QStringLiteral("settings-unknown-key"));
+        // the file carries TWO unknown keys AND a wrong-shaped value: the
+        // unknown-key NAME leads (the keys are the reason the vocabulary does not
+        // match at all) while every reason still prints — three of them, counted
+        // AND shown through the doors.
+        QCOMPARE(window_->settingsLayerReasonCountAt(1), 3);
+        bool sawWieht = false, sawZzz = false, sawBadValue = false;
+        for (int i = 0; i < window_->settingsLayerReasonCountAt(1); ++i) {
+            const QString reason = window_->settingsLayerReasonAt(1, i);
+            sawWieht = sawWieht || reason.contains(QStringLiteral("wieht"));
+            sawZzz = sawZzz || reason.contains(QStringLiteral("zzz"));
+            sawBadValue = sawBadValue || reason.contains(QStringLiteral("tabStopWidth"));
+        } // (order is Qt's — QJsonObject::keys() is a SET, and the pin reads it as
+          // one; pinning an order would pin Qt's sort, not the product's law)
+        QVERIFY(sawWieht && sawZzz && sawBadValue);
+        QCOMPARE(window_->settingsFieldCountAt(1), 0); // NOTHING landed — the
+                                                       // half-applied template is
+                                                       // exactly the lie answer 1
+                                                       // refuses (the reader
+                                                       // decodes each layer onto
+                                                       // a COPY first)
+        QCOMPARE(window_->settingsStatusAt(2), IdeWindow::SettingsStatus::Applied);
+        // A REFUSED MIDDLE LAYER RUNS ON THE LAYERS AROUND IT (the table's own
+        // column): the app file's field is already in and the explicit layer
+        // still lands. `settingsRefusalCount()` is the COUNT the CLI prints by —
+        // a door, not a substring of prose.
+        QCOMPARE(window_->settingsRefusalCount(), 1);
+        const QString merged = window_->settingsTemplateSummary();
+        QVERIFY(merged.contains(tokenOf(floor, QStringLiteral("tabStopWidth"))));
+        // the refused project's bad value contributed NOTHING: the token is the
+        // FLOOR's, the one captured before any read.
+        QVERIFY(merged.contains(QStringLiteral("softWrapEnabled=on")));
+        QVERIFY(merged.contains(QStringLiteral("lineNumbersMode=Relative")));
+        QVERIFY2(merged.contains(tokenOf(floor, QStringLiteral("longLineRulerColumn"))),
+                 qPrintable(merged)); // the refused file's ONE VALID field landed
+                                      // NOWHERE: whole-file means whole-file even
+                                      // when the field itself was fine
+        QVERIFY(window_->settingsSummary().contains(QStringLiteral("ОТКАЗ (settings-unknown-key)")));
+        QVERIFY(window_->settingsSummary().contains(QStringLiteral("(+ещё 2)")));
+        // the counted-and-shown tail: the FIRST reason prints and the COUNT of
+        // the rest is part of the sentence, never a hidden tail.
+    }
+
+    void u2KMalformedJsonIsOneNameAndItsHalvesWearIt()
+    {
+        // `settings-malformed-json` is ONE name for BOTH faces — a parse error
+        // and a well-formed file that is NOT an object root — because both mean
+        // the same thing to the human: this is not a settings document. The
+        // REASON half carries Qt's own words (the parse error) or the reader's
+        // (the object-root claim), the NAME half never changes.
+        writeFile(QStringLiteral("u2k/proj/.qmn/settings.json"), QByteArray("{\"a\": }"));
+        writeFile(QStringLiteral("u2k/xdg/qmn-ide-demo/settings.json"),
+                  QByteArray("{\"softWrapEnabled\": true}"));
+        EnvSwap swap("XDG_CONFIG_HOME", QFile::encodeName(temp_->filePath("u2k/xdg")));
+        window_->openProject(temp_->filePath(QStringLiteral("u2k/proj")));
+        QCOMPARE(window_->settingsLayerRefusalAt(1), QStringLiteral("settings-malformed-json"));
+        QCOMPARE(window_->settingsFieldCountAt(1), 0);
+        QVERIFY(window_->settingsLayerReasonCountAt(1) >= 1); // Qt's own parse
+                                                              // words ride the
+                                                              // reason door        QVERIFY(window_->reloadSettings()); // the DISCOVERED layer's refusal does
+                                            // NOT make the ask impossible
+        // LEG TWO: a well-formed ARRAY root — parses cleanly, and still wears the
+        // SAME name (the refusal posture, NOT lsp.json's silence — a human wrote
+        // this file and deserves the name).
+        writeFile(QStringLiteral("u2k/proj/.qmn/settings.json"), QByteArray("[1, 2, 3]"));
+        QVERIFY(window_->reloadSettings());
+        QCOMPARE(window_->settingsStatusAt(1), IdeWindow::SettingsStatus::Refused);
+        QCOMPARE(window_->settingsLayerRefusalAt(1), QStringLiteral("settings-malformed-json"));
+        // LEG THREE: an EMPTY file — the editor-buffer face — same name again
+        // (Qt answers "Document is empty" as the reason; the reader refuses the
+        // null document like any other non-object).
+        writeFile(QStringLiteral("u2k/proj/.qmn/settings.json"), QByteArray());
+        QVERIFY(window_->reloadSettings());
+        QCOMPARE(window_->settingsLayerRefusalAt(1), QStringLiteral("settings-malformed-json"));
+        // AND THE LAYERS BELOW STAND: the app file applied through all three acts
+        // (the whole-file refusal stops at its OWN layer — refusing a document is
+        // not refusing the chain).
+        QCOMPARE(window_->settingsStatusAt(0), IdeWindow::SettingsStatus::Applied);
+        QCOMPARE(window_->settingsRefusalCount(), 1); // one layer, whatever the
+                                                      // number of acts — every
+                                                      // reload replaces the faces
+    }
+
+    void u2LAbsentIsNotAnErrorUnreadableIsADifferentFaceAndADirectoryNeverBribesTheFleet()
+    {
+        // THE STATUS HALF OF THE TABLE: for the two DISCOVERED layers absence is
+        // NOT an error and carries NO refusal name — deliberately no
+        // `settings-absent` exists (a summary says which layers RAN). The
+        // EXPLICIT layer nobody asked for is `Skipped`, also not an event.
+        const QString projDir = temp_->filePath(QStringLiteral("u2l/proj"));
+        QDir().mkpath(projDir); // a project with NO .qmn at all
+        EnvSwap swap("XDG_CONFIG_HOME",
+                     QFile::encodeName(temp_->filePath(QStringLiteral("u2l/xdg-empty"))));
+        QDir().mkpath(temp_->filePath(QStringLiteral("u2l/xdg-empty")));
+        window_->openProject(projDir);
+        QCOMPARE(window_->settingsStatusAt(0), IdeWindow::SettingsStatus::Absent);
+        QCOMPARE(window_->settingsStatusAt(1), IdeWindow::SettingsStatus::Absent);
+        QCOMPARE(window_->settingsStatusAt(2), IdeWindow::SettingsStatus::Skipped);
+        QCOMPARE(window_->settingsLayerPathAt(2), QString()); // never asked: not
+                                                              // even a path to name
+        QCOMPARE(window_->settingsRefusalCount(), 0);
+        QVERIFY(window_->settingsSummary().contains(QStringLiteral("файла нет (не ошибка)")));
+        QVERIFY(window_->settingsSummary().contains(QStringLiteral("не запрошен (нет --settings)")));
+        QVERIFY(!window_->settingsSummary().contains(QStringLiteral("ОТКАЗ")));
+
+        // THE UNREADABLE FACE — environment-aware, the exact shape car U2-2's
+        // u2D froze: the archlinux CI job runs AS ROOT, where a chmod-000 file
+        // does NOT refuse, so the slot MEASURES whether the DAC bites and pins
+        // its environment's truth in BOTH branches (never a fake pass).
+        const QString settingsPath = projDir + QStringLiteral("/.qmn/settings.json");
+        writeFile(QStringLiteral("u2l/proj/.qmn/settings.json"),
+                  QByteArray("{\"tabStopWidth\": 5}"));
+        QFile::setPermissions(settingsPath, QFileDevice::ReadOwner | QFileDevice::WriteOwner
+                                                | QFileDevice::WriteGroup
+                                                | QFileDevice::WriteOther); // NO read bit
+        QFile probe(settingsPath);
+        const bool dacBites = !probe.open(QIODevice::ReadOnly); // measured, not typed
+        if (dacBites)
+            probe.close();
+        QVERIFY(window_->reloadSettings()); // a discovered-layer unreadable is
+                                            // still not the impossible face
+        if (dacBites) {
+            QCOMPARE(window_->settingsStatusAt(1), IdeWindow::SettingsStatus::Refused);
+            QCOMPARE(window_->settingsLayerRefusalAt(1), QStringLiteral("settings-unreadable"));
+            QVERIFY(window_->settingsLayerReasonCountAt(1) >= 1); // Qt's own words
+        } else {
+            // ROOT TRUTH, PINNED AS A BRANCH, NOT HIDDEN: under root the DAC
+            // cannot refuse a readable-inode file, so the honest face is the
+            // read itself — a named refusal HERE would fake the environment.
+            QCOMPARE(window_->settingsStatusAt(1), IdeWindow::SettingsStatus::Applied);
+            QVERIFY(window_->settingsTemplateSummary().contains(
+                QStringLiteral("tabStopWidth=5")));
+        }
+
+        // THE FIXTURE THE FLEET CANNOT BYPASS (car U2-2 measured it on the save
+        // side; it spends the same trick here): a DIRECTORY at the settings path.
+        // `QFile::exists` answers YES, opening answers NO — for root too — so
+        // this is the face every job can pin, and it names `settings-unreadable`
+        // (NOT absent: a directory that occupies the path is not "no file").
+        QFile::remove(settingsPath);
+        QDir().mkpath(settingsPath);
+        QVERIFY(window_->reloadSettings());
+        QCOMPARE(window_->settingsStatusAt(1), IdeWindow::SettingsStatus::Refused);
+        QCOMPARE(window_->settingsLayerRefusalAt(1), QStringLiteral("settings-unreadable"));
+        QCOMPARE(window_->settingsRefusalCount(), 1);
+    }
+
+    void u2MTheAskImpossibleFaceBelongsToTheExplicitLayerOnly()
+    {
+        // THE DOOR CONTRACT, spelled the way U2-2 spelled the save door's and
+        // for the same reason — the bool ALONE cannot tell the readings apart.
+        // `reloadSettings()` returns FALSE only when the ASK was impossible: the
+        // EXPLICIT layer, the one the user NAMED, is missing or unreadable. A
+        // MALFORMED explicit file is a REFUSAL (the ask was perfectly possible —
+        // the document is broken), lands TRUE, and wears its name in the layer
+        // door. Discovering layers never reach the impossible face at all.
+        window_->setExplicitSettingsFile(temp_->filePath(QStringLiteral("u2m/nope.json")));
+        QVERIFY(!window_->reloadSettings()); // asked + MISSING = impossible
+        QCOMPARE(window_->settingsStatusAt(2), IdeWindow::SettingsStatus::Refused);
+        QCOMPARE(window_->settingsLayerRefusalAt(2), QStringLiteral("settings-missing-file"));
+        QCOMPARE(window_->settingsRefusalCount(), 1);
+
+        // asked + a DIRECTORY (exists, unopenable — the root-proof fixture):
+        const QString dirPath = temp_->filePath(QStringLiteral("u2m/adir"));
+        QDir().mkpath(dirPath);
+        window_->setExplicitSettingsFile(dirPath);
+        QVERIFY(!window_->reloadSettings()); // asked + UNREADABLE = impossible too
+        QCOMPARE(window_->settingsLayerRefusalAt(2), QStringLiteral("settings-unreadable"));
+
+        // asked + PRESENT + MALFORMED = the ask HAPPENED and the document lost:
+        writeFile(QStringLiteral("u2m/bad.json"), QByteArray("{oops"));
+        window_->setExplicitSettingsFile(temp_->filePath(QStringLiteral("u2m/bad.json")));
+        QVERIFY(window_->reloadSettings());  // TRUE — a refusal is not impossible
+        QCOMPARE(window_->settingsStatusAt(2), IdeWindow::SettingsStatus::Refused);
+        QCOMPARE(window_->settingsLayerRefusalAt(2), QStringLiteral("settings-malformed-json"));
+
+        // asked + PRESENT + UNREADABLE (chmod, environment-aware like u2L — under
+        // root the DAC branch answers Applied, and THAT truth is pinned):
+        const QString noRead = temp_->filePath(QStringLiteral("u2m/noread.json"));
+        writeFile(QStringLiteral("u2m/noread.json"), QByteArray("{\"tabStopWidth\": 3}"));
+        QFile::setPermissions(noRead, QFileDevice::WriteOwner | QFileDevice::WriteGroup
+                                          | QFileDevice::WriteOther);
+        QFile probe(noRead);
+        const bool dacBites = !probe.open(QIODevice::ReadOnly);
+        if (dacBites)
+            probe.close();
+        window_->setExplicitSettingsFile(noRead);
+        if (dacBites) {
+            QVERIFY(!window_->reloadSettings()); // ASKED + unreadable = impossible
+            QCOMPARE(window_->settingsLayerRefusalAt(2), QStringLiteral("settings-unreadable"));
+        } else {
+            QVERIFY(window_->reloadSettings());
+            QCOMPARE(window_->settingsStatusAt(2), IdeWindow::SettingsStatus::Applied);
+        }
+
+        // never asked again = Skipped, no path, no refusal — the ABSENCE of the
+        // ask is a status, and clearing the explicit layer returns the chain to
+        // the two discovered layers plus a Skipped tail.
+        window_->setExplicitSettingsFile(QString());
+        QVERIFY(window_->reloadSettings());
+        QCOMPARE(window_->settingsStatusAt(2), IdeWindow::SettingsStatus::Skipped);
+        QCOMPARE(window_->settingsLayerRefusalAt(2), QString());
+    }
+
+    void u2NJsonCoercionsRefuseAndTheFontHasThreeReadings()
+    {
+        // `QJsonValue` has ONE numeric kind and `toBool()`/`toInt()`/`toString()`
+        // COERCE SILENTLY (all measured at this machine's opening). A reader that
+        // trusts a `toX()` fallback "applies" a file of the wrong shapes as
+        // garbage, so EVERY field tests the kind it wants and refuses BY NAME —
+        // and the RANGES belong to the VIEW's own doors (car I5's private-constant
+        // law: `setTabStopWidth` max(1), the ruler's max(0), zoom's private
+        // bounds), never re-invented here.
+        writeFile(QStringLiteral("u2n/proj/.qmn/settings.json"), QByteArray("{}"));
+        EnvSwap swap("XDG_CONFIG_HOME",
+                     QFile::encodeName(temp_->filePath(QStringLiteral("u2n/xdg-empty"))));
+        QDir().mkpath(temp_->filePath(QStringLiteral("u2n/xdg-empty")));
+        window_->openProject(temp_->filePath(QStringLiteral("u2n/proj")));
+        writeFile(QStringLiteral("u2n/proj/a.txt"), "one\n");
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("u2n/proj/a.txt"))));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        const QString floor = window_->settingsTemplateSummary(); // project layer
+                                                                  // empty: the
+                                                                  // template IS
+                                                                  // the floor here
+        const auto refuseWith = [this, editor](const char* json, const QString& fieldNeedle) {
+            const QString before = window_->settingsTemplateSummary(); // the whole
+            // template, not one knob: a refused document must move NOTHING, and a
+            // template-wide equality is the pin that catches a HALF-APPLIED layer
+            // (the owner's answer 1 — the same whole-file law the CLI drill showed).
+            QFile f(window_->settingsLayerPathAt(1));
+            QVERIFY2(f.open(QIODevice::WriteOnly | QIODevice::Truncate), qPrintable(f.errorString()));
+            f.write(QByteArray(json));
+            f.close();
+            QVERIFY(window_->reloadSettings()); // present + broken VALUES: the ask
+                                                // happened, the DOCUMENT lost
+            QCOMPARE(window_->settingsStatusAt(1), IdeWindow::SettingsStatus::Refused);
+            QCOMPARE(window_->settingsLayerRefusalAt(1), QStringLiteral("settings-bad-value"));
+            bool named = false;
+            for (int i = 0; i < window_->settingsLayerReasonCountAt(1); ++i)
+                named = named || window_->settingsLayerReasonAt(1, i).contains(fieldNeedle);
+            QVERIFY2(named, qPrintable(window_->settingsSummary()));
+            QCOMPARE(window_->settingsTemplateSummary(), before);
+            Q_UNUSED(editor); // (the editor legs below read the LIVE knobs; the
+        };                     // refusal legs read the TEMPLATE — one face each)
+        refuseWith("{\"autoIndentEnabled\": 0}", QStringLiteral("autoIndentEnabled"));
+        // a NUMBER where a bool belongs (toBool() would have answered false):
+        refuseWith("{\"tabStopWidth\": 8.5}", QStringLiteral("tabStopWidth"));
+        // a non-whole number in an INT field (JSON cannot tell 80 from 80.5 — the
+        // wholeness is the reader's arithmetic):
+        refuseWith("{\"tabStopWidth\": \"80\"}", QStringLiteral("tabStopWidth"));
+        // a STRING that LOOKS like a number (toInt(-7) coercion would have answered
+        // -7 on Qt's own fallback — the trap the opening measured):
+        refuseWith("{\"lineNumbersMode\": \"relative\", \"themePreset\": 2}",
+                   QStringLiteral("lineNumbersMode"));
+        // EXACT enum spelling — lowercase refuses, and a NUMBER where an enum name
+        // belongs refuses too (reason count must be TWO: both defects, one pass):
+        {
+            QFile f(window_->settingsLayerPathAt(1));
+            QVERIFY2(f.open(QIODevice::WriteOnly | QIODevice::Truncate), qPrintable(f.errorString()));
+            f.write("{\"lineNumbersMode\": \"relative\", \"themePreset\": 2}");
+            f.close();
+            QVERIFY(window_->reloadSettings());
+            QCOMPARE(window_->settingsLayerReasonCountAt(1), 2);
+        }
+        refuseWith("{\"themePreset\": \"Custom\"}", QStringLiteral("themePreset"));
+        // `Custom` is a READ-BACK state of a live theme edit, never something a
+        // file can ask for (car U0's dialog carries the same logic) — it refuses
+        // like any other unknown spelling.
+        refuseWith("{\"zoomFactor\": \"1.5\"}", QStringLiteral("zoomFactor"));
+        refuseWith("{\"inlayHintsMode\": null}", QStringLiteral("inlayHintsMode"));
+        refuseWith("{\"overviewRulerEnabled\": [1]}", QStringLiteral("overviewRulerEnabled"));
+        refuseWith("{\"codeFont\": 7}", QStringLiteral("codeFont"));
+
+        // THE FONT'S OWN SUB-KEY LAW (the same unknown-key logic at the object's
+        // level: a misspelled sub-key must not read as "my font key did nothing")
+        // — the NAME is `settings-bad-value` and the REASON names `codeFont.<key>`,
+        // because the file-level unknown-key name is reserved for the file's own
+        // vocabulary (recorded at the reader).
+        refuseWith("{\"codeFont\": {\"pixl\": 11}}", QStringLiteral("codeFont.pixl"));
+        refuseWith("{\"codeFont\": {\"pixelSize\": 0}}", QStringLiteral("codeFont.pixelSize"));
+        refuseWith("{\"codeFont\": {\"hinting\": 7}}", QStringLiteral("codeFont.hinting"));
+        // (the hinting BOUND is Qt's own enum range read off the enumerators —
+        // `PreferFullHinting` is GONE from this Qt, and a file naming 3 asks for
+        // a value the library no longer has: a refusal, not a silent clamp)
+        refuseWith("{\"codeFont\": {\"family\": \"\"}}", QStringLiteral("codeFont.family"));
+        // (an EMPTY family is not the same thing as an ABSENT one: absent means
+        // "the system-fixed base", and the reader refuses to invent a second
+        // meaning for "".)
+
+        refuseWith("{\"tabStopWidth\": 9, \"zoomFactor\": \"x\"}", QStringLiteral("zoomFactor"));
+        // THE MIXED LEG: a VALID tabStopWidth sits next to a broken zoomFactor.
+        // The template-equality inside refuseWith is the teeth car C-T3 bites —
+        // a reader decoding straight into the accumulated state would apply 9
+        // while refusing the rest, and the equality pin dies at exactly that 9.
+        // THE DUPLICATE KEY GETS NO REFUSAL NAME — the absence is pinned (the
+        // format has no duplicate face: it parses with NO error and keeps the
+        // LAST value; refusing on it would invent a face the layer cannot
+        // honestly produce). The fields-counted door reads ONE contribution,
+        // because `QJsonObject::keys()` already folded the duplicate.
+        {
+            QFile f(window_->settingsLayerPathAt(1));
+            QVERIFY2(f.open(QIODevice::WriteOnly | QIODevice::Truncate), qPrintable(f.errorString()));
+            f.write("{\"tabStopWidth\": 6, \"tabStopWidth\": 9}");
+            f.close();
+            QVERIFY(window_->reloadSettings());
+            QCOMPARE(window_->settingsStatusAt(1), IdeWindow::SettingsStatus::Applied);
+            QCOMPARE(window_->settingsFieldCountAt(1), 1);
+            QVERIFY(window_->settingsTemplateSummary().contains(QStringLiteral("tabStopWidth=9")));
+            // (the LAST-value keeping is Qt's measured face, pinned here so the
+            // next Qt that keeps FIRST gets LOUD about it — the absence of a
+            // refusal name is not an absence of a witness)
+            QVERIFY(!window_->settingsSummary().contains(QStringLiteral("duplicate")));
+        }
+
+        // THE THREE FONT READINGS, three pins, never collapsed into one (the
+        // machine's opening proved `QFont::operator==` is load-bearing AND
+        // family-sensitive: definition-equal, knob-equal, and NOT-equal are
+        // different faces):
+        //   (1) no `codeFont` at all — the floor's font IS the shipped recipe
+        //       (the demo tripwire's single-source law), observable as knobs:
+        QCOMPARE(editor->options()->codeFont().pixelSize(),
+                 demoDefaultCodeFont().pixelSize());
+        //   (2) `codeFont` WITHOUT `family` — the base stays the shipped recipe
+        //       (definition-equal to it, the probe's YES witness), only the named
+        //       sub-keys move:
+        {
+            QFile f(window_->settingsLayerPathAt(1));
+            QVERIFY2(f.open(QIODevice::WriteOnly | QIODevice::Truncate), qPrintable(f.errorString()));
+            f.write("{\"codeFont\": {\"pixelSize\": 11, \"hinting\": 0}}");
+            f.close();
+            QVERIFY(window_->reloadSettings());
+            QCOMPARE(editor->options()->codeFont().pixelSize(), 11);
+            QCOMPARE(editor->options()->codeFont().hintingPreference(),
+                     QFont::PreferDefaultHinting); // the FILE moved the knob off
+                                                   // the recipe's PreferNoHinting
+            QCOMPARE(editor->options()->codeFont().family(),
+                     demoDefaultCodeFont().family()); // base kept —
+                                                   // machine-independent on purpose:
+                                                   // CI's fontconfig resolves
+                                                   // `systemFont(FixedFont)` to
+                                                   // its OWN family name, so the
+                                                   // pin reads the recipe back,
+                                                   // never the word "monospace"
+        }
+        //   (3) `codeFont` WITH `family` — an EXPLICIT definition: knob-equal
+        //       readings still move (the family lands verbatim, a family that
+        //       does not exist is Qt's paint-time problem, not a refusal — the
+        //       READER claims no fontconfig knowledge), and the un-named sub-keys
+        //       stay at the recipe:
+        {
+            QFile f(window_->settingsLayerPathAt(1));
+            QVERIFY2(f.open(QIODevice::WriteOnly | QIODevice::Truncate), qPrintable(f.errorString()));
+            f.write("{\"codeFont\": {\"family\": \"qmn-no-such-family-xyzzy\"}}");
+            f.close();
+            QVERIFY(window_->reloadSettings());
+            QCOMPARE(editor->options()->codeFont().family(),
+                     QStringLiteral("qmn-no-such-family-xyzzy"));
+            QCOMPARE(editor->options()->codeFont().pixelSize(),
+                     demoDefaultCodeFont().pixelSize()); // recipe kept
+        }
+
+        // RANGE OWNERSHIP, pinned from BOTH sides: the file's value is stored as
+        // the file said it (the template token) while the VIEW's door answers its
+        // OWN clamped truth — the reader never re-states a private bound.
+        {
+            QFile f(window_->settingsLayerPathAt(1));
+            QVERIFY2(f.open(QIODevice::WriteOnly | QIODevice::Truncate), qPrintable(f.errorString()));
+            f.write("{\"zoomFactor\": -2}");
+            f.close();
+            QVERIFY(window_->reloadSettings());
+            QVERIFY(window_->settingsTemplateSummary().contains(QStringLiteral("zoomFactor=-2")));
+            QCOMPARE(editor->options()->zoomFactor(),
+                     CodeEditor::kZoomFactorMin); // the view's clamp, through the
+                                                  // view's own door — the out-of-
+                                                  // range face belongs to it
+        }
+        Q_UNUSED(floor);
+    }
+
+    void u2OTheChainReadsAtTwoTriggersOnlyNeverWatchesAndNeverWrites()
+    {
+        // OWNER ANSWER 4 as code: the project door + ONE chord-less palette row,
+        // and NOTHING else. The watcher/timer absence is pinned from ONE face —
+        // change the FILE under the same path, pump events, and NOTHING moves; a
+        // `QFileSystemWatcher` or a QTimer would have moved it, and no other
+        // mechanism exists in this window. The NEVER-WRITE absence rides car U0's
+        // `.clangd` posture and its exact fixture shape: the scratch tree, names
+        // AND bytes, before and after every ask.
+        QCOMPARE(window_->settingsLayerCount(), 0); // NO chain before the first
+                                                    // trigger: the summary's
+                                                    // "never read" face is an
+                                                    // EMPTY summary plus zero
+                                                    // layers — the reader's own
+                                                    // "цепочка ещё не читалась"
+                                                    // wording is unreachable from
+                                                    // the window (the sentence is
+                                                    // stored only after a read),
+                                                    // and pinning THAT string
+                                                    // through this door would
+                                                    // test a branch no caller can
+                                                    // reach. Skip honesty, stated
+                                                    // rather than papered over.
+        QCOMPARE(window_->settingsSummary(), QString());
+        const QString projDir = temp_->filePath(QStringLiteral("u2o/proj"));
+        writeFile(QStringLiteral("u2o/proj/.qmn/settings.json"),
+                  QByteArray("{\"tabStopWidth\": 6}"));
+        const auto treeNames = [projDir] {
+            QStringList names;
+            QDirIterator it(projDir, QDir::Files | QDir::Hidden,
+                            QDirIterator::Subdirectories);
+            while (it.hasNext())
+                names << it.next();
+            names.sort();
+            return names;
+        };
+        const auto treeBytes = [projDir] {
+            QStringList bytes;
+            QDirIterator it(projDir, QDir::Files | QDir::Hidden,
+                            QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                const QString path = it.next();
+                QFile file(path);
+                bytes << (file.open(QIODevice::ReadOnly)
+                              ? QString::fromUtf8(file.readAll())
+                              : QStringLiteral("<unreadable:%1>").arg(path));
+            }
+            return bytes;
+        };
+        // TRIGGER ONE: the project door.
+        window_->openProject(projDir);
+        QCOMPARE(window_->settingsFieldCountAt(1), 1);
+        // THE FIRST ASK WROTE NOTHING: the settings file still holds the bytes
+        // the pin wrote, verbatim — the chain reads, it never normalises, never
+        // rewrites, never leaves a side file (car U0's `.clangd` never-write
+        // posture, same face shape, spent on the settings chain).
+        QCOMPARE(readFileText(projDir + QStringLiteral("/.qmn/settings.json")),
+                 QString::fromUtf8("{\"tabStopWidth\": 6}"));
+        writeFile(QStringLiteral("u2o/proj/a.txt"), "one\n");
+        QVERIFY(window_->openFile(projDir + QStringLiteral("/a.txt")));
+        CodeEditor* editor = window_->currentEditor();
+        QCOMPARE(editor->options()->tabStopWidth(), 6);
+
+        // THE FILE MOVES, THE APP DOES NOT: rewrite the SAME path to 9, pump 150
+        // ms of REAL event time (a queued-timer design would fire inside it), and
+        // pin that nothing moved — the template, the open tab, the layer faces
+        // all still say 6. This is the watcher/timer absence read from one face;
+        // the two named triggers are the only routes left.
+        writeFile(QStringLiteral("u2o/proj/.qmn/settings.json"),
+                  QByteArray("{\"tabStopWidth\": 9}"));
+        QTest::qWait(150);
+        QCOMPARE(editor->options()->tabStopWidth(), 6);
+        QVERIFY(window_->settingsTemplateSummary().contains(QStringLiteral("tabStopWidth=6")));
+
+        // THE BASELINE SITS BETWEEN THE HUMAN'S WRITE AND THE ASK: the rewrite to
+        // 9 is the test playing the user (it MOVES a byte, legitimately), and
+        // everything past this line is an ASK — an ask must not move a byte. A
+        // baseline taken before the human's own write is exactly the ordering bug
+        // this slot's first draft had, caught by the pin blaming the wrong actor
+        // (the Actual/Expected pair named the rewrite, and the rewrite was mine).
+        const QStringList namesBefore = treeNames();
+        const QStringList bytesBefore = treeBytes();
+
+        // TRIGGER TWO, the registry read doors FIRST (the row is DATA before it
+        // is RUN): the count moved 25 -> 26, the row lands at 25, and its chord
+        // ABSENCE is pinned as an empty hint — car I5 pinned the revert's absence,
+        // U2-2 pinned the escape's, this is the same law a third act later, now
+        // for a NON-destructive act that still keeps its keystroke-free status by
+        // choice (a mistyped chord under the cursor must never pull the live
+        // template out from under the user).
+        window_->showCommandPalette();
+        QCOMPARE(window_->commandRowCount(), 26);
+        QVERIFY(window_->commandLabelAt(25).contains(
+            QStringLiteral("Перечитать настройки")));
+        QCOMPARE(window_->commandShortcutAt(25), QString());
+        QCOMPARE(window_->commandLabelAt(26), QString()); // past the end
+        window_->closeOverlay();
+
+        // THE RUN: same door as any caller (ONE place a chain can be read), and
+        // the explicit act's face posts to the SHARED status bar — the ONE moment
+        // settings chrome may touch it (the openFile posture for an act the user
+        // just asked for; the project-open read never posts, the summary DOOR is
+        // its face — car I3's steal law riding the settings chain too).
+        QVERIFY(window_->runPaletteCommand(25));
+        QVERIFY(window_->statusBar()->currentMessage().contains(QStringLiteral("настройки:")));
+        QVERIFY(window_->statusBar()->currentMessage().contains(QStringLiteral("ОТКАЗ")) == false);
+        QCOMPARE(editor->options()->tabStopWidth(), 9); // the live push: "all open
+                                                        // editors AND later ones"
+        QVERIFY(window_->settingsTemplateSummary().contains(QStringLiteral("tabStopWidth=9")));
+
+        // THE NEVER-WRITE ABSENCE: the SAME tree, the SAME bytes — the chain read
+        // files, it wrote NOTHING (no settings file, no rewrite of the one it
+        // read, no side file next to it). A chain that "helpfully" normalised a
+        // human's file would be the lie the never-write law refuses, and the
+        // session face (U2-4) is where WRITING is allowed to live.
+        QCOMPARE(treeNames(), namesBefore);
+        QCOMPARE(treeBytes(), bytesBefore);
+        QCOMPARE(readFileText(projDir + QStringLiteral("/.qmn/settings.json")),
+                 QString::fromUtf8("{\"tabStopWidth\": 9}")); // the human's
+        // rewrite survives its own read byte-for-byte — including the fact that
+        // the reader never "fixed" the missing trailing newline
+    }
+
+    void u2PTemplateReachesEveryTabWhileTheOutputPaneStaysAppChrome()
+    {
+        // `readOnly` is one of the 16 levers (owner answer: ALL fields get a
+        // lever), and it meets U2-2's save guard the moment it lands: a project
+        // that says `readOnly: true` opens EVERY tab — open and later — under the
+        // M19 lock, and the save door refuses against that lock BY NAME. The
+        // output pane is deliberately NOT one of those editors: it is runner-
+        // owned app chrome in its own dock (never a `tabs_` widget), so the
+        // template can neither un-lift the runner's lock nor unlock a running
+        // task's output — the posture the window header names, pinned here out
+        // loud rather than left to inference.
+        writeFile(QStringLiteral("u2p/proj/.qmn/settings.json"),
+                  QByteArray("{\"readOnly\": true}"));
+        writeFile(QStringLiteral("u2p/proj/a.txt"), "alpha\n");
+        writeFile(QStringLiteral("u2p/proj/b.txt"), "beta\n");
+        EnvSwap swap("XDG_CONFIG_HOME",
+                     QFile::encodeName(temp_->filePath(QStringLiteral("u2p/xdg-empty"))));
+        QDir().mkpath(temp_->filePath(QStringLiteral("u2p/xdg-empty")));
+        window_->openProject(temp_->filePath(QStringLiteral("u2p/proj")));
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("u2p/proj/a.txt"))));
+        CodeEditor* first = window_->currentEditor();
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("u2p/proj/b.txt"))));
+        CodeEditor* second = window_->currentEditor();
+        // THE "AND LATER ONES" LEG: both tabs opened AFTER the read are locked…
+        QVERIFY(first->options()->isReadOnly());
+        QVERIFY(second->options()->isReadOnly());
+        // …and typing stays refused by the view's own lock (the app never fakes
+        // a lock and never writes around one):
+        second->setPosition(TextPosition{0, 0});
+        QTest::keyClick(second, Qt::Key_X);
+        QCOMPARE(second->toPlainText(), QStringLiteral("beta\n"));
+        // THE MEETING WITH U2-2: the save door reads the lock BACK and refuses
+        // by its OWN name (writing past a lock the app itself installed would
+        // make the lock a lie — U2-2's sentence, spent from the other side).
+        QCOMPARE(window_->saveActiveFile(), false);
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-readonly"));
+        // AND A TAB OPENED BEFORE THE READ gets locked by the live push — the
+        // "ALL OPEN EDITORS" half:
+        QCOMPARE(window_->editorCount(), 2);
+        // (both halves visible on the SAME pair: first opened at t0, the read
+        // already happened at the project door before either — so the earlier
+        // leg is the "later ones" proof and the re-push below is the "open
+        // ones" proof.)
+
+        // THE FLIP: an explicit layer that UNLOCKS (the precedence table's top
+        // row asked with the opposite value — field-by-field merge, the SAME
+        // field the project set). Save lands, the face says so, the bytes move.
+        writeFile(QStringLiteral("u2p/unlock.json"), QByteArray("{\"readOnly\": false}"));
+        window_->setExplicitSettingsFile(temp_->filePath(QStringLiteral("u2p/unlock.json")));
+        QVERIFY(window_->reloadSettings());
+        QVERIFY(!first->options()->isReadOnly());
+        QVERIFY(!second->options()->isReadOnly());
+        second->setPosition(TextPosition{0, 0});
+        QTest::keyClick(second, Qt::Key_Z);
+        QVERIFY(window_->saveActiveFile());
+        QCOMPARE(window_->saveFace(), QStringLiteral("save-written"));
+        QCOMPARE(readFileText(temp_->filePath(QStringLiteral("u2p/proj/b.txt"))),
+                 QStringLiteral("zbeta\n"));
+
+        // THE OUTPUT PANE IS NOT A TAB AND NEVER RIDES THE TEMPLATE: `editorCount`
+        // counts tabs, the pane lives beside them, and its M19 lock is the
+        // RUNNER's own (car I4's dogfood bet). Through both template directions
+        // the pane's lock stood: the file said readOnly TRUE and later FALSE, and
+        // the pane answered its own posture both times — a second writer of the
+        // runner's lock is exactly what the apply law refuses.
+        CodeEditor* pane = window_->outputPane();
+        QVERIFY(pane);
+        QVERIFY(pane->options()->isReadOnly());
+        QCOMPARE(window_->editorCount(), 2); // the pane is NOT counted among tabs
+    }
+
+    void u2QSettingsVocabularyIsDataAndTheGhostNamesStayOut()
+    {
+        // THE WHOLE U2-3 VOCABULARY AS DATA, the u2G instrument spent on three
+        // layers at once (code comment halves stripped — the comments are where
+        // this car EXPLAINS its names, and an explanatory comment is not a face):
+        //   (a) the `settings-` NAME set over BOTH owning TUs,
+        //   (b) the 16 FIELD KEYS as the reader spells them, and the 16 keys the
+        //       template face prints,
+        //   (c) the ENUM SPELLINGS, generated from the enumerators by `#NAME` at
+        //       the reader — the scan reads the macro's FIRST argument, so a view
+        //       enum rename that skips the table fails HERE, the same drift the
+        //       demo's settings tripwire refuses on the C++ side, met on the
+        //       FILE's half of the vocabulary.
+        const QString src = QStringLiteral(QMN_TEST_SRC_DIR);
+        QVERIFY2(QDir(src).exists(), qPrintable(src));
+        // (THE VALUE-RETURNING-HELPER LAW RE-PAID, car U2-2's fixture fact spent
+        // on a THIRD shape: `scan` RETURNS a set, so it cannot host a QVERIFY — an
+        // early `return;` inside a QSet-returning lambda does not compile (the
+        // compiler says so, loudly, and it is right). An unopenable source file
+        // answers an EMPTY set, and the set dies LOUD at the equality/size pins
+        // below, named — never a silent pass.)
+        const auto scan = [&src](const QString& file, const QRegularExpression& rx) {
+            QSet<QString> found;
+            QFile f(src + file);
+            if (!f.open(QIODevice::ReadOnly))
+                return found;
+            for (const QString& raw : QString::fromUtf8(f.readAll()).split(QLatin1Char('\n'))) {
+                const QString code = raw.section(QLatin1String("//"), 0, 0);
+                auto it = rx.globalMatch(code);
+                while (it.hasNext())
+                    found.insert(it.next().captured(1));
+            }
+            return found;
+        };
+        // (a) THE NAMES: five refusals (all in the reader's TU) + ONE palette row
+        // id (all in the window's TU). A sixth name in EITHER file is a face back
+        // in the product.
+        QSet<QString> names = scan(QStringLiteral("/app/SettingsChain.cpp"),
+                                   QRegularExpression(QStringLiteral("\"(settings-[a-z-]+)\"")));
+        names.unite(scan(QStringLiteral("/app/IdeWindow.cpp"),
+                         QRegularExpression(QStringLiteral("\"(settings-[a-z-]+)\""))));
+        const QStringList expectedNames{
+            QStringLiteral("settings-malformed-json"), QStringLiteral("settings-unknown-key"),
+            QStringLiteral("settings-bad-value"), QStringLiteral("settings-unreadable"),
+            QStringLiteral("settings-missing-file"),
+            QStringLiteral("settings-reload"), // the palette row id — the registry
+        };                               // IS a face a test names (u2G's reading)
+        QStringList missing;
+        for (const QString& n : expectedNames)
+            if (!names.contains(n))
+                missing << n;
+        QStringList extra;
+        for (const QString& n : names)
+            if (!expectedNames.contains(n))
+                extra << n;
+        QVERIFY2(missing.isEmpty() && extra.isEmpty(),
+                 qPrintable(QStringLiteral("settings vocabulary drifted — missing: ")
+                            + missing.join(QLatin1Char(',')) + QStringLiteral(" extra: ")
+                            + extra.join(QLatin1Char(','))));
+        // THE GHOSTS, refused by name at the opening — a name back in the code is
+        // a face back in the product (an `settings-absent` would contradict the
+        // status half of the table; a `settings-duplicate-key` would invent a face
+        // the format does not have; a `settings-out-of-range` would re-invent a
+        // bound the VIEW owns privately; a `settings-permission` is the save side's
+        // refused-name class repeating itself):
+        for (const QString& ghost : {QStringLiteral("settings-absent"),
+                                     QStringLiteral("settings-duplicate-key"),
+                                     QStringLiteral("settings-out-of-range"),
+                                     QStringLiteral("settings-permission"),
+                                     QStringLiteral("settings-corrupted")})
+            QVERIFY2(!names.contains(ghost), qPrintable(ghost + QStringLiteral(" is BACK")));
+
+        // (b) THE 16 FIELD KEYS as the reader's table spells them — the struct's
+        // own names, the file's vocabulary and the template's tokens are ONE
+        // vocabulary (owner answer 6), and a key that exists in only one of the
+        // three is the drift the whole answer set refuses.
+        const QSet<QString> keys = scan(QStringLiteral("/app/SettingsChain.cpp"),
+                                        QRegularExpression(QStringLiteral("add\\(\"([A-Za-z]+)\"")));
+        const QStringList expectedKeys{
+            QStringLiteral("lineNumbersMode"), QStringLiteral("currentLineMode"),
+            QStringLiteral("inlayHintsMode"), QStringLiteral("themePreset"),
+            QStringLiteral("autoIndentEnabled"), QStringLiteral("tabChangesFocus"),
+            QStringLiteral("overviewRulerEnabled"), QStringLiteral("scrollBeyondLastLineEnabled"),
+            QStringLiteral("autoCloseEnabled"), QStringLiteral("readOnly"),
+            QStringLiteral("indentGuidesEnabled"), QStringLiteral("softWrapEnabled"),
+            QStringLiteral("tabStopWidth"), QStringLiteral("longLineRulerColumn"),
+            QStringLiteral("zoomFactor"), QStringLiteral("codeFont"),
+        };
+        QVERIFY2(keys.size() == 16, qPrintable(QString::number(keys.size())));
+        for (const QString& k : expectedKeys)
+            QVERIFY2(keys.contains(k), qPrintable(k + QStringLiteral(" missing from the reader")));
+        // AND THE TEMPLATE FACE PRINTS ALL SIXTEEN tokens — the third home of the
+        // vocabulary, checked against the SECOND (live window, no files: the
+        // floor):
+        const QString floor = window_->settingsTemplateSummary();
+        for (const QString& k : expectedKeys)
+            QVERIFY2(floor.contains(k + QStringLiteral("=")),
+                     qPrintable(k + QStringLiteral(" not in the template face")));
+
+        // (c) THE ENUM SPELLINGS the reader can match, read off the macro's first
+        // argument (`#NAME` stringifies the enumerator — a hand-typed "Relative"
+        // could rot on a rename; a stringify cannot): the union below is exactly
+        // the enumerators the FILE may name, and `Custom` is ABSENT on purpose
+        // (a read-back state, never a lever — car U0's dialog carries the same
+        // logic, and the reader's refusal of it is pinned live in u2N).
+        const QSet<QString> spellings =
+            scan(QStringLiteral("/app/SettingsChain.cpp"),
+                 QRegularExpression(QStringLiteral("QMN_ENUM_PAIR\\((\\w+),")));
+        const QStringList expectedSpellings{
+            QStringLiteral("Off"), QStringLiteral("On"), QStringLiteral("Relative"),
+            QStringLiteral("Interval"), QStringLiteral("Background"),
+            QStringLiteral("BackgroundFrame"), QStringLiteral("Always"),
+            QStringLiteral("WhileCtrl"), QStringLiteral("Default"), QStringLiteral("Light"),
+            QStringLiteral("Dark"),
+        };
+        for (const QString& s : expectedSpellings)
+            QVERIFY2(spellings.contains(s), qPrintable(s + QStringLiteral(" unreachable to a file")));
+        QVERIFY2(!spellings.contains(QStringLiteral("Custom")),
+                 "Custom is BACK in the file-facing enum table");
+
+        // THE INLINE POSITIVES (car I6's lesson again: zeros over one file mean
+        // nothing if the scan sees nothing anywhere) — the SAME regexes over a
+        // sample line shout:
+        QSet<QString> control;
+        const QString sample = QStringLiteral(
+            "    if (x) return QStringLiteral(\"settings-invented-name\"); // add(\"ghost\")\n");
+        QRegularExpression nameRx(QStringLiteral("\"(settings-[a-z-]+)\""));
+        auto it = nameRx.globalMatch(sample.section(QLatin1String("//"), 0, 0));
+        while (it.hasNext())
+            control.insert(it.next().captured(1));
+        QCOMPARE(control.size(), 1);
+        QVERIFY(control.contains(QStringLiteral("settings-invented-name")));
+        QVERIFY(names.contains(QStringLiteral("settings-missing-file"))); // the scan
+        // SEES the names this machine ships, so the ghost zeros above are a
+        // reading and not a blind regex.
     }
 
     // ================================= GATE 5 car U2 machine U2-2: THE SAVE FACE,

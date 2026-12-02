@@ -78,6 +78,11 @@ class GitFace; // car I5: the read-only git face (a unique_ptr member — the
                // window's own doors below are tst_ide's whole channel, the
                // I0 fwd-decl law riding a fourth time)
 
+class SettingsChain; // GATE 5 car U2-3: the SETTINGS CHAIN reader (a value member;
+                     // the header never sees a QJsonObject or the chain's records —
+                     // the read doors below are tst_ide's whole channel, the I0
+                     // fwd-decl law riding a sixth time)
+
 class RenameMap; // car I6 J2: the rename pairing (same law — the header shows no
                  // qmn::diff type; the pairing is app policy in its own TU, and
                  // this window owns the caps and the three moments it runs)
@@ -183,6 +188,79 @@ public:
     // The close face's SENTENCE — the same one builder the status bar posts (no
     // second sentence factory, the git chrome law again).
     QString closeSummary() const;
+
+    // ---- GATE 5 car U2 machine U2-3: THE SETTINGS CHAIN ------------------------
+    // FOUR LAYERS, the precedence table the car opening froze as DATA (PLAN's Car U2
+    // answer 4, re-stated in this machine's opening record): the VIEW's own defaults
+    // (never absent, the floor, not a file — the template starts from a
+    // default-constructed `EditorSettings`, which the demo's tripwire pins to a fresh
+    // editor's live options()/theme()), then ONE app file
+    // `$XDG_CONFIG_HOME/qmn-ide-demo/settings.json` (or `$HOME/.config/…` when
+    // `XDG_CONFIG_HOME` is unset — the path is hand-built because
+    // `QStandardPaths` would answer a DIFFERENT location than the one approved), then
+    // the project's `.qmn/settings.json`, then an explicit `--settings <file>`. The
+    // reader lives in `src/app/SettingsChain.{hpp,cpp}` and its laws — whole-file
+    // refusal, unknown-key refusal (a DELIBERATE divergence from tasks.json, which
+    // ignores unknown keys), field-by-field merge, five `settings-` refusal names, no
+    // duplicate-key face, no `toX()` coercion, ranges owned by the VIEW — are recorded
+    // there and in PLAN's U2-3 block.
+    //
+    // THE TRIGGERS, the owner's answer 4 as code: the project-open door (and a project
+    // switch, which IS that door) PLUS ONE explicit re-read door raised by the palette.
+    // NEVER a watcher, NEVER a timer, NEVER on a keystroke — car I5's no-watcher stance
+    // and this car's no-timer stance for the session file, both CARRIED BY NAME here.
+    // And the chain NEVER WRITES a settings file: the never-write law car U0 froze for
+    // `.clangd` rides here, pinned as an absence (the scratch tree stays byte-unchanged
+    // after every settings ask).
+    //
+    // THE APPLY LAW: a read chain becomes the window's TEMPLATE — `applySettings`
+    // rides for every tab opened from now on AND for every editor already open (the
+    // gate opening's law), through the EXISTING apply/collect pair — ZERO new view
+    // API. The OUTPUT PANE is deliberately NOT one of those editors: it is app chrome
+    // under its own M19 lock owned by the runner, not a user tab, so a template that
+    // `readOnly: true` would otherwise make the pane's lock un-liftable and a `false`
+    // one would unlock a running task's output. The pane keeps its own posture; the
+    // pin says so out loud rather than leaving it to inference.
+    void setExplicitSettingsFile(const QString& path); // the CLI's --settings layer
+    QString explicitSettingsFile() const;
+    // THE ONE READ: all three file layers, in precedence order, merged field by field
+    // onto the view-default floor, then applied. True = the chain ran and the ASK was
+    // possible; false = the ASK was impossible (an explicit `--settings` file that is
+    // missing or unreadable) — a REFUSED discovered layer does not make the ask
+    // impossible, it runs on the layers below (the table's own column).
+    bool reloadSettings();
+    // THE LAYERS AS DATA (a test NAMES a layer and a status; it never parses prose to
+    // find out what happened — the save/close-face law, spent on the settings chain).
+    // Indices are the precedence order: 0 = app file, 1 = project, 2 = explicit.
+    enum class SettingsLayer { App, Project, Explicit };
+    // `Refused` carries the NAME in settingsLayerRefusalAt(); `Absent` and `Skipped`
+    // carry no refusal at all, because for the two discovered layers ABSENCE IS NOT AN
+    // ERROR (the table's face column) and the explicit layer nobody asked for is not an
+    // event either. The values mirror the reader's own enum; the .cpp maps reader
+    // enum -> window enum through SWITCHES that write out every reader enumerator
+    // (a new reader value fails to compile there — the drift guard; the opening
+    // draft said "static_assert", which cannot span two different scoped enums —
+    // corrected at the site, the live-record way).
+    enum class SettingsStatus { Applied, Absent, Skipped, Refused };
+    int settingsLayerCount() const;
+    SettingsLayer settingsLayerAt(int index) const;
+    SettingsStatus settingsStatusAt(int index) const;
+    QString settingsLayerPathAt(int index) const; // the path the layer ACTUALLY read
+    int settingsFieldCountAt(int index) const;    // fields that layer CONTRIBUTED
+    QString settingsLayerRefusalAt(int index) const;   // "" unless Refused
+    QString settingsLayerReasonAt(int index, int reasonIndex) const; // the per-key/field
+    int settingsLayerReasonCountAt(int index) const;   // counted AND shown
+    // THE SENTENCE, one builder (the git/save/close-summary law). `gitSummary()` is the
+    // model for its CHANNEL too: a read door the CLI prints and the test names, not a
+    // second opinion inside the caret/selection status label — that label is the caret's
+    // face, and neither the git chrome nor the settings chrome belongs in it.
+    QString settingsSummary() const;
+    // How many layers REFUSED (the CLI's "print the refusal into the run's
+    // summary" reading needs a COUNT, not a substring of prose — answer 5).
+    int settingsRefusalCount() const;
+    // The TEMPLATE the window applies to every tab it opens and to every already-open
+    // editor at a re-read (readable so a pin can name WHAT landed, not infer it).
+    QString settingsTemplateSummary() const; // one line, the template's own face
 
     // The Find-in-Files doors (the panel IS the driver; the tst calls
     // these same doors). An empty project root is an honest refusal in
@@ -974,6 +1052,13 @@ private:
     // Key_S EVER, and the mask audit runs as a leg with its negative control that a
     // bare `s` MUST type). The destructive close-without-saving carries NO chord.
     void registerSaveCommands();
+    // GATE 5 car U2-3: the palette's ONE settings row (the re-read door) and the
+    // chain->template plumbing. NO chord for the re-read row: a settings reload is not
+    // destructive, but it is also not something a mistyped keystroke should be able to
+    // do under the cursor — car I5's law cut the other way (a NON-destructive act still
+    // earns its chord only when a user would reach for one, and the row is the face the
+    // record can pin as data).
+    void registerSettingsCommands();
     // The tab label builder (ONE place): `● name` while the tab's document is
     // modified, `name` when clean (answer 5). It rides the DOCUMENT's own
     // modificationChanged signal — the app never re-derives dirtiness — and it is
@@ -1083,6 +1168,37 @@ private:
     QString closeDetail_;                 // the close face's evidence (the tab's name)
     int closeDirtyCount_ = 0;             // the count a refused close NAMED
 
+    // GATE 5 car U2 machine U2-3: the settings chain, behind a fwd-decl like GitFace
+    // and RenameMap before it (the I0 law, a sixth time): the reader's header would
+    // name nothing forbidden — the reader is QtCore-only — but keeping the fwd-decl
+    // keeps the window's OWN record types (below) as the only channel, and tst_ide
+    // drives the chain through the window's read doors exactly like it drives git.
+    std::unique_ptr<SettingsChain> settings_;
+
+    // THE WINDOW'S MIRROR OF THE CHAIN. `SettingsChain::LayerReport` lives in the
+    // reader's TU; this is the window's own copy of the same truth, spelled with the
+    // window's OWN nested enums (a static_assert-free mirror would drift, so the .cpp
+    // maps reader enum -> window enum through switches, and the switch's `default`
+    // arm can never answer with a wrong value silently — every arm is named). One
+    // entry per layer in precedence order; the read doors index it.
+    struct SettingsLayerFace {
+        SettingsLayer layer = SettingsLayer::App;
+        SettingsStatus status = SettingsStatus::Absent;
+        QString path;                    // the path the layer ACTUALLY read (empty =
+                                         // no path computable / never asked)
+        int fields = 0;                  // fields the layer CONTRIBUTED (counted)
+        QString refusal;                 // "" unless Refused; then a `settings-` NAME
+        QStringList reasons;             // the per-key/field truth, counted AND shown
+    };
+    QVector<SettingsLayerFace> settingsFaces_;
+    QString settingsSummaryText_;      // ONE sentence from the reader's OWN summary
+                                       // builder (the one-place law), refreshed at
+                                       // every read; "" = never read
+    EditorSettings settingsTemplate_;    // the TEMPLATE every new tab rides, and what a
+                                         // re-read pushed onto every open editor
+    bool settingsReadOnce_ = false;      // the chain has run at least once (the summary's
+                                         // "цепочка ещё не читалась" face is a FACT this
+                                         // bool carries, not a string to guess at)
     // car I4 state. The runner's process is Qt-parented (the window owns it)
     // and killed by hand in the dtor/closeEvent BEFORE the widgets go away.
     QProcess* taskProc_ = nullptr;
