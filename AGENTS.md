@@ -18,16 +18,19 @@ codegen+packaging+live-ritual ride are tools at discretion, never mandated;
 close records are a paragraph. (2) THE FREEZE NOW COVERS ONLY THE WHEEL FACE —
 the bound types/doors + the `qmn.Monaco` shim stay additive; the C++ API of
 every layer MAY change BREAKING-STYLE with a MAJOR bump + fixing
-`examples/consumer`; wrappability binds only wheel-bound doors (this is what
-un-blocks the grapheme train's mapping primitives). (3) GATE 6 — the next train
-— IS THE OWNER'S TO NAME; the direction is WIDGET-first (the owner's drift
-diagnoses), and the opening record (ordered cars + owner questions in the
-owner's language) still gets written BEFORE any code — briefly now, per (1).**
-The carried seeds: U3/U4 (above), symbol quick-open behind
-`LspHub::requestWorkspaceSymbol`, per-producer diagnostics behind the LspHub/
-tasks coexistence limit, the grapheme train (now UNBLOCKED by decision 2 —
-still awaiting its car in GATE 6), and GATE 3's still-deferred S2/Py. All gate
-records — GATE 1–3 in `PLAN-archive.md`, GATE 4 and GATE 5 in `PLAN.md` — stay
+`examples/consumer`; wrappability binds only doors that GO TO THE WHEEL; a
+C++-only door is free again. (3) **GATE 6 IS OPEN — the WIDGET train, owner-
+named 2027-01-01: ordered cars W0 grapheme clustering (VIEW-only: motion/
+clicks/selection/delete step UAX#29 clusters; offsets + LSP positions STAY
+UTF-16; the train carries its own checked-in UAX#29 table — Qt6 has no public
+cluster API, measured) → W1 East-Asian width (THE GRID RULES: W/F = 2 cells,
+combining 0, ambiguous 1; glyph ink may differ from the cell) → W2 IME (inline
+preedit overlay, buffer-clean, commit = one insertion one undo group). ALL
+THREE ANSWERS FROZEN at the opening record — PLAN's "GATE 6" section, written
+before any code; THE OPEN CAR IS W0.** The carried seeds: U3/U4 (above), symbol
+quick-open behind `LspHub::requestWorkspaceSymbol`, per-producer diagnostics
+behind the LspHub/tasks coexistence limit, and GATE 3's still-deferred S2/Py.
+All gate records — GATE 1–3 in `PLAN-archive.md`, GATE 4–6 in `PLAN.md` — stay
 WHOLE as the layers' design record, not as orders of battle.
 
 - Gate 1 (editor v1) froze the public API at tag `v1.0`; Gate 1.5 (usability

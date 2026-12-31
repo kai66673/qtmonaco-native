@@ -5053,6 +5053,80 @@ questions BEFORE its first code — the gate law, spent three times already.
 
 ---
 
+# GATE 6 — the WIDGET train (opened 2027-01-01, owner decision)
+
+**OPENING RECORD, written before the first line of code** — kept SHORT per the
+owner's ceremony decision (see GATE 5's CLOSED banner).
+
+**WHAT THE OWNER NAMED:** the train is the **WIDGET** — the correction of the
+drift the owner diagnosed at the GATE-5 close. Ordered cars:
+
+1. **W0 — GRAPHEME CLUSTERING.** The cursor truth: today cols/arrows/clicks
+   count UTF-16 units (the README not-implemented record; AGENTS says it in
+   so many words), so "👨‍👩‍👧" (8 units) and combining sequences drift.
+2. **W1 — EAST-ASIAN WIDTH.** Wide glyphs vs the cell grid.
+3. **W2 — IME.** Input-method composition, inline preedit.
+
+**MEASURED BEFORE CODE (two scratch probes in `/tmp/opencode/`, `g6_probe.cpp`
+/ `g6_probe2.cpp`, never committed):**
+- Qt6 has NO public grapheme-cluster API: there is no `<QStringIterator>`
+  header and Arch's Qt 6.12 ships no `qstringiterator_p.h` (both probe
+  attempts failed to compile — the fact that decides W0's shape). So the train
+  carries its OWN UAX#29 extended-grapheme-cluster property table, generated
+  from the UCD once and CHECKED IN (build stays Python-free).
+- The shipped monospace font does not match ANY cell count for wide glyphs
+  (Monospace 11pt, `QT_QPA_PLATFORM=offscreen`): 'm' = 9.000 px, '漢' =
+  15.000 px (1.67 cells, NOT 2), '한' = 13.797, family-emoji = 14.875. Neither
+  "1 cell" nor "2 cells" is ink-true; the choice is which fiction to keep
+  (the answer below keeps the grid's).
+
+**THE OWNER'S ANSWER SET (2027-01-01, all three recommendations taken — FROZEN
+for this train):**
+1. **W0-A — clustering lives in the VIEW only.** Motion (arrows/Home/End),
+   clicks, word-motions, selection READING, backspace/delete step by clusters;
+   **offsets, selection bounds, the buffer, and every LSP/protocol position
+   STAY UTF-16 code units** (the wire position is UTF-16 by definition — car
+   I3's decode path and the fakeserver legs stay untouched); `src/core/`
+   changes NOTHING. A cluster is a cursor-stop property of the view, never a
+   model concept.
+2. **W1-A — THE GRID RULES.** A compiled-in East-Asian-Width table: W/F = 2
+   cells, combining marks = 0, ambiguous = 1 (v1; a knob may come later); the
+   glyph may under/over-paint its cells (ink truth is the font's problem, the
+   hit-test and selection geometry follow the GRID), and the per-line
+   fractional-pixel scheme (VS Code's) is REJECTED for this train — U1's
+   record already measured that machinery's breadth.
+3. **W2-A — INLINE PREEDIT, buffer-clean.** The composition string paints as
+   an overlay at the caret (underline), NEVER enters the document; commit is
+   one ordinary insertion, one undo group; the view answers
+   `inputMethodQuery` (caret rect) — an additive wheel-bound door stays
+   wrappable, the behavior fix itself improves qtmonaco parity (Chromium moves
+   by graphemes; our shim inherits the fix).
+
+**WHAT THE FREEZES STILL BIND (decision 2 of the same day):** the wheel-bound
+doors keep their SIGNATURES (positions stay UTF-16 pairs — the semantics of
+WHERE a door answers may get truer, its types may not move); new C++
+mapping/geometry primitives are FREE (this train is exactly why the freeze was
+moved). Version: a MAJOR package bump only if/when a shipped break happens;
+expect none — W0/W1/W2 are behavior fixes plus additive C++ doors.
+
+**THE MAP W0 WILL WALK (facts the U1 record already measured, still true):**
+`xForCol` clamps at `CodeEditor.cpp:876`, `xInLine` maps `col > laidOut` to
+cell math (:865-869); `positionAt` clamps at :955-961/:980 and to `rp.segEnd`
+(:940); `segIndexOfCol` answers one row PAST the line past EOL (:5458-5469);
+Right-at-EOL wraps (:9676-9681); the core's `offsetOf` clamp
+(TextBuffer.cpp:761-767). The U1 DEFERRAL stands (virtual space is not in this
+train); U1's traps are W0's map anyway because both touch the same column math.
+
+**THE CEREMONY FOR THIS TRAIN (owner decision, repeated here where cars will
+read it):** a car closes on a clean build + green full ctest. Pins ride (the
+layer's tests still pin faces — that is what green MEANS), but mutation-
+control batches, RECORD blocks, and the full close ride are at discretion.
+Each CAR still gets a few-line opening record with its semantics questions to
+the owner in the owner's language before code; here the train-level answers
+above already froze the big three.
+
+---
+
 ## Top risks
 
 > NOTE (2026-11-30): this is the ORIGINAL pre-Gate-1 risk list, kept verbatim as
