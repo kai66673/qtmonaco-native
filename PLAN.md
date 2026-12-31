@@ -2972,6 +2972,51 @@ call is made by the codegen log, never by intent.
 
 # GATE 5 — the USE train (opened 2026-11-30, owner decision)
 
+**GATE 5 CLOSED 2027-01-01 AT v1.22.0 — OWNER DECISION, answered the day car U2
+closed.** The scorecard: U0 CLOSED at 1.21.0; U1 DEFERRED at its own opening
+(2026-11-30, zero code); U2 CLOSED at 1.22.0 (U2-1..U2-4, LEDGER catch #6 closed
+with it). **U3 (the diff TAB) and U4 (blame) were NOT opened and are demoted to
+SEEDS** — what they will stand on is already built and recorded (the exported
+`qmn::diff`, the view's diff mode, the `--diff` trio in `qmn-demo`, the
+alignment rows); they join the carried seeds (symbol quick-open behind
+`LspHub::requestWorkspaceSymbol`, per-producer diagnostics, the S2/Py deferral).
+The gate's records above stay WHOLE — read them for what the layers actually do,
+not as orders of battle.
+
+**THREE OWNER DECISIONS STAMPED AT THIS CLOSE (2027-01-01, in answer to the
+re-plan questions — these GOVERN from here; every older ceremony law quoted in
+the gate records below is HISTORY of how closed cars ran, not a rule any more):**
+
+1. **«Закрыть GATE 5 сейчас»** — the gate closes with U3/U4 unopened (above).
+2. **«Тотальный минимум» — the close ritual is now: a clean build + a green
+   full ctest. That is the gate.** Mutation controls, the RECORD blocks, the
+   four-literal bump + wheel rebuild + codegen audit + packaging smoke + the
+   live clangd/`--git-report` rituals become TOOLS AT DISCRETION, spent where
+   the change touches what they watch (a wheel crossing still needs a wheel; a
+   public-surface change still needs eyes on it), never a mandated batch. Close
+   records: facts + numbers + traps, a paragraph, not pages. (What the heavy
+   ritual historically caught is recorded honestly in the gate records —
+   vacuous pins, impostor faces — and the owner read that price before cutting
+   it; if a class of defect starts biting again, the tool is still there.)
+3. **«Заморозить только wheel-лицо»** — THE FREEZE MOVES FROM THE C++ API TO
+   THE WHEEL: what is frozen and additive-only is the WHEEL-BOUND surface (the
+   bound types/doors + the `qmn.Monaco` shim — Python consumers hold a
+   contract). The C++ `qmn::core`/`qmn::view`/`qmn::diff`/`qmn::glue`/… APIs
+   MAY change BREAKING-STYLE, with a MAJOR package bump and the
+   `examples/consumer` smokes fixed at the break. The wrappability rules bind
+   only doors that GO TO THE WHEEL; a C++-only door is free again — which is
+   exactly what un-blocks the grapheme train's new mapping primitives (the
+   freeze was strangling it; see the U1 record and the README not-implemented
+   record). Version literals: bump on release; the wheel/pydemo pair only when
+   a wheel ships.
+
+**GATE 6 IS THE OWNER'S TO NAME** — the direction came out of the owner's three
+drift diagnoses (the process heavier than the product; the project drove into
+the IDE instead of the widget; the freezes were choking the product): a
+WIDGET-focused train. Its opening record (ordered cars + semantics questions to
+the owner, in the owner's language) is written BEFORE any code for it, per the
+standing law — and per decision 2 it will be short.
+
 **OPENING RECORD, written before the first line of code** (the law every gate
 here obeyed; GATE 4's close froze the ledger with NO open entry, and this
 opening already earned its first catch — see the LEDGER section — so the rule

@@ -5,33 +5,30 @@ Native code editor widget for Qt6, built from scratch on a raw `QWidget`
 QPlainTextEdit, no Chromium. Long-term hobby project; roadmap in `README.md`,
 phased plan in `PLAN.md`, shipping history in `CHANGELOG.md`.
 
-## Current state (v1.22.0 — GATE 3 CLOSED 2026-11-28 with S2/Py DEFERRED
-by owner decision; GATE 4 (the IDE dogfood train) CLOSED 2026-11-29 AT TAG
-`v1.20.0` (cars I0…I6 complete as ordered, all five GATE-4 ledger catches closed).
-**GATE 5 IS OPEN — the owner NAMED the train USE on 2026-11-29 and its opening
-record (2026-11-30) is the "USE train" section of `PLAN.md`: ordered cars U0 inlay
-display-mode + paint policy (CLOSED 2026-11-30 at 1.21.0 — see the U0 bullet)** →
-**U1 virtual space (DEFERRED BY THE OWNER AT ITS OWN OPENING, 2026-11-30, zero code
-written — see the U1 bullet)** → **U2 settings + session + the save face (CLOSED
-2027-01-01 AT 1.22.0 — all four machines landed in the cost-law order: U2-1 the
-language FACTORY registry, U2-2 the SAVE face, U2-3 the SETTINGS chain, U2-4 the
-SESSION; LEDGER CATCH #6 (no save face, every tab opens dirty) RECORDS CLOSED AT
-THE CAR'S CLOSE, its line-ending finding carried on as a NAMED ABSENCE — see the
-U2 bullets below)** → U3 the diff TAB and U4 blame per-tab mode, BOTH UNOPENED.
-**BUT THE TRAIN'S CONTINUATION IS THE OWNER'S QUESTION, NOT THESE RECORDS':
-at the U2 close (2027-01-01) the owner named three drift diagnoses (the process
-heavier than the product; the project drove into the IDE instead of the widget;
-the freeze laws are choking the product) and chose «Закрыть U2 и пересобрать
-план» — whether U3/U4 run as ordered or GATE 5 closes early for a widget-focused
-train is the owner's ANSWER PENDING at the time of this writing. Do NOT start
-U3/U4 work before the owner answers; the next car's opening record (semantics
-questions to the owner, in the owner's language) still must be written BEFORE any
-code for it — the gate law rides whichever train wins; GATE 1–3
-records now live in `PLAN-archive.md` (moved WHOLE at the 2026-11-30 split)** —
-the seeds not taken into USE stay carried by the records (symbol quick-open behind
-`LspHub::requestWorkspaceSymbol`, per-producer diagnostics behind the LspHub/tasks
-coexistence limit, the grapheme train — still owner-excluded, and GATE 3's
-still-deferred S2/Py).
+## Current state (v1.22.0 — **GATE 4 CLOSED 2026-11-29 at `v1.20.0`; GATE 5 —
+the USE train — CLOSED 2027-01-01 AT v1.22.0 by owner decision**: U0 CLOSED at
+1.21.0, U1 DEFERRED at its opening, U2 CLOSED at 1.22.0 (all four machines;
+LEDGER catch #6 CLOSED with the car; its line-ending finding stays a NAMED
+ABSENCE); U3 the diff tab and U4 blame were NOT opened and are demoted to seeds
+— the full close record + the three owner decisions are the CLOSED banner at
+the top of `PLAN.md`'s GATE 5 section). **THE THREE GOVERNING OWNER DECISIONS
+(2027-01-01): (1) ceremony = TOTAL MINIMUM — a clean build + green full ctest
+is the whole close gate; mutation controls / RECORD blocks / the full wheel+
+codegen+packaging+live-ritual ride are tools at discretion, never mandated;
+close records are a paragraph. (2) THE FREEZE NOW COVERS ONLY THE WHEEL FACE —
+the bound types/doors + the `qmn.Monaco` shim stay additive; the C++ API of
+every layer MAY change BREAKING-STYLE with a MAJOR bump + fixing
+`examples/consumer`; wrappability binds only wheel-bound doors (this is what
+un-blocks the grapheme train's mapping primitives). (3) GATE 6 — the next train
+— IS THE OWNER'S TO NAME; the direction is WIDGET-first (the owner's drift
+diagnoses), and the opening record (ordered cars + owner questions in the
+owner's language) still gets written BEFORE any code — briefly now, per (1).**
+The carried seeds: U3/U4 (above), symbol quick-open behind
+`LspHub::requestWorkspaceSymbol`, per-producer diagnostics behind the LspHub/
+tasks coexistence limit, the grapheme train (now UNBLOCKED by decision 2 —
+still awaiting its car in GATE 6), and GATE 3's still-deferred S2/Py. All gate
+records — GATE 1–3 in `PLAN-archive.md`, GATE 4 and GATE 5 in `PLAN.md` — stay
+WHOLE as the layers' design record, not as orders of battle.
 
 - Gate 1 (editor v1) froze the public API at tag `v1.0`; Gate 1.5 (usability
   train M20–M24) closed 2026-11-12 at tag `v1.5.0`; **GATE 2 CLOSED
@@ -1126,7 +1123,14 @@ steps PROBE-OK on clangd 23.1.5) →
   trap, hit and known) and pydemo's headless smoke green, and the `--git-report`
   ritual re-ran over this repo with the rename face honest (the app's own files
   now in the exclusion list).
-- The frozen surface widens **only additively** (Gate 1.5 precedent): no new
+- **OWNER DECISION 2027-01-01 REPLACES THIS BULLET'S SCOPE (see "Current
+  state"): the additive-only freeze binds ONLY the WHEEL face — the bound
+  types/doors + the `qmn.Monaco` shim. The C++ API of any layer may change
+  BREAKING-STYLE with a MAJOR package bump and `examples/consumer` fixed at
+  the break; new mapping/geometry primitives are allowed in C++ (the wheel-
+  bound half stays wrappable + additive). The rest of this bullet is HISTORY
+  of how closed cars worked the old law.** The frozen surface widened **only
+  additively** (Gate 1.5 precedent): no new
   view mapping/geometry primitives. **GATE 4 LEDGER catch #1 (car I1,
   2026-11-28) made the first such widening actually NEEDED:
   `CodeEditor::setSelection(anchor, caret)` moved from PRIVATE to PUBLIC**
