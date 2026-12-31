@@ -63,6 +63,17 @@ qt_add_library(qmn_ide_app STATIC
     # settings file: this machine adds zero write face to the product at all.
     SettingsChain.cpp
     SettingsChain.hpp
+    # GATE 5 car U2 machine U2-4: the SESSION FILE — `<root>/.qmn/session.json`, the ONE
+    # file this app writes under `.qmn/`, in its OWN TU for the same reason GitFace,
+    # RenameMap and SettingsChain are their own: the `session-` refusal vocabulary lives
+    # in ONE translation unit, and the window's header carries only the reader's value
+    # records so tst_ide drives the session through the WINDOW's doors and never names a
+    # session record (the I0 fwd-decl law, a seventh time). QtCore only: the reader and
+    # writer take plain records plus dock bytes and touch no widget, no view object and
+    # no window type — the WINDOW owns the policy (which tabs, when, which cap), this TU
+    # owns the file and its faces.
+    SessionFile.cpp
+    SessionFile.hpp
     # GATE 5 car U2: `EditorSettings.cpp` (the TEMPLATE's home — the font recipe,
     # apply/collect pair) now compiles into BOTH app static libs: the demo's dialog
     # always asked it, and U2-3's settings chain + IdeWindow's ctor ask it from the

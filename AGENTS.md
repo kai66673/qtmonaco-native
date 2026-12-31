@@ -5,41 +5,28 @@ Native code editor widget for Qt6, built from scratch on a raw `QWidget`
 QPlainTextEdit, no Chromium. Long-term hobby project; roadmap in `README.md`,
 phased plan in `PLAN.md`, shipping history in `CHANGELOG.md`.
 
-## Current state (v1.20.0 — GATE 3 CLOSED 2026-11-28 with S2/Py DEFERRED
-by owner decision; **GATE 4 (the IDE dogfood train) CLOSED 2026-11-29 AT TAG
-`v1.20.0`** — the owner ANSWERED the I6-close question that day: **the gate CLOSES,
-no car I7 is opened**. Cars I0+I1 CLOSED at 1.15.0, car I2 at 1.16.0, car I3 at
-1.17.0, car I4 at 1.18.0, car I5 at 1.19.0, car I6 at 1.20.0: the ORDERED train
-I0…I6 is COMPLETE as ordered and the LEDGER has NO open entry (its five catches all
-closed — `setSelection`, `startList`/`fileListed`, the `qmn::diff` promotion,
-`baseMarksPending`, the wheel's diff-link shape). **GATE 5 IS OPEN — the owner
-NAMED the train USE on 2026-11-29 and its opening record (2026-11-30) is the
-"USE train" section of `PLAN.md`: ordered cars **U0 inlay display-mode + paint
-policy (CLOSED 2026-11-30 at 1.21.0 — see the U0 bullet below)** → **U1 virtual
-space (DEFERRED BY THE OWNER AT ITS OWN OPENING, 2026-11-30, zero code written —
-see the U1 bullet below)** → U2 settings (app file + `.qmn/settings.json`, with
-LEDGER catch #6: THE IDE HAS NO SAVE FACE AND EVERY TAB OPENS DIRTY — **THE OPEN
-CAR, OPENED 2026-12-01 WITH ITS OPENING RECORD WRITTEN BEFORE ANY CODE, AND ITS
-FIRST MACHINE U2-1 (THE LANGUAGE FACTORY REGISTRY) CLOSED THE SAME DAY AND MACHINE
-U2-2 (THE SAVE FACE — catch #6's ANSWER — plus the close guards) CLOSED 2026-12-02,
-WITH **U2-3 (THE SETTINGS CHAIN) AS THE OPEN MACHINE — ITS OPENING RECORD
-(PLAN's U2-3 block, 2026-12-02) WAS WRITTEN BEFORE ANY U2-3 CODE, re-states the car
-opening's precedence table, adds the font-equality and JSON-kind facts its probe
-measured, names the U0-cycle-row ↔ settings-file interaction as a TEMPLATE-then-live-
-act law, and puts SIX semantics questions to the OWNER — ALL SIX ANSWERED THE SAME
-DAY («Принимаю все 6 рекомендации»), the ANSWER SET stamped at that block's own site,
-plus the machine's OWN measured face decisions (the `$HOME/.config` fallback when
-`$XDG_CONFIG_HOME` is unset, why `QStandardPaths` is NOT used, JSON's single numeric
-kind and its silent `toX()` coercions the reader must refuse, why a DUPLICATE key gets
-NO refusal name because JSON has no duplicate face, and the one-prefix
-`settings-`/five-name refusal vocabulary)**; catch #6 stays OPEN until the
-CAR closes, and U2-2's line-ending finding is recorded there as a NAMED ABSENCE — see
-the U2 bullets below**) → U3 the
-diff TAB (blame and the diff panel are owner-LIFTED exclusions at this opening)
-→ U4 blame per-tab mode. Read that opening record before any USE work, AND
-write the NEXT car's opening record (semantics questions to the owner) BEFORE
-any code for it — the U0 opening record's own law, now spent once and riding
-the train; GATE 1–3
+## Current state (v1.22.0 — GATE 3 CLOSED 2026-11-28 with S2/Py DEFERRED
+by owner decision; GATE 4 (the IDE dogfood train) CLOSED 2026-11-29 AT TAG
+`v1.20.0` (cars I0…I6 complete as ordered, all five GATE-4 ledger catches closed).
+**GATE 5 IS OPEN — the owner NAMED the train USE on 2026-11-29 and its opening
+record (2026-11-30) is the "USE train" section of `PLAN.md`: ordered cars U0 inlay
+display-mode + paint policy (CLOSED 2026-11-30 at 1.21.0 — see the U0 bullet)** →
+**U1 virtual space (DEFERRED BY THE OWNER AT ITS OWN OPENING, 2026-11-30, zero code
+written — see the U1 bullet)** → **U2 settings + session + the save face (CLOSED
+2027-01-01 AT 1.22.0 — all four machines landed in the cost-law order: U2-1 the
+language FACTORY registry, U2-2 the SAVE face, U2-3 the SETTINGS chain, U2-4 the
+SESSION; LEDGER CATCH #6 (no save face, every tab opens dirty) RECORDS CLOSED AT
+THE CAR'S CLOSE, its line-ending finding carried on as a NAMED ABSENCE — see the
+U2 bullets below)** → U3 the diff TAB and U4 blame per-tab mode, BOTH UNOPENED.
+**BUT THE TRAIN'S CONTINUATION IS THE OWNER'S QUESTION, NOT THESE RECORDS':
+at the U2 close (2027-01-01) the owner named three drift diagnoses (the process
+heavier than the product; the project drove into the IDE instead of the widget;
+the freeze laws are choking the product) and chose «Закрыть U2 и пересобрать
+план» — whether U3/U4 run as ordered or GATE 5 closes early for a widget-focused
+train is the owner's ANSWER PENDING at the time of this writing. Do NOT start
+U3/U4 work before the owner answers; the next car's opening record (semantics
+questions to the owner, in the owner's language) still must be written BEFORE any
+code for it — the gate law rides whichever train wins; GATE 1–3
 records now live in `PLAN-archive.md` (moved WHOLE at the 2026-11-30 split)** —
 the seeds not taken into USE stay carried by the records (symbol quick-open behind
 `LspHub::requestWorkspaceSymbol`, per-producer diagnostics behind the LspHub/tasks
@@ -1067,6 +1054,78 @@ steps PROBE-OK on clangd 23.1.5) →
   Release), touched NO binding, NO installed header and NO public view API. **U2-4
   IS THE OPEN MACHINE** — its opening record (owner questions in the owner's
   language) BEFORE any U2-4 code.
+- **CAR U2 MACHINE U2-4 CLOSED 2027-01-01 — THE SESSION, and CAR U2 CLOSED with
+  it (1.22.0). LEDGER CATCH #6 RECORDED CLOSED at the car's close** (the save face
+  shipped at U2-2; the flip pair pinned both ways at `u2A`; the line-ending finding
+  stays catch #6's named continuation — nothing in the app knows a document's
+  original line endings). `src/app/SessionFile.{hpp,cpp}` is the FOURTH QtCore-only
+  app face TU (the `GitFace`/`SettingsChain` precedent): it owns the FILE and the
+  seven-name `session-` vocabulary (`refusalNames()` as a door, u2AB's
+  comment-stripping SET-equality scan as DATA, the four stage names +
+  `session-permission` refused as PRODUCER-LESS — a name with no producer stays
+  out); the window owns the POLICY and the sentences. Write is ATOMIC (`QSaveFile`,
+  U2-2's shape) with ONE write name. **THE SWITCH FACE (owner 1-B + Ф1):
+  `openProject` now RETURNS A BOOL and the leaving root's tabs CLOSE** — read →
+  attach its report (a switch refusing while ALSO finding a broken file shows BOTH
+  faults) → per-ask counter resets (the author's, NOT the applier's — C-U28's
+  repaired leg: the refused-ask shape is the ONLY one that separates the sites) →
+  the closing set named by ONE rule (same-root = identity round trip off the LIVE
+  strip; applied read = the list; refused read = the STRUCTURAL rule, degradation
+  NAMED — C-U4) → the `switch-dirty` guard WITH THE COUNT (C-U6/C-U8/C-U9 all die
+  in u2T; nothing mutates on a refusal) → the leaving root's file written from its
+  still-standing tabs (a write refusal NEVER blocks the switch — C-U18) → closing
+  DESCENDING over SAVED indexes (the drill's own loop-vs-saved-index defect, with
+  teeth) → dock block BEFORE tabs BEFORE git (the viewport is the docks' size —
+  the anchor arithmetic belongs to the dock layout that already happened). THE
+  RESTORE spends catch #1's `setSelection` (ZERO new view API): caret FIRST, dirty
+  tabs' carets NEVER moved (C-U12), then `revealAt(stored + 1, NearTop)` — the +1
+  is the measured compensation (Ф3), pinned, not reasoned; the stored active is
+  focused LAST (C-U13). THE CAP (`kSessionMaxTabs = 16`, `setSessionMaxTabsForTest`)
+  bites on BOTH sides, counts its excess, and is NOT a refusal (C-U14b's ghost
+  `session-cap` trips u2V AND u2AB); the write side keeps ACTIVE inside its list
+  (C-U14: keep the pointer over a dropped row and the app POISONS its own artifact
+  — died at TWO pins). THE WRITE POLICY's pair: NO file for a never-tabbed project,
+  but an EXISTING file IS rewritten from an empty strip — a stale list is a lie.
+  `closeEvent` writes AFTER its dirty guard (why a session never stores a caret
+  into an unsaved buffer); a write failure never blocks the close. THE EXCLUSION
+  (owner 2-A) is ONE name from the reader's OWN path door: tree PAINT (`app-file`
+  = an explicitly EMPTY color-table entry) + PAIRING CANDIDATE POOL (the opening's
+  measured poisoning), BEFORE the status lookup so the collapsed-directory
+  inheritance obeys it; the STATUS MAP keeps git's `??` truth and the gutter is
+  NOT suppressed — both pinned as named absences (u2AA). **THE REAL SHIPPED DEFECT
+  THIS MACHINE FOUND: the `outside-repo` IMPOSTOR for root-level DOT-PATHS** —
+  car I5's leading-dot guard in `GitFace::relativeToRepo` read every `.qmn/…`,
+  `.gitignore`, `.clangd` as a climb-out; it sat unseen since I5 because NO car
+  had ever armed a base for a root-level dot-path, and U2-4 is the first car that
+  makes the app WRITE `<root>/.qmn/session.json` — u2AA asked and got a LIE. The
+  fix (Qt's spelling: an escape is `../…` or bare `..`) landed on BOTH halves;
+  C-U21 restores the dot guard (dies at leg b), C-U32 half-fixes it (dies at the
+  SYMLINK leg) — the pair proving the fix got NARROWER, not wider. **THE CONTROL
+  RITUAL: TWENTY-EIGHT named, TWENTY-SIX with teeth** (witnesses
+  `/tmp/opencode/u24-controls-run{1,2,3}.log`, driver `u24_controls.py`, anchors
+  asserted-exactly-once, green baselines before AND after; the RECORD block ends
+  `tst_ide.cpp`), TWO honest retirements named — C-U26 (Qt 6.12 auto-unique-names
+  unnamed docks: the stream cannot see the law, the four names pinned as DATA) and
+  C-U29b (the applier's reset is REDUNDANT behind the author's — belt-and-braces
+  recorded as such) — and the batch's best find C-U28 SURVIVED twice until the PIN
+  was REPAIRED with u2X's refused-ask leg, the one shape that reads WITHOUT
+  applying; C-U14b's compile death and C-U15/C-U27's wrong-slot targets were
+  harness fixes, re-ran with teeth. `ide_main` honors the refusal (CLI exits 1 —
+  the `--git-report` posture). `tst_ide` grew **91 → 102 passed / 0 failed / 0
+  skipped** (eleven `u2R…u2AB` slots; shake clean: repeat-until-fail + five
+  standalone runs); the DEBUG-DRIFT law re-paid its rent (the cache read Debug —
+  the exact U2-3 fuzzy-incident class — reconfigured to Release BEFORE any timing
+  was read). U2-4 moved NO view/glue face: the codegen audit read BOTH ways is
+  BYTE-IDENTICAL against the U0-close worktree (generated 67/67 files, rejected
+  1825/1825, md5 `975010bc48b142a8c1716d2b178da032`, ZERO diff/app lines — the
+  never-tagged v1.21.0 substitute recorded), the live clangd probe re-ran
+  PROBE-OK 14 steps, ctest STAYS TEN at 10/10 (136.27 s at the 1.22.0 tree), the
+  packaging smoke ran three consumer legs green with ZERO `internal_diff` hits,
+  the wheel rebuilt at 1.22.0 (smoke + parity green, Qt delta empty) with pydemo's
+  FOURTH literal re-pointed (`uv lock --upgrade-package qmn-native` — the hash
+  trap, hit and known) and pydemo's headless smoke green, and the `--git-report`
+  ritual re-ran over this repo with the rename face honest (the app's own files
+  now in the exclusion list).
 - The frozen surface widens **only additively** (Gate 1.5 precedent): no new
   view mapping/geometry primitives. **GATE 4 LEDGER catch #1 (car I1,
   2026-11-28) made the first such widening actually NEEDED:

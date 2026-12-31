@@ -326,14 +326,36 @@ QString GitFace::relativeToRepo(const QString& absPath, QString* face) const
     // outside, the CANONICAL test is asked before the refusal, because a repo
     // reached through a symlink has two spellings of the same tree and
     // "outside-repo" would be a lie about a file that is plainly in it.
+    // THE OUTSIDE TEST, CORRECTED AT THIS MACHINE'S DRILL (GATE 5 car U2 machine U2-4),
+    // and the correction is a REAL SHIPPED DEFECT that a pin caught, not a review catch.
+    // The guard shipped with car I5 read `!rel.startsWith(QLatin1Char('.'))` — "a leading
+    // dot means the path climbed out of the repository". It does not. `QDir::relativeFilePath`
+    // spells a CHILD of the current directory with a leading dot whenever the path's FIRST
+    // COMPONENT starts with one: `.qmn/session.json`, `.gitignore`, `.clangd`,
+    // `.editorconfig`, `.qmn/lsp.json` are all plainly INSIDE the tree, and every one of
+    // them was answered `outside-repo` — the impostor face car I5 named for exactly this
+    // class («an unearned repository verdict about the user's tree is exactly the invention
+    // this car refuses»). The defect sat unnoticed since car I5 because nothing in this
+    // project ever armed a base for a root-level dot-path: machine U2-4 is the first car
+    // that makes the app WRITE `<root>/.qmn/session.json`, and `u2AA`'s base-arming leg
+    // asked the question for the first time and got a LIE.
+    // Qt spells a REAL escape as `../…` or a bare `..`, so THAT is the test, and the
+    // canonical (symlink) half of the pair gets the SAME reading — half a fix would leave
+    // the second reading wrong. A bare `.` (the repository root itself, or a path that
+    // cleans to it) is not an escape and gets no face of its own: no call site in this app
+    // asks about a directory, and a name with no producer is the class of name this
+    // project refuses, so the vocabulary does NOT grow here.
+    auto escapes = [](const QString& r) {
+        return r == QLatin1String("..") || r.startsWith(QLatin1String("../"));
+    };
     QString rel = QDir(repoRoot_).relativeFilePath(clean);
-    if (!rel.startsWith(QLatin1Char('.')))
+    if (!escapes(rel))
         return rel;
     if (repoInfo.exists() && pathInfo.exists()) {
         const QString canonical =
             QDir(repoInfo.canonicalFilePath())
                 .relativeFilePath(pathInfo.canonicalFilePath());
-        if (!canonical.startsWith(QLatin1Char('.')))
+        if (!escapes(canonical))
             return canonical;
     }
     *face = kFaceOutside;

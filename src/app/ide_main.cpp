@@ -145,7 +145,28 @@ int main(int argc, char* argv[])
         // into the session and setLspEnabled replays the already-read
         // config (the demo reads config at ctor time; the IDE knows its
         // root earlier and folds at the root door).
-        window.openProject(info.absoluteFilePath());
+        // GATE 5 car U2 machine U2-4: the project door can now REFUSE, and the CLI must
+        // honor that (the door used to be `void`). At STARTUP it cannot: the switch
+        // refuses only while a tab it would close is DIRTY, and a startup has no tabs at
+        // all — so this branch is the door's contract, not a routine event, and it stays
+        // because a door that ignores its own refusal is a door that lies. Exit 1 is the
+        // `--git-report` "the ask was impossible" face.
+        if (!window.openProject(info.absoluteFilePath())) {
+            fprintf(stderr, "qmn-ide-demo: project switch refused: %s\n",
+                    window.sessionSummary().toLocal8Bit().constData());
+            return 1;
+        }
+        // THE SESSION FACE, printed exactly when it has something to say (U2-3's
+        // answer-5 posture, re-spent: the CLI reads the SAME door as the palette and the
+        // status bar, a REFUSAL prints, and the exit code stays the RUN's own — a broken
+        // session file is not the reason a report did not run. Absence is NOT printed: a
+        // project that was never opened has no session file, and printing that on every
+        // real run is noise, not truth.)
+        if (!window.sessionReadFace().isEmpty() || !window.sessionWriteFace().isEmpty()
+            || !window.sessionStateFace().isEmpty() || window.sessionTabsSkipped() > 0
+            || window.sessionCapSkippedRead() > 0 || window.sessionCapSkippedWrite() > 0) {
+            fprintf(stderr, "%s\n", window.sessionSummary().toLocal8Bit().constData());
+        }
         // Answer 5's PRINT half, as a DOOR not a substring: the CLI modes read the
         // chain at the SAME one door, and a REFUSAL prints into the run's output —
         // the exit code stays the run's own. `settingsRefusalCount()` is the count
@@ -244,6 +265,14 @@ int main(int argc, char* argv[])
         // summary owns the output and settings prose rides out only when it has a
         // name to carry.
         fprintf(stderr, "%s\n", window.settingsSummary().toLocal8Bit().constData());
+        // GATE 5 car U2-4: THE SESSION LINE, printed UNCONDITIONALLY like the settings
+        // line for the SAME reason — a report that prints nothing leaves "read and
+        // found nothing" indistinguishable from "never read". This face matters to the
+        // REPORT specifically: the project door just WROTE `.qmn/session.json` into the
+        // tree the report describes, so the report's own status rows now contain a file
+        // this app made, and the line right above them says so out loud instead of
+        // leaving a reader to wonder where the row came from.
+        fprintf(stderr, "%s\n", window.sessionSummary().toLocal8Bit().constData());
         fprintf(stderr, "%s\n", window.gitSummary().toLocal8Bit().constData());
         const QStringList listed = window.gitStatusPaths();
         int printed = 0;

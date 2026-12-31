@@ -10,6 +10,12 @@
                              // (the GitFace/RenameMap law, a third time: the refusal
                              // vocabulary `settings-*` lives in ONE TU, and this
                              // window is its only owner)
+#include "SessionFile.hpp" // GATE 5 car U2 machine U2-4: the SESSION file reader/writer
+                           // (the same law a fourth time: the `session-` vocabulary lives
+                           // in ONE TU, the window owns the POLICY, and the header names
+                           // none of this reader's records — its mirror structs are the
+                           // window's own, so a test cannot name a session record even by
+                           // accident)
 #include "fuzzy/FuzzyMatcher.hpp"
 #include "glue/LspHub.hpp"
 #include "glue/ProjectSession.hpp"
@@ -209,6 +215,27 @@ QString noOpenTabFace()
     return QStringLiteral("Нет открытой вкладки");
 }
 
+// GATE 5 car U2 machine U2-4: THE SESSION STATUS WORDS — the reader's enum turned into
+// the WORD a pin names. One switch, EVERY reader enumerator written out on purpose (the
+// car U2-3 drift guard re-spent: a new reader state fails to compile HERE rather than
+// falling through to a default that would pose as a reading). The words are face
+// vocabulary, not prose: `sessionReadStatus()`/`sessionWriteStatus()` hand them out and
+// `tst_ide` compares them as strings, exactly as it compares the `save-`/`close-`/
+// `settings-` names. `session-absent` is deliberately NOT a refusal name (the settings
+// table's face column: absence is a STATUS), and the ghost-name leg keeps it out.
+QString sessionStatusWord(SessionFile::Status status)
+{
+    switch (status) {
+    case SessionFile::Status::Absent: return QStringLiteral("absent");
+    case SessionFile::Status::Applied: return QStringLiteral("applied");
+    case SessionFile::Status::Refused: return QStringLiteral("refused");
+    case SessionFile::Status::Written: return QStringLiteral("written");
+    case SessionFile::Status::WriteRefused: return QStringLiteral("write-refused");
+    }
+    return QStringLiteral("unknown"); // unreachable while the enum is what it is; named
+                                      // so the switch above stays the whole reading
+}
+
 } // namespace
 
 IdeWindow::IdeWindow(QWidget* parent)
@@ -277,6 +304,14 @@ IdeWindow::IdeWindow(QWidget* parent)
             openFile(path);
     });
     auto* projectDock = new QDockWidget(QStringLiteral("Проект"), this);
+    // THE OBJECT NAME IS LOAD-BEARING, not decoration, and it joined this dock at car
+    // U2 machine U2-4 for one reason: `QMainWindow::saveState()` keys each dock by its
+    // objectName, and an unnamed dock gets a warning plus a state entry that
+    // `restoreState()` cannot find again. The session file's `window` block IS that
+    // stream (owner answer 3: tabs + `saveState()`), so an unnamed dock would be saved
+    // as a fact and restored as a guess. Names are stable for the same reason the file
+    // format's version is: renaming one retires every old session's dock block.
+    projectDock->setObjectName(QStringLiteral("qmn.dock.project"));
     // car I5's LOUD face, the outline label's shape: the project dock carries
     // its OWN truth line, because the SHARED status bar is not a dock's home
     // (tst_ide's project-message pin from car I3 is the reason this never
@@ -304,6 +339,11 @@ IdeWindow::IdeWindow(QWidget* parent)
     // result tree (file groups, matched-LINE leaves — a leaf row is one
     // activateSearchResult target).
     searchDock_ = new QDockWidget(QStringLiteral("Поиск по проекту"), this);
+    searchDock_->setObjectName(QStringLiteral("qmn.dock.search")); // the SAME load-
+    // bearing name law as the project dock (car U2-4): `saveState` keys a dock by its
+    // objectName and `restoreState` looks it up by that key, so an unnamed dock is a
+    // dock whose saved geometry cannot be found again — and the session file's `window`
+    // block is exactly that stream
     auto* searchPanel = new QWidget(searchDock_);
     auto* searchLayout = new QVBoxLayout(searchPanel);
     auto* queryRow = new QHBoxLayout();
@@ -512,6 +552,9 @@ IdeWindow::IdeWindow(QWidget* parent)
     // wrap ON because a build line is long; line numbers OFF because a log's
     // line numbers mean nothing.
     outputDock_ = new QDockWidget(QStringLiteral("Вывод задач"), this);
+    outputDock_->setObjectName(QStringLiteral("qmn.dock.output")); // the same name law
+    // (car U2-4), and here it matters twice: the pane is a REAL editor whose geometry a
+    // person may have resized on purpose
     {
         auto* panel = new QWidget(outputDock_);
         auto* lay = new QVBoxLayout(panel);
@@ -648,13 +691,198 @@ void IdeWindow::closeEvent(QCloseEvent* event)
                 // (car I4's death rides an ACCEPTED close only, and the user who sees
                 // "не закрывается" still has their build going)
     }
+    // GATE 5 car U2 machine U2-4: THE SESSION WRITE AT THE CLOSE. It sits AFTER the
+    // dirty guard above, which is the whole reason a written session can assume an ALL-
+    // CLEAN tab set — machine U2-2's guard already refused to close a single dirty tab,
+    // so the file never stores a caret into an unsaved buffer (the law PLAN's U2-4
+    // opening record wrote BEFORE the code). It sits BEFORE the task kill so the task's
+    // own death testimony is the last word in the status channel, and it can fail:
+    // `session-write-failed` is a face the read doors carry, and a close is never
+    // blocked by it — refusing to let a window close because its session file would not
+    // write would make the file the master of the user.
+    writeSessionFile();
     killRunningTask();
     event->accept();
 }
 
-void IdeWindow::openProject(const QString& dirPath)
+bool IdeWindow::openProject(const QString& dirPath)
 {
-    projectRoot_ = QDir(dirPath).absolutePath();
+    const QString newRoot = QDir(dirPath).absolutePath();
+
+    // ======== GATE 5 car U2 machine U2-4: THE SESSION HALF OF THIS SAME DOOR ========
+    // The one-door law this window has held since car I0 (the tree, the pool, the
+    // outline, the git face, the tasks file and — since U2-3 — the settings chain ALL
+    // re-arm here and nowhere else) now carries its tab memory too. Four laws, each the
+    // owner's answer at this machine's opening (2026-12-03), and the ORDER of this
+    // function is the face:
+    //
+    //  1. NOTHING MUTATES BEFORE THE GUARD (Ф1-a). The switch CLOSES tabs; closing a
+    //     dirty tab without an ask is exactly the act machine U2-2's guard refuses, and
+    //     v1 has no modal asker — so THE REFUSAL IS THE ASK: `switch-dirty` plus the
+    //     COUNT, and no write, no close, no tree change. (THE READ IS NOT A MUTATION,
+    //     which is why it runs early and not after the guard: the closing set cannot be
+    //     decided without knowing the list, and reading a file changes nothing. Car I5's
+    //     "refused burst keeps its marks" posture is the same shape — a read that refused
+    //     is a FACE, not an act.)
+    //  2. THE LEAVING ROOT'S FILE IS WRITTEN BEFORE ITS TABS CLOSE — the tabs are the
+    //     only place its truth still lives (answers 1-B + 3-B: the strip ends up holding
+    //     EXACTLY the new project's list, so everything else closes and would be lost).
+    //     A session WRITE refusal never blocks the switch: a side effect that cannot
+    //     land is a face, not a reason to strand a person on the wrong project.
+    //  3. THE READ'S REPORT IS ATTACHED EVEN WHEN THE SWITCH REFUSES (the reason is
+    //     spelled where the attach happens: the read HAPPENED, so its face is true, and
+    //     a switch that found two faults showing only one of them swallows a refusal).
+    //  4. THE DOCK BLOCK IS RESTORED BEFORE THE TABS AND THE TABS BEFORE GIT — spelled
+    //     where it happens, with the measurement that makes it load-bearing (the
+    //     viewport is the DOCKS' size here, and `refreshGit()` arms the marks of the
+    //     tabs that are OPEN when it runs).
+    SessionFile::Data restore;
+    SessionFile::Report readRep;
+    const bool sameRoot = (!projectRoot_.isEmpty() && projectRoot_ == newRoot);
+    // THE ONE MIRRORING SITE for the read half (the `SettingsLayerFace` map's role,
+    // re-spent): a lambda inside the member's body, because the window's mirror struct is
+    // PRIVATE and `SessionFile`'s records are visible only in this TU — the header names
+    // neither, which is what makes "a test never names a reader record" structural. The
+    // status WORD comes from the file-local map below, whose switch writes out every
+    // reader enumerator so a new reader state fails to compile HERE (U2-3's drift guard).
+    auto attachRead = [&](const SessionFile::Report& r) {
+        sessionRead_.status = sessionStatusWord(r.status);
+        sessionRead_.refusal = r.refusal;
+        sessionRead_.reasons = r.reasons; // THE WHY HALF. This line was MISSING when the
+        // first pins ran, and the drill caught it as a PRODUCT defect, not a pin defect:
+        // the sentence builder already wrote `ОТКАЗ (name): <reasons>` and the counted
+        // `ещё N` clause rides the same list, but an empty mirror made that whole half
+        // UNPRINTABLE — a refusal that names the kind and hides the row/key-level truth
+        // is exactly the "a face that hides a count hides the size of the problem" class
+        // car I4/I5/I6 refuse. The mirror carries every field the report ships, and a
+        // field with no mirror channel is a field that does not exist to the user.
+        sessionRead_.listed = r.tabs;
+        sessionRead_.capSkipped = r.capSkipped;
+        // NO `tabSkipped` HERE, and that is not an omission: a row the app could not OPEN
+        // is a finding only the WINDOW can make (this reader never opens a file), so the
+        // count and the path list belong to the mirror and are produced at the one place
+        // that tries — `applySessionRestore`, which clears and refills them per read.
+        sessionRead_.stateCarried = r.stateCarried;
+        sessionRead_.stateRestored = r.stateRestored;
+        sessionRead_.notes = r.notes;
+    };
+    SessionFile::read(newRoot, sessionMaxTabs_, &restore, &readRep);
+    // THE READ REPORT IS ATTACHED BEFORE THE GUARD RUNS, and that placement is a law of
+    // its own, not tidiness: the app DID read that file, so its face is true whether or
+    // not the switch commits. A switch that refuses while ALSO finding a broken session
+    // file would otherwise show only its own half and swallow the other — and a swallowed
+    // refusal is exactly what this whole gate refuses. So these doors report the LAST
+    // READ, wherever it was aimed (the door's own comment says that to a test writer),
+    // while a refused switch still changes no tab, no file and no tree.
+    attachRead(readRep);
+    sessionTabsRestored_ = 0; // the pair moves together: a fresh read next to a stale
+                              // restore count would let a test add two switches' numbers
+    // THE WINDOW'S OWN SKIP COUNTERS, RESET HERE AND NOWHERE ELSE — the same one-author
+    // law as the line above, and a control's subject (C-U28 puts the clear back inside
+    // `applySessionRestore`, where it used to sit, and u2X's per-ask leg dies with it).
+    // A row the app could not OPEN is this door's finding, not the reader's, so the
+    // reader's `attachRead` cannot reset it; and resetting it in the applier made the
+    // number belong to an ACT instead of an ASK, which the identity round trip exposed:
+    // a same-root ask re-derives its list from the strip and never touches the dead rows,
+    // so it must answer «не открыто 0», not the previous ask's 2. A count that survives
+    // an ask that attempted nothing is a MEMORY posing as a measurement.
+    sessionRead_.tabSkipped = 0;
+    sessionRead_.skippedPaths.clear();
+
+    // ---- WHICH TABS SURVIVE, decided before anything mutates ----
+    // The strip's new invariant is «the strip holds exactly the current project's
+    // session list», so a tab survives iff the list names it. Two fallbacks are named,
+    // not guessed:
+    //   * the SAME root asked again: the live strip IS that root's list (this door is
+    //     about to write it), so nothing closes and nothing opens twice — the switch is
+    //     an identity round trip, and the pins read it that way;
+    //   * a REFUSED read degrades the closing rule to the STRUCTURAL one (paths under
+    //     the new root). An unreadable list cannot vouch for a set of tabs, and
+    //     pretending it did would close tabs on the strength of a file the app just
+    //     refused. The degradation is a pinned face, never a silence.
+    QStringList keepPaths;
+    if (sameRoot) {
+        for (int i = 0; i < tabs_->count(); ++i)
+            keepPaths << tabPathAt(i);
+    } else if (readRep.status == SessionFile::Status::Applied) {
+        for (const SessionFile::Tab& t : restore.tabs)
+            keepPaths << t.path;
+    } else {
+        for (int i = 0; i < tabs_->count(); ++i) {
+            const QString p = tabPathAt(i);
+            if (!p.isEmpty() && p.startsWith(newRoot + QLatin1Char('/')))
+                keepPaths << p;
+        }
+        if (readRep.status == SessionFile::Status::Refused) {
+            // THE DEGRADATION, named in the face rather than left to a reader's
+            // inference: the sentence says WHICH rule closed the tabs and WHY the list
+            // could not be trusted, and u2S's leg pins it beside its own control (the
+            // file made REFUSED while the same tree made it APPLIED).
+            readRep.notes << QStringLiteral(
+                "закрытие по правилу корня: список не заслуживает доверия");
+            attachRead(readRep); // the degradation is part of the FACE, not a comment:
+                                  // u2S's control leg reads this note and the refusal
+                                  // NAME together, in one sentence
+        }
+    }
+    QVector<int> closing;
+    if (!guardSessionSwitch(keepPaths, &closing))
+        return false;
+
+    // ---- THE LEAVING PROJECT'S FILE, from the tabs that still carry its truth ----
+    // The strip's invariant means EVERY open tab belongs to the project being left, so
+    // the whole strip is its list — including a tab whose path sits OUTSIDE the root,
+    // which the owner's rule stores as an ABSOLUTE token (that is what gives the
+    // absolute half of the path rule a PRODUCER instead of leaving it dead code).
+    // `projectRoot_` is still the OLD root here — the re-target happens below — so this
+    // one door writes exactly one file, in exactly the right place.
+    if (!projectRoot_.isEmpty()) {
+        writeSessionFile(); // the policy + the write + the mirror, ONE body
+        if (sameRoot) {
+            // THE IDENTITY ROUND TRIP: the file just written IS the strip's truth, so
+            // the restore half re-applies the strip's own numbers rather than the file's
+            // — the same values, read back from the strip rather than re-parsed. The
+            // pin that gives this leg teeth is u2R's (a tab dragged out of order keeps
+            // its NEW position across the same-root ask).
+            QStringList p;
+            QVector<int> l, c, f;
+            QString active;
+            const int rows = collectSessionTabs(&p, &l, &c, &f, &active);
+            restore.tabs.clear();
+            for (int i = 0; i < rows; ++i) {
+                SessionFile::Tab t;
+                t.path = p[i];
+                t.line = l[i];
+                t.col = c[i];
+                t.firstVisible = f[i];
+                restore.tabs.append(t);
+            }
+            restore.activePath = active;
+            restore.stateVersion = SessionFile::kStateVersion;
+            restore.dockState = saveState(SessionFile::kStateVersion);
+        }
+    }
+
+    // ---- CLOSE the closing set, DESCENDING so the surviving indices stay honest ----
+    // Every tab in this set is CLEAN — the guard above refused otherwise — so the
+    // ORDINARY guarded door is the route: the app never reaches past `close-dirty`, and
+    // if the guarded door ever refused here, the guard and the closer would be two
+    // opinions about dirtiness (the two-sources class) instead of one.
+    // THE LOOP COUNTS DOWN, THE DOOR GETS THE SAVED INDEX — and the difference is a
+    // defect the drill caught with teeth (u2S's structural-rule leg): a closing set is
+    // NOT always a prefix of the strip, so closing `i` instead of `closing[i]` closed a
+    // tab the rule had just SAVED and left one it had judged to close. Descending over
+    // the saved indexes is what keeps the earlier indexes valid as tabs disappear.
+    for (int i = closing.size() - 1; i >= 0; --i)
+        closeTabAt(closing.at(i));
+
+    // The switch COMMITTED: the switch face is cleared (a stale refusal never poses as
+    // this switch's truth) and the restore count starts at zero for the list about to be
+    // applied. The READ report stays as attached above: this switch is the read's author.
+    sessionSwitchFace_.clear();
+    sessionSwitchDirty_ = 0;
+
+    projectRoot_ = newRoot;
     fileModel_->setRootPath(dirPath);
     projectTree_->setRootIndex(fileModel_->index(dirPath));
     // The session's root + config fold ride the SAME door (the demo set
@@ -699,6 +927,33 @@ void IdeWindow::openProject(const QString& dirPath)
                                // "задача «build» прервана" is the switch's own
                                // testimony that a live process was ended here
     readTasksConfig();
+    // ======== THE SESSION RESTORE, and its ORDER is measured, not stylistic ========
+    // THE DOCK BLOCK FIRST. Measured at this machine's opening: the tab's VIEWPORT in
+    // this window is set by the dock layout, not by the window size (the editor showed
+    // 27 slots while the window was resized from 400 to 600 px tall — the extra height
+    // went to the docks). A scroll anchor is a number of SLOTS, so restoring it before
+    // the docks would apply it to a viewport that stops existing one statement later.
+    // `restoreState(bytes, storedVersion)` hands back the PAIR the file carried, and the
+    // FALSE it answers is `session-state-version`'s only producer (measured: `saveState`
+    // stamps its own version; restoring under a different number answers FALSE and
+    // restores NOTHING). The tabs still restore in that case — a dock block that will
+    // not load is not a reason to lose a person's files.
+    if (!restore.dockState.isEmpty())
+        sessionRead_.stateRestored = restoreState(restore.dockState, restore.stateVersion);
+    // THEN THE TABS, before the git half: `refreshGit()` arms the base marks of the OPEN
+    // tabs, so a tab that arrives after it would sit without a gutter until the next git
+    // ask — the car I5 arming door is the reason this sits HERE and not at the end.
+    {
+        QStringList rp;
+        QVector<int> rl, rc, rf;
+        for (const SessionFile::Tab& t : restore.tabs) {
+            rp << t.path;
+            rl << t.line;
+            rc << t.col;
+            rf << t.firstVisible;
+        }
+        applySessionRestore(rp, rl, rc, rf, restore.activePath);
+    }
     // car I5: the GIT half of the SAME door — the one-config-door law moved from
     // a file the app reads to a repository the app asks (openProject IS the
     // project concept; the tree, the pool, the outline and the git face all
@@ -707,10 +962,16 @@ void IdeWindow::openProject(const QString& dirPath)
     //    clears the probe, the status map and the whole base cache (an old
     //    repository never poses as this project's truth — the killed task's
     //    sibling law, spelled a few lines above);
-    //  - the MARKS of already-open tabs go too: the tabs SURVIVE a project
-    //    switch (document lifetimes are the session's business, not the tree's),
-    //    and a stripe computed against another project's base is a lie about
-    //    this one;
+    //  - the MARKS of already-open tabs go too: a stripe computed against another
+    //    project's base is a lie about this one. (WHICH tabs are open at this point is
+    //    CAR U2-4's business, and this is the site where car I5's wording got corrected
+    //    rather than quietly kept: I5 wrote «the tabs SURVIVE a project switch (document
+    //    lifetimes are the session's business, not the tree's)», and that half is now
+    //    FALSE — the switch writes the leaving root's session file and CLOSES its tabs,
+    //    so at this line the strip already holds the NEW root's restored list. What
+    //    survives a switch is unchanged (the hub, its feeds, the documents it still
+    //    owns); what changes is WHICH tabs the strip carries, and the flip is pinned as a
+    //    NAMED PAIR in `tst_ide`, never as a silent edit of I5's pin.);
     //  - then the ONE project-level status read (measured 3.7-5.0 ms, git
     //    2.56.1) and the base re-arm of the open tabs, cap and all.
     git_->setProjectRoot(projectRoot_);
@@ -740,11 +1001,30 @@ void IdeWindow::openProject(const QString& dirPath)
     // onPoolFinished — the engine retires walk_ BEFORE the emit, so a
     // restart inside that signal is the engine's own sanctioned face.
     kickPoolWalk(projectRoot_);
-    statusBar()->showMessage(QStringLiteral("\u041f\u0440\u043e\u0435\u043a\u0442: %1").arg(projectRoot_));
+    // THE PROJECT LINE, one builder (`projectLineText`): the root, plus the session's
+    // face WHEN it has one. Composing it here in one place is the cure for car I5's
+    // two-sources defect — a caller that assembles the sentence by hand is a second
+    // opinion about what the switch did.
+    statusBar()->showMessage(projectLineText());
     // car I3: a project switch may have folded a NEW server in — the
     // outline re-asks at the same door the tree and the pool re-arm at (and
     // with no hub yet it clears LOUD, which is the honest pre-lsp face).
     refreshOutline();
+    return true; // THE COMMITTED SWITCH. Two faces, no third: `false` means the guard
+                 // refused and NOTHING mutated (no write, no close, no tree), and `true`
+                 // means the strip now carries this root's list — with a session WRITE
+                 // refusal possibly standing inside the face, because a side effect that
+                 // could not land never made the switch impossible (the owner's answer to
+                 // follow-up Ф1, spelled at the door). THIS LINE HAD A HISTORY: the first
+                 // build after the machine's surgery left it OFF — `control reaches end of
+                 // non-void function` — and the very next thing that happened was a
+                 // SIGSEGV inside `openProject` at the fleet's FIRST slot, before any
+                 // session pin existed. A missing return on a door that grew a bool is
+                 // exactly the class of defect the void→bool widening invites, so the
+                 // fleet gets the warning as a law: when a door's return type changes,
+                 // grep its `return` set before anything else. (The compiler said it out
+                 // loud the moment the TU was re-built with warnings visible; the Release
+                 // build's own output had scrolled past it.)
 }
 
 bool IdeWindow::openFile(const QString& path)
@@ -2568,6 +2848,9 @@ void IdeWindow::onFormatAnswer(const QJsonValue& result, bool isError, int code,
 void IdeWindow::buildOutlineDock()
 {
     outlineDock_ = new QDockWidget(QStringLiteral("\u0421\u0438\u043c\u0432\u043e\u043b\u044b"), this);
+    outlineDock_->setObjectName(QStringLiteral("qmn.dock.outline")); // the same name
+    // law (car U2-4): four docks, four stable keys, and the session's dock block stops
+    // being a guess about which dock is which
     auto* panel = new QWidget(outlineDock_);
     auto* lay = new QVBoxLayout(panel);
     auto* head = new QHBoxLayout();
@@ -4202,6 +4485,13 @@ QColor IdeWindow::gitTreeColorFor(const QString& treeFace)
         return QColor(0xE0, 0x5C, 0x5C); // the louder red
     if (treeFace == QLatin1String("ignored"))
         return QColor(0x8A, 0x8F, 0x98); // muted: visible, never a candidate
+    if (treeFace == QLatin1String("app-file"))
+        return QColor(); // THE APP'S OWN FILE, painted as NOTHING (car U2 machine
+                         // U2-4, owner answer 2-A). The entry is written out EXPLICITLY
+                         // rather than left to the unknown-face default on purpose: the
+                         // table is DATA a pin reads, and a suppression that works only
+                         // because the face happens to be unlisted is a suppression with
+                         // no teeth of its own.
     return QColor();
 }
 
@@ -4256,9 +4546,46 @@ QString IdeWindow::gitTreeFaceForPath(const QString& path) const
 {
     if (!git_ || path.isEmpty())
         return {};
+    // GATE 5 car U2 machine U2-4, owner answer 2-A of 2026-12-03: THE APP HIDES ONLY
+    // ITS OWN WRITING. `.qmn/session.json` is the ONE file this app writes under `.qmn/`
+    // (the U2-3 never-write law keeps `lsp.json`, `tasks.json` and `settings.json`
+    // human-owned), so it is the ONLY name this rule suppresses — the user's own config
+    // files KEEP their git color, because their `untracked` ink is the truth he wants in
+    // order to commit them, and a renamed `lsp.json` is a legitimate rename story the
+    // pairing may tell. The gate's law from its opening reads the same way: «the STATUS
+    // FACE KNOWS ITS OWN FILE AND DOES NOT PAINT IT», and it is deliberately NOT
+    // gitignore magic.
+    //
+    // THE CHECK RUNS ON THE PATH, BEFORE the status lookup, and that placement is what
+    // makes car I5's COLLAPSED-DIRECTORY INHERITANCE obey it: with `.qmn/` wholly
+    // untracked git lists ONE row `.qmn/`, and the inherited `??` would otherwise paint
+    // the app's file like any other (measured at this machine's opening, and the pin
+    // pairs it: session.json answers `app-file` while its sibling `.qmn/settings.json`
+    // still answers `untracked` off the SAME inherited row).
+    //
+    // WHAT THIS RULE DELIBERATELY DOES NOT TOUCH, both recorded as named absences and
+    // pinned as such: the STATUS MAP keeps git's truth (`??` stays in
+    // `gitStatusPaths()`/`gitStatusCodeForPath` — the app does not veto what git said,
+    // it declines to PAINT its own file), and the BASE/gutter is not suppressed either
+    // (a session file under git can have a base like any file; the exclusion is about
+    // NOISE in the tree and in the pairing pool, not about hiding the app's writes from
+    // git's arithmetic). THE DIRECTORY ROW ITSELF keeps `untracked` too: a collapsed
+    // `.qmn/` row is git's claim about the WHOLE directory, and second-guessing it would
+    // mean this app claiming to know what else is in there.
+    if (isAppOwnFile(path))
+        return QStringLiteral("app-file");
     return treeFaceForCode(git_->statusCode(QDir::cleanPath(path))); // "" = not
 }                                                                   // listed = no
                                                                     // color
+
+bool IdeWindow::isAppOwnFile(const QString& path) const
+{
+    if (path.isEmpty() || projectRoot_.isEmpty())
+        return false;
+    return QDir::cleanPath(path) == sessionFilePath(); // exactly ONE name, and it comes
+}                                                     // from the reader's own door — no
+                                                       // second copy of `.qmn/session.json`
+                                                       // spelled by hand in this TU
 bool IdeWindow::gitIsRepo() const { return git_ && !git_->repoRoot().isEmpty(); }
 
 QString IdeWindow::gitRepoRoot() const { return git_ ? git_->repoRoot() : QString(); }
@@ -4391,11 +4718,36 @@ void IdeWindow::rebuildRenameMap()
         return;
     }
     QStringList deleted, added;
-    for (const QString& abs : git_->statusPathsAbsolute()) {
-        if (abs.endsWith(QLatin1Char('/')))
+    // THE WALK RUNS OVER THE RELATIVE ROWS, and since car U2 machine U2-4 that placement
+    // is load-bearing, not stylistic. `statusPathsAbsolute()` CLEAN-PATHS every row, and a
+    // cleaned path DROPS the trailing slash that IS car I5's collapsed-directory face — so
+    // the guard below, read over the absolute form, would never fire and a wholly-new
+    // DIRECTORY would enter the candidate pool as if it were a file. This car is the first
+    // to make one in a scratch tree (the session door writes `<root>/.qmn/session.json`,
+    // and where `.qmn/` holds nothing git-tracked it arrives as the collapsed row `.qmn/`),
+    // and the drill caught the hole: an added-candidate count of 5 where the tree names 4,
+    // the 5th being the path `<root>/.qmn` — a DIRECTORY, pairable in arithmetic and
+    // invisible in the face table. The fix is to read the rows in git's OWN form and clean
+    // only when the row survived the guard.
+    for (const QString& rel : git_->statusPaths()) {
+        if (rel.endsWith(QLatin1Char('/')))
             continue; // A COLLAPSED-DIRECTORY ROW is not a file: git lists a new
                       // directory once and its files inherit the XY (car I5's
                       // rule), so pairing a directory would invent a text side
+        const QString abs =
+            QDir::cleanPath(QDir(git_->repoRoot()).absoluteFilePath(rel));
+        if (isAppOwnFile(abs))
+            continue; // THE APP'S OWN FILE IS NEVER A PAIRING CANDIDATE (car U2 machine
+                      // U2-4, owner answer 2-A) — and the reason is MEASURED, not tidy:
+                      // with `.qmn/` PARTLY tracked the rows stop being collapsed and
+                      // become per-file, and at this machine's opening a
+                      // `.qmn/session.json` shaped as a byte-twin of a deleted file
+                      // entered the pool and poisoned the run: 3 pair COMPUTES spent,
+                      // `rename-ambiguous (2)` and `rename-dissimilar (1)`, the honest
+                      // pair refused by the app's own writing. A file the app wrote
+                      // stealing another file's rename story is exactly the invention
+                      // this gate refuses, so the candidate side of the exclusion is as
+                      // load-bearing as the paint side — pinned as its own leg.
         const QString xy = git_->statusCode(abs);
         if (xy.isEmpty())
             continue;
@@ -5338,6 +5690,438 @@ QString IdeWindow::settingsTemplateSummary() const
         .arg(yesNo(settingsTemplate_.readOnly))
         .arg(yesNo(settingsTemplate_.indentGuidesEnabled))
         .arg(yesNo(settingsTemplate_.softWrapEnabled));
+}
+
+// ---- GATE 5 car U2 machine U2-4: THE SESSION (the project's tab memory) ----
+//
+// The window owns the POLICY — WHICH tabs, WHEN, which cap — and `SessionFile` owns the
+// file and its faces. Everything below is either the window's own face report (read by
+// doors a test NAMES) or the act of applying a trusted list through doors the view
+// ALREADY ships: `setSelection` (LEDGER catch #1's channel, spent by a third car — car
+// I1's reveal, car I5's revert, U2-4's caret) and `revealAt`. This machine adds ZERO
+// public view API, and the scroll anchor's missing write door is recorded in PLAN's
+// U2-4 record as a named absence rather than widened into the frozen surface.
+
+QString IdeWindow::sessionFilePath() const
+{
+    return SessionFile::pathFor(projectRoot_); // "" with no project root: "we do not
+                                               // know where to look", no NAME for it
+}
+
+void IdeWindow::setSessionMaxTabsForTest(int maxTabs)
+{
+    // The cap-pinning door (`setGitCapsForTest`'s shape, car I4's mutation-control
+    // ancestor): a small number makes a cap FIRE in one slot while every other slot
+    // runs the shipped `kSessionMaxTabs`. NOT a feature, and no slot that does not
+    // intend to exercise a cap may call it.
+    sessionMaxTabs_ = maxTabs;
+}
+
+int IdeWindow::collectSessionTabs(QStringList* paths, QVector<int>* lines, QVector<int>* cols,
+                                  QVector<int>* firstVisible, QString* activePath) const
+{
+    // PLAIN QT TYPES ONLY — the header never names the reader's records, which is what
+    // makes the I0 "a test never names a layer's records" law STRUCTURAL here (there is
+    // nothing in the header for a test to name). The .cpp assembles the writer's record
+    // from these, one call site, no second copy of the row shape.
+    for (int i = 0; i < tabs_->count(); ++i) {
+        CodeEditor* editor = editorAt(i);
+        const QString path = tabPathAt(i);
+        if (!editor || path.isEmpty())
+            continue; // a tab with no path is not a row (the OUTPUT PANE is a dock and
+                      // never enters the strip — car I4's shape is what makes this
+                      // branch a guard and not a producer)
+        const TextPosition pos = editor->position();
+        paths->append(path);
+        lines->append(pos.line);
+        cols->append(pos.col);
+        // THE SCROLL ANCHOR, read through the view's own door. A LINE, because the
+        // exported surface can READ a pixel offset (`verticalScrollOffset()`) but has no
+        // way to SET one — the named absence, and the reason the unit here is a line.
+        firstVisible->append(editor->firstVisibleLine());
+    }
+    *activePath = currentTabPath();
+    return paths->size();
+}
+
+bool IdeWindow::guardSessionSwitch(const QStringList& keepPaths,
+                                   QVector<int>* closingIndexes)
+{
+    closingIndexes->clear();
+    int dirty = 0;
+    for (int i = 0; i < tabs_->count(); ++i) {
+        const QString path = tabPathAt(i);
+        if (keepPaths.contains(path))
+            continue;
+        closingIndexes->append(i);
+        if (tabDirtyAt(i))
+            ++dirty;
+    }
+    if (dirty == 0)
+        return true;
+    // THE FACE, the owner's Ф1 answer of 2026-12-03: the switch REFUSES by NAME with
+    // the COUNT, and the refusal IS the ask (v1 has no modal asker, and the only
+    // written-down route past a dirty tab is the chord-less palette row car U2-2 built).
+    // The prefix is `switch-`, deliberately NOT `session-`: the file's readings and the
+    // switch's readings are two vocabularies, and car I6's split between `rename-` and
+    // car I5's base names is the precedent for saying so out loud.
+    sessionSwitchFace_ = QStringLiteral("switch-dirty");
+    sessionSwitchDirty_ = dirty;
+    statusBar()->showMessage(sessionSummary());
+    return false; // and NOTHING above this line mutated anything
+}
+
+void IdeWindow::applySessionRestore(const QStringList& paths, const QVector<int>& lines,
+                                    const QVector<int>& cols, const QVector<int>& firstVisible,
+                                    const QString& activePath)
+{
+    sessionTabsRestored_ = 0;
+    // THE SKIP COUNTERS ARE CLEARED BY THE AUTHOR, NOT THE APPLIER — and the author is
+    // `openProject`, which just READ the file. Clearing them here used to be harmless,
+    // because the only route into this function was a fresh read; car U2-4's IDENTITY
+    // ROUND TRIP made that false: a same-root ask RE-DERIVES the list from the strip and
+    // calls this function directly, WITHOUT a reader pass, so clearing here erased a cap
+    // or skip face the read had just reported — the window would state «крышка: ещё N»
+    // one moment and zero the count the next, the two-sources defect class in a counter.
+    // `attachRead` is the one site that resets them (it refills them from the read's own
+    // report). THE TEETH OF THIS LAW WERE REPAIRED AT THE CLOSE, not shipped: the claim
+    // that u2V's read-cap leg carried it was WRONG — a same-root ask runs the applier, so
+    // clearing HERE and clearing at the author read identical — and control C-U28's first
+    // run proved that by SURVIVING every target slot. The leg that separates the two
+    // sites is u2X's REFUSED-ask leg: a guard-refused switch READS the file but never
+    // runs this function, and only there does a clear that lives in the applier leave the
+    // PREVIOUS ask's numbers standing. C-U28 died there on the re-run.
+    for (int row = 0; row < paths.size(); ++row) {
+        const QString& path = paths.at(row);
+        int index = -1;
+        for (int i = 0; i < tabs_->count(); ++i) {
+            if (tabPathAt(i) == path) {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0) {
+            if (!openFile(path)) {
+                // THE UMBRELLA FACE, the owner's Ф2 answer: ONE name (`session-tab-
+                // skipped`) plus a COUNT plus the paths listed. Per-cause names were
+                // REJECTED at this machine's opening because part of that distinguishing
+                // machinery has NO PRODUCER (a directory, an unreadable file and a gone
+                // file all arrive through the SAME one door, `openFile`, whose own face
+                // is one sentence about the read), and a name with no producer is exactly
+                // the class this gate refuses. One dead row never strands the rest of a
+                // person's session: the loop CONTINUES.
+                ++sessionRead_.tabSkipped;
+                sessionRead_.skippedPaths << path;
+                continue;
+            }
+            for (int i = 0; i < tabs_->count(); ++i) { // openFile appended the tab at the
+                if (tabPathAt(i) == path) {            // END of the strip, so the row's
+                    index = i;                         // position in the file's order is
+                    break;                             // NOT its index here — and the
+                }                                      // anchor/caret legs below must find
+            }                                          // it, not the file's row number
+        }
+        ++sessionTabsRestored_; // WHAT THIS COUNTS, spelled because a door a test names
+                                // must not be a guess: EVERY row of the list the strip now
+                                // carries, whether the tab was opened here or was already
+                                // open (the same-root ask, and a row the new list kept).
+                                // It is NOT "tabs newly opened" — the row was restored
+                                // either way, and the caret/anchor legs below ran for it.
+        CodeEditor* editor = editorAt(index);
+        if (!editor || !editor->document())
+            continue;
+        if (editor->document()->isModified())
+            continue; // NEVER move a caret the user is sitting in — the caret half of the
+                      // owner's answer 3, which survived his own 3-B amendment (the
+                      // CLOSED-TAB rule changed; the dirty-tab rule did not, and the pin
+                      // pair says so)
+        const TextPosition caret(lines.at(row), cols.at(row));
+        editor->setSelection(caret, caret);
+        // THE ANCHOR, with the MEASURED compensation and nothing invented: the shipped
+        // door lands its ask one line ABOVE the ask (`revealAt(L, NearTop)` answered L-1
+        // at every viewport height probed: 10/50/200 → 9/49/199), so the app asks for
+        // L+1 to land EXACTLY on L. Near the document's end the door CLAMPS to the last
+        // full page (a 401-line file asked for 380 and for 400 and both answered 376) —
+        // the door's own honest face, not a defect, and the pin names THAT number rather
+        // than the file's hope. THE ORDER IS LOAD-BEARING: the caret goes FIRST because a
+        // caret applied AFTER a reveal moves the scroll again (measured: reveal 47, then
+        // `setSelection(320)` → the top slot became 315, not 47).
+        editor->revealAt(TextPosition(firstVisible.at(row) + 1, 0),
+                         CodeEditor::RevealMode::NearTop);
+    }
+    // THE ACTIVE TAB, LAST: `openFile` posts its own focus line for every tab it opens
+    // (car U0's ordering face — the last act wins the focus), so the stored active is
+    // applied after the whole list, not during it. A stored active that is not on screen
+    // any more (skipped, or dropped by the cap) leaves the strip on whatever the restore
+    // left current — and the skip/cap counts already carry that truth, so NO second face
+    // is invented for it (the named absence PLAN's U2-4 record writes down: v1 has no
+    // "the active tab you remember is gone" name).
+    if (!activePath.isEmpty()) {
+        for (int i = 0; i < tabs_->count(); ++i) {
+            if (tabPathAt(i) == activePath) {
+                tabs_->setCurrentIndex(i);
+                break;
+            }
+        }
+    }
+}
+
+bool IdeWindow::writeSessionFile()
+{
+    if (projectRoot_.isEmpty()) {
+        // NO NAME for a non-event: the close door's law (a request that cannot be made
+        // at all invents no face). The window guards this at the call site, and the pin
+        // for the guard is this door's answer, not a refusal string.
+        sessionWrite_ = SessionWriteFace{};
+        return false;
+    }
+    QStringList paths;
+    QVector<int> lines, cols, firstVisible;
+    QString active;
+    const int rows = collectSessionTabs(&paths, &lines, &cols, &firstVisible, &active);
+    if (rows == 0 && !QFileInfo(sessionFilePath()).exists()) {
+        // NO FILE CREATED FOR A PROJECT THE APP NEVER HAD TABS IN, and this is the
+        // POLICY half of the machine: the gate's never-write posture spent on the app's
+        // OWN name. A zero-information document (`tabs: []`) in a person's tree is noise
+        // the app has no business making, and it is exactly the untracked row a
+        // `git status` reader would have to explain (car I6's fixture lesson: an
+        // app-written file inside a scratch repo IS itself a candidate row).
+        //
+        // THE OTHER HALF OF THE CONDITION IS WHAT KEEPS THIS HONEST RATHER THAN
+        // CONVENIENT: when the file ALREADY EXISTS, an empty strip IS written — a stale
+        // list is a lie about the project, and writing the empty array is what retires
+        // it, so a session the user emptied does not come back on the next open. The pin
+        // pair is u2R (no file + no tabs → NO file appears; file + empty strip → an
+        // honest empty list and NOTHING restored).
+        sessionWrite_ = SessionWriteFace{}; // a NON-event: no status word, no name
+        return false;
+    }
+    // THE WRITER'S RECORD, assembled right here — the only site where the window's plain
+    // arrays and the reader's record types meet.
+    SessionFile::Data data;
+    data.activePath = active;
+    data.stateVersion = SessionFile::kStateVersion;
+    // THE PAIR: bytes stamped with this version and the file's own `stateVersion` key.
+    // The app NEVER lets QMainWindow pick the number (the default form stamps whatever
+    // Qt wants, and then the reader cannot tell a stale stream from a fresh one) and
+    // NEVER guesses it on the way back — measured at this opening: `saveState()` with no
+    // argument stamps version 0, and `restoreState(bytes, -1)` answering FALSE means
+    // NOTHING, because -1 is a sentinel the app does not control.
+    data.dockState = saveState(SessionFile::kStateVersion);
+    for (int i = 0; i < rows; ++i) {
+        SessionFile::Tab t;
+        t.path = paths.at(i);
+        t.line = lines.at(i);
+        t.col = cols.at(i);
+        t.firstVisible = firstVisible.at(i);
+        data.tabs.append(t);
+    }
+
+    SessionFile::Report wrep;
+    const bool ok = SessionFile::write(projectRoot_, sessionMaxTabs_, data, &wrep);
+    sessionWrite_.status = sessionStatusWord(wrep.status);
+    sessionWrite_.refusal = wrep.refusal;
+    sessionWrite_.reasons = wrep.reasons; // THE WHY HALF AGAIN — and this line was
+    // MISSING, which `u2Z`'s note pin caught as a SECOND PRODUCT DEFECT of this machine
+    // (the read mirror had the same hole, five statements up): the sentence builder
+    // prints `ОТКАЗ ЗАПИСИ (session-write-failed): <reasons>`, and an unfilled mirror
+    // made every write refusal name the KIND and hide WHICH step died — mkpath, open or
+    // commit are three different actions for a person to react to, and the reader's own
+    // `каталог … не создан` note never reached the line at all. A field the mirror does
+    // not carry is a field that does not exist to the user, so the fix is the mirror, not
+    // the pin (and the vacuous presence pin that had been standing here got repaired too,
+    // with its story at `u2Z`).
+    sessionWrite_.written = wrep.tabs;
+    sessionWrite_.capSkipped = wrep.capSkipped;
+    sessionWrite_.notes = wrep.notes;
+    // THE WRITE'S FACE NEVER POSTS TO THE STATUS BAR ON ITS OWN. Its channels are the
+    // project line (`projectLineText`) and the read doors; at a window close the window
+    // is dying and a message there is a face nobody reads (car I3's status-bar-steal
+    // lesson, spent on the outline, re-spent by U2-3 for the settings read, re-spent
+    // here).
+    return ok;
+}
+
+QString IdeWindow::sessionReadStatus() const
+{
+    return sessionRead_.status; // the WORD came from the reader's enum at the attach
+}
+
+QString IdeWindow::sessionReadFace() const
+{
+    return sessionRead_.refusal;
+}
+
+QString IdeWindow::sessionWriteStatus() const
+{
+    return sessionWrite_.status;
+}
+
+QString IdeWindow::sessionWriteFace() const
+{
+    return sessionWrite_.refusal;
+}
+
+QString IdeWindow::sessionSwitchFace() const
+{
+    return sessionSwitchFace_;
+}
+
+int IdeWindow::sessionSwitchDirtyCount() const
+{
+    return sessionSwitchDirty_;
+}
+
+int IdeWindow::sessionTabsListed() const
+{
+    return sessionRead_.listed;
+}
+
+int IdeWindow::sessionTabsRestored() const
+{
+    return sessionTabsRestored_;
+}
+
+int IdeWindow::sessionTabsWritten() const
+{
+    return sessionWrite_.written;
+}
+
+int IdeWindow::sessionTabsSkipped() const
+{
+    return sessionRead_.tabSkipped;
+}
+
+QStringList IdeWindow::sessionSkippedPaths() const
+{
+    return sessionRead_.skippedPaths;
+}
+
+int IdeWindow::sessionCapSkippedRead() const
+{
+    return sessionRead_.capSkipped;
+}
+
+int IdeWindow::sessionCapSkippedWrite() const
+{
+    return sessionWrite_.capSkipped;
+}
+
+bool IdeWindow::sessionStateCarried() const
+{
+    return sessionRead_.stateCarried;
+}
+
+bool IdeWindow::sessionStateRestored() const
+{
+    return sessionRead_.stateRestored;
+}
+
+QString IdeWindow::sessionStateFace() const
+{
+    // COMPUTED from the two facts, never stored: a stored face plus live facts is the
+    // two-sources defect car I5 paid for in the git chrome. The NAME itself comes from
+    // the reader's own name pocket — this window never re-spells a `session-` name.
+    if (!sessionRead_.stateCarried || sessionRead_.stateRestored)
+        return {};
+    return SessionFile::nameStateVersionFace();
+}
+
+QString IdeWindow::sessionSummary() const
+{
+    // THE ONE SENTENCE BUILDER for both halves — the git/save/settings/close law, and
+    // deliberately in THIS class: the reader ships NAMES (its own vocabulary, one TU) and
+    // the window ships the PHRASE, exactly as car I5 split the git face. A sentence
+    // builder in the reader AND one here would be the two-sources defect that car I5 paid
+    // for in the git chrome, so `SessionFile` has no summary door at all — its face is
+    // `refusalNames()` and the name doors the window reads instead of re-spelling.
+    QString text = QStringLiteral("сессия");
+    const QString path = sessionFilePath();
+    if (!path.isEmpty())
+        text += QStringLiteral(" · %1").arg(path);
+    if (sessionRead_.status == QLatin1String("absent")) {
+        // THE COMMON CASE, spelled as a face and not as an alarm: a project that was
+        // never opened has no session file, and that is the TRUTH, not a failure (the
+        // settings table's face column, re-spent; and the reason no `session-absent`
+        // name exists).
+        text += QStringLiteral(" · файла нет (не ошибка)");
+    } else if (sessionRead_.status == QLatin1String("applied")) {
+        text += QStringLiteral(" · строк %1").arg(sessionRead_.listed);
+        if (sessionRead_.capSkipped > 0)
+            text += QStringLiteral(" · ещё %1 не восстановлено (крышка)").arg(sessionRead_.capSkipped);
+        if (sessionRead_.tabSkipped > 0)
+            text += QStringLiteral(" · не открыто %1 (%2)")
+                        .arg(sessionRead_.tabSkipped)
+                        .arg(SessionFile::nameTabSkippedFace()); // the NAME comes from
+                                                                 // the reader's own
+                                                                 // pocket — this TU never
+                                                                 // re-spells a `session-`
+                                                                 // literal
+    } else if (sessionRead_.status == QLatin1String("refused")) {
+        text += QStringLiteral(" · ОТКАЗ (%1)").arg(sessionRead_.refusal);
+        if (!sessionRead_.reasons.isEmpty())
+            text += QStringLiteral(": %1").arg(sessionRead_.reasons.join(QStringLiteral("; ")));
+    }
+    if (sessionWrite_.status == QLatin1String("written")) {
+        text += QStringLiteral(" · записано %1").arg(sessionWrite_.written);
+        if (sessionWrite_.capSkipped > 0)
+            text += QStringLiteral(" · не записано %1 (крышка)").arg(sessionWrite_.capSkipped);
+    } else if (sessionWrite_.status == QLatin1String("write-refused")) {
+        text += QStringLiteral(" · ОТКАЗ ЗАПИСИ (%1)").arg(sessionWrite_.refusal);
+        if (!sessionWrite_.reasons.isEmpty())
+            text += QStringLiteral(": %1").arg(sessionWrite_.reasons.join(QStringLiteral("; ")));
+    }
+    if (sessionTabsRestored_ > 0)
+        text += QStringLiteral(" · восстановлено %1").arg(sessionTabsRestored_);
+    if (sessionRead_.stateCarried) {
+        // THE PANEL BLOCK, computed from the two facts, never from a stored sentence —
+        // and the NAME comes from the reader, not re-spelled here.
+        text += sessionRead_.stateRestored
+                    ? QStringLiteral(" · панели: восстановлены")
+                    : QStringLiteral(" · панели: ОТКАЗ (%1)").arg(sessionStateFace());
+    }
+    for (const QString& n : sessionRead_.notes)
+        text += QStringLiteral(" · %1").arg(n);
+    for (const QString& n : sessionWrite_.notes)
+        text += QStringLiteral(" · %1").arg(n);
+    if (!sessionSwitchFace_.isEmpty()) {
+        text += QStringLiteral(" · ОТКАЗ ПЕРЕКЛЮЧЕНИЯ (%1): несохранённых вкладок %2")
+                    .arg(sessionSwitchFace_)
+                    .arg(sessionSwitchDirty_);
+    }
+    return text;
+}
+
+QString IdeWindow::projectLineText() const
+{
+    QString text = QStringLiteral("\u041f\u0440\u043e\u0435\u043a\u0442: %1").arg(projectRoot_);
+    // The session half joins the line ONLY when it has something to say: a normal
+    // project-open with an absent file (the common case) keeps the line exactly what car
+    // I0 pinned, and a refusal or a counted skip rides in front of the human instead of
+    // hiding in a door no one reads.
+    if (!sessionReadFace().isEmpty() || !sessionWriteFace().isEmpty()
+        || !sessionStateFace().isEmpty() || sessionRead_.tabSkipped > 0
+        || sessionRead_.capSkipped > 0 || sessionWrite_.capSkipped > 0) {
+        text += QStringLiteral(" · ") + sessionSummary();
+    }
+    return text;
+}
+
+QStringList IdeWindow::sessionRefusalNames()
+{
+    return SessionFile::refusalNames(); // the seven `session-` names; `switch-dirty` is
+                                        // the window's OWN prefix, pinned apart
+}
+
+QString IdeWindow::tabPathAt(int index) const
+{
+    if (!tabs_ || index < 0 || index >= tabs_->count())
+        return {};
+    return tabs_->tabBar()->tabData(index).toString(); // the strip is MOVABLE and
+                                                       // `moveTab` carries `tabData`
+                                                       // with `tabText` (machine U2-2's
+                                                       // probe fact): the user's tab
+                                                       // ORDER is session shape
 }
 
 void IdeWindow::registerSettingsCommands()

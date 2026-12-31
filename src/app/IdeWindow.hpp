@@ -97,9 +97,26 @@ public:
     // The project door: the tree root, the session's workspace root and
     // the .qmn/lsp.json fold all land here (the demo set the root at the
     // first openPath; the IDE knows the root EARLIER — it IS a door).
-    // A second openProject replaces the tree; open tabs stay (document
-    // lifetimes are the session's business, not the tree's).
-    void openProject(const QString& dirPath);
+    //
+    // GATE 5 car U2 machine U2-4 FLIPS THE SECOND HALF OF THIS CONTRACT, and the
+    // correction rides at the site (owner's answers 1-B and 3-B of 2026-12-03): a
+    // second openProject replaces the tree AND retargets the tab strip — the strip
+    // ends up holding EXACTLY the new project's session list. The leaving project's
+    // tabs are CLOSED, after its own `.qmn/session.json` is written from them, and the
+    // new project's list is read and restored. Car I0's pinned "open tabs stay" face
+    // therefore becomes a named PAIR in `tst_ide` (the pair, never a silent edit of the
+    // old pin), and the law that makes closing safe is the owner's Ф1 answer: the
+    // switch REFUSES by NAME (`switch-dirty`, with the count) while any tab in its
+    // closing set is DIRTY — closing a dirty tab without an ask is exactly what
+    // machine U2-2's guard refuses, and v1 has no modal asker, so the REFUSAL is the
+    // ask. A refused switch mutates NOTHING: no write, no close, no tree.
+    //
+    // The bool is the refusal channel (the door used to be `void`). It is an APP door on
+    // an app class — NOT the frozen view surface — so it needs no LEDGER entry. A
+    // session-file WRITE refusal does not make the switch impossible and never flips
+    // this bool: a side effect that cannot land is a face, not a reason to strand a
+    // person on the wrong project.
+    bool openProject(const QString& dirPath);
     QString projectRoot() const { return projectRoot_; }
 
     // The tab door. False + a non-modal status-bar message on a failed
@@ -261,6 +278,76 @@ public:
     // The TEMPLATE the window applies to every tab it opens and to every already-open
     // editor at a re-read (readable so a pin can name WHAT landed, not infer it).
     QString settingsTemplateSummary() const; // one line, the template's own face
+
+    // ---- GATE 5 car U2 machine U2-4: THE SESSION DOORS --------------------------------
+    // The project's tab memory: `<project root>/.qmn/session.json`, read at the project
+    // door and written at the project door and at an ACCEPTED window close — NEVER on a
+    // timer (the car opening's named non-constant, `kSessionWriteDebounceMs`, still does
+    // not exist) and NEVER by a watcher (car I5's no-watcher stance, re-spent by U2-3
+    // for settings and by U2-4 here). The reader/writer itself lives in `SessionFile`
+    // (the `GitFace`/`SettingsChain` precedent: QtCore-only, knows no widget); these
+    // doors are the window's own report of the LAST read and the LAST write, so a pin
+    // NAMES a status and a refusal instead of parsing prose (the save/close/settings
+    // law, re-spent), and the test drives everything through them.
+    //
+    // THE ONE CONSTANT A TEST CAN NAME (car I4's cap law, and the owner's answer 5 of
+    // 2026-12-03: the cap bites on BOTH sides, each counted). 16 was picked from the
+    // POST-CACHE curve at U2-1's close — 9.3–9.6 ms per cpp tab through this window's
+    // own `openFile` door, one grammar compile amortized across the tabs — NOT from the
+    // no-grammar path (0.3 ms/tab, measured at this opening and never quotable as the
+    // cpp figure).
+    static constexpr int kSessionMaxTabs = 16;
+    int sessionMaxTabs() const { return sessionMaxTabs_; }
+    void setSessionMaxTabsForTest(int maxTabs); // the cap-pinning door, the shape
+    // `setGitCapsForTest` set: a small number makes a cap FIRE in one slot while
+    // every other slot runs the shipped constant. NOT a feature.
+
+    // The app's OWN file for the current project ("" with no project root — "we do not
+    // know where to look", which is NOT a refusal and gets no name).
+    QString sessionFilePath() const;
+    // THE WRITE DOOR. The project door and the accepted window close both run through
+    // it; it is public because the test must be able to ask for the write without
+    // killing the window (the same reason `refreshGit()` and `reloadSettings()` are
+    // public doors). It has NO palette row and NO chord: a session save is not a user
+    // act, and the record carries that as a named absence.
+    bool writeSessionFile();
+    // The two reports as DATA. Status words: "absent" (the file is not there — NOT an
+    // error), "applied" (read and trusted), "refused", "written", "write-refused".
+    QString sessionReadStatus() const;
+    QString sessionReadFace() const;      // the bare NAME, "" when nothing refused
+    QString sessionWriteStatus() const;
+    QString sessionWriteFace() const;
+    // The switch half — the owner's Ф1 answer. "" = no switch refusal.
+    QString sessionSwitchFace() const;    // "switch-dirty"
+    int sessionSwitchDirtyCount() const;
+    // The counts, each its own door (counted-and-shown law): rows the file carried,
+    // tabs the restore actually opened, rows it could NOT open (`session-tab-skipped`,
+    // whose paths are listable), and the cap's excess on each side of the door.
+    int sessionTabsListed() const;
+    int sessionTabsRestored() const;
+    int sessionTabsWritten() const;
+    int sessionTabsSkipped() const;
+    QStringList sessionSkippedPaths() const;
+    int sessionCapSkippedRead() const;
+    int sessionCapSkippedWrite() const;
+    // The dock block. `sessionStateCarried()` = the file had a block at all;
+    // `sessionStateRestored()` = QMainWindow's own restoreState said YES. A carried
+    // block that said NO wears `session-state-version` — computed HERE, from those two
+    // facts, so there is no second source of the face (car I5's two-sources fare).
+    bool sessionStateCarried() const;
+    bool sessionStateRestored() const;
+    QString sessionStateFace() const;
+    // THE SENTENCE, one builder over both halves (the git/save/settings-summary law).
+    QString sessionSummary() const;
+    // The session vocabulary as a door (the vocabulary-as-data law): the seven
+    // `session-` names this machine ships. The switch name `switch-dirty` is the
+    // window's OWN prefix on purpose (car I6's `rename-`-vs-I5 split is the precedent)
+    // and is pinned separately.
+    static QStringList sessionRefusalNames();
+    // A tab's path, in the strip's order (the strip is MOVABLE and `QTabBar::moveTab`
+    // carries `tabData` with `tabText` — machine U2-2's probe fact, and the reason tab
+    // ORDER is session shape and not noise). Out of range: "".
+    QString tabPathAt(int index) const;
 
     // The Find-in-Files doors (the panel IS the driver; the tst calls
     // these same doors). An empty project root is an honest refusal in
@@ -783,6 +870,17 @@ public:
     // QTreeView — without ever grabbing an image.
     QString projectTreeDelegateName() const;
     static QColor gitTreeColorFor(const QString& treeFace); // invalid = Qt's own
+    // GATE 5 car U2 machine U2-4: is `path` the ONE file this app writes under `.qmn/`?
+    // The answer comes from the reader's OWN path door (`sessionFilePath()`), never from a
+    // second hand-spelled `.qmn/session.json` in this TU — the same reason the settings and
+    // tasks readers each own their one path constant (a path written twice is a path that
+    // drifts). It is the single test behind BOTH halves of the owner's answer 2-A: the tree
+    // paint (`gitTreeFaceForPath` answers the name `app-file`) and the pairing candidate
+    // pool, and the reason the candidate half is not a nicety is MEASURED — with `.qmn/`
+    // partly tracked the rows stop being collapsed, and at this machine's opening a
+    // `.qmn/session.json` byte-twin of a deleted file entered the pool and poisoned the run
+    // (3 pair computes spent, `rename-ambiguous (2)` + `rename-dissimilar (1)`).
+    bool isAppOwnFile(const QString& path) const;
                                                             // palette (the tree's
                                                             // colors are APP
                                                             // chrome: a QTreeView
@@ -1199,6 +1297,88 @@ private:
     bool settingsReadOnce_ = false;      // the chain has run at least once (the summary's
                                          // "цепочка ещё не читалась" face is a FACT this
                                          // bool carries, not a string to guess at)
+
+    // ---- GATE 5 car U2 machine U2-4: the session's LAST ACTS, as DATA --------------
+    // The window owns the POLICY (which tabs, when, which cap) and `SessionFile` owns
+    // the FILE; these fields are the window's own report of the last read, the last
+    // write and the last switch guard, so a pin NAMES a status and a refusal rather
+    // than parsing prose (the save/close/settings law, re-spent). The reports are NOT
+    // cached text: `sessionSummary()` composes from them on every call, which is what
+    // keeps the one-place law honest (a cached sentence plus a live report is the
+    // two-sources defect car I5 found in the git chrome).
+    //
+    // THE MIRROR SHAPE IS CAR U2-3's `SettingsLayerFace`, re-spent deliberately: the
+    // reader's own record types (`SessionFile::Report`, `::Data`, `::Tab`) stay in the
+    // .cpp and this header carries only the window's plain-Qt mirror. Not decoration —
+    // the I0 law that a test never names a layer's records stops being a promise and
+    // becomes STRUCTURAL: there is nothing here for `tst_ide` to name. The single
+    // mapping function in the .cpp writes out EVERY reader status enumerator on purpose,
+    // so a new reader state fails to compile AT THE MAP (U2-3's drift guard, re-spent).
+    struct SessionReadFace {
+        QString status;      // "absent" | "applied" | "refused" — the three readings a
+                             // caller must not conflate, as WORDS, never as prose
+        QString refusal;     // the bare NAME (e.g. "session-unknown-key"); "" = none
+        QStringList reasons; // the row/key-level truth behind the NAME (bounded by the
+                             // reader — the I4/I5/I6 counted-face law)
+        int listed = 0;      // trusted rows the file carried (post-cap)
+        int capSkipped = 0;  // rows dropped by the cap ON THE READ SIDE
+        int tabSkipped = 0;  // `session-tab-skipped` — rows the restore could not open
+        QStringList skippedPaths; // the paths of those rows, in the file's order
+        bool stateCarried = false;  // the file had a dock block at all
+        bool stateRestored = false; // and QMainWindow's own restoreState said YES
+        QStringList notes;          // non-refusal truths the reader chose to tell
+    };
+    struct SessionWriteFace {
+        QString status;      // "written" | "write-refused" | "" (a NON-event: nothing was
+                             // asked, or the policy said there was nothing to say)
+        QString refusal;     // "session-write-failed", or "" when nothing refused
+        QStringList reasons;
+        int written = 0;
+        int capSkipped = 0;  // tabs dropped by the cap ON THE WRITE SIDE
+        QStringList notes;
+    };
+
+    int sessionMaxTabs_ = kSessionMaxTabs; // re-handable by the cap-pinning door
+    SessionReadFace sessionRead_;          // the restore half of the last switch
+    SessionWriteFace sessionWrite_;        // the write half (project door / window close)
+    QString sessionSwitchFace_;            // "" or "switch-dirty" (the Ф1 answer)
+    int sessionSwitchDirty_ = 0;           // the COUNT in that face
+    int sessionTabsRestored_ = 0;          // tabs the restore actually OPENED
+
+    // The switch's closing set + the dirty guard (the owner's Ф1 answer: a switch that
+    // REFUSES mutates NOTHING — and this helper is the ONLY thing that decides which
+    // tabs are in the closing set, so the guard and the closing cannot disagree). It is
+    // NOT const on purpose: it writes the window's own switch face, which is the single
+    // place that name gets written.
+    bool guardSessionSwitch(const QStringList& keepPaths, QVector<int>* closingIndexes);
+    // THE STRIP AS DATA, in the strip's ORDER: absolute paths plus the caret and scroll
+    // anchor read off each view and the active path. Plain Qt types ONLY, so the header
+    // never names the reader's records; the .cpp hands these to `SessionFile::write`.
+    // Returns the row count.
+    int collectSessionTabs(QStringList* paths, QVector<int>* lines, QVector<int>* cols,
+                           QVector<int>* firstVisible, QString* activePath) const;
+    // Opens what the list is MISSING, then restores caret + anchor through the
+    // ALREADY-PUBLIC doors (catch #1's `setSelection`, spent by a third car — zero new
+    // view API), counts an unopenable row as `session-tab-skipped`, and focuses the
+    // stored active. All plain Qt, same reason as above.
+    //
+    // WHY THERE IS NO "ALREADY APPLIED" CURRENCY HERE (car I4's `outlineTabsCurrency_`
+    // is the precedent that WOULD have suggested one): MEASURED, not assumed. A caret
+    // door's cost is 1.4–5.6 µs and `revealAt`'s is 11.5–12.4 µs, so the most a restore
+    // can waste by letting the tab door stamp a caret the restore then re-answers is
+    // `revealAt` + `setSelection` per restored tab — 47–66 µs for the cap's 16 rows, the
+    // size of a hundredth of ONE grammar compile. The seam's record would be a pin about
+    // a cost nobody feels, so the order of this function does the work instead: caret
+    // FIRST, anchor SECOND (measured: a caret after a reveal moves the scroll again —
+    // reveal 47 then `setSelection(320)` answers 315), the active tab focused LAST, and
+    // every number a pin reads is the reader's clamp read-back, never the file's hope.
+    void applySessionRestore(const QStringList& paths, const QVector<int>& lines,
+                             const QVector<int>& cols, const QVector<int>& firstVisible,
+                             const QString& activePath);
+    // The composed line the project door posts (the root, then the session face when
+    // there is one — ONE builder, so no caller guesses the order).
+    QString projectLineText() const;
+
     // car I4 state. The runner's process is Qt-parented (the window owns it)
     // and killed by hand in the dtor/closeEvent BEFORE the widgets go away.
     QProcess* taskProc_ = nullptr;

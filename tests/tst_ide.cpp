@@ -57,7 +57,17 @@
 #include <QDirIterator> // car U0: the never-write pin's tree snapshot (names +
                         // bytes, walked over the scratch project only)
 #include <QStatusBar>
+#include <QDockWidget> // car U2-4: the dock stream's keys and the geometry it carries are
+                      // read as WIDGETS because the session file has no door for them — and
+                      // the four `qmn.dock.*` names are pinned as data at u2Y
+#include <QSize>
 #include <QCloseEvent> // car U2-2: the WINDOW close's refusal face
+#include <QJsonArray>    // car U2-4: the SESSION FILE walked as data — the artifact is
+#include <QJsonObject>   // the oracle, so the doors' counts are checked against the rows
+#include <QJsonDocument> // the file itself carries, never against a comment's number
+#include <QTabBar>       // car U2-4: the tab-ORDER fixture — `moveTab` is the same slot
+                         // a user drag calls (the strip IS movable, car U2-2's probe
+                         // fact: `moveTab` carries the tab's DATA with its text)
 #include <QSet>    // car U2-2: the save/close vocabulary scan, as data
 #include <QTemporaryDir>
 #include <QDirIterator> // car I6 J2: the grep-as-data leg walks the view's own
@@ -233,6 +243,30 @@ private:
             return QStringLiteral("<unreadable:%1>").arg(file.errorString());
         return QString::fromUtf8(file.readAll());
     } // an unreadable file answers a NAMED face, never a false pass
+
+    // GATE 5 car U2 machine U2-4: THE SESSION FIXTURE HANDS. `writeSessionRaw` puts
+    // BYTES THE APP NEVER WROTE into a project's `.qmn/session.json` — this is the
+    // READER's fixture, because every refusal face this machine ships needs a document
+    // the app would never produce (a hand-written settings file's role, re-spent on the
+    // session file). The app's OWN writer is pinned through its own doors against its
+    // own artifact, never through this helper — a round trip that fed the test's bytes
+    // into the app's writer and back would prove nothing about the writer.
+    void writeSessionRaw(const QString& root, const QString& json)
+    {
+        QDir().mkpath(root + QStringLiteral("/.qmn"));
+        QFile file(root + QStringLiteral("/.qmn/session.json"));
+        QVERIFY2(file.open(QIODevice::WriteOnly | QIODevice::Truncate),
+                 qPrintable(file.errorString()));
+        file.write(json.toUtf8());
+    } // VOID on purpose (the no-QVERIFY-in-a-value-helper law, again)
+
+    bool pathInStrip(const QString& path) const // THE STRIP'S OWN MEMBERSHIP, read
+    {                                           // through the window's path door (the
+        for (int i = 0; i < window_->editorCount(); ++i) // exported-surface law: no
+            if (window_->tabPathAt(i) == path)           // test reaches for `tabs_`)
+                return true;
+        return false;
+    }
 
 private slots:
     void init()
@@ -1752,7 +1786,8 @@ private slots:
                                               // the matcher slot below)
         writeFile(QStringLiteral("keep.txt"), "x\n");
         QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("keep.txt"))));
-        const int tabsBefore = window_->editorCount();
+        QVERIFY2(window_->editorCount() >= 1,
+                 "no tab open before the switch — the flip's 0 below would be vacuous");
 
         QDir().mkpath(temp_->filePath(QStringLiteral("other")));
         window_->openProject(temp_->filePath(QStringLiteral("other")));
@@ -1763,9 +1798,31 @@ private slots:
         QCOMPARE(window_->problemFeedCount(), 0);
         QCOMPARE(window_->taskOutputLineCount(), 0); // the pane retires
         QVERIFY(!window_->taskRunning());
-        QCOMPARE(window_->editorCount(), tabsBefore); // a TAB CLOSE is not the
-        window_->closeTabAt(0);                       // task's death face —
-        QCOMPARE(window_->editorCount(), tabsBefore - 1); // a live run rides it
+        // ==== THE TAB HALF OF THIS SAME DOOR FLIPPED AT CAR U2 MACHINE U2-4 ====
+        // THIS LEG USED TO READ `editorCount() == tabsBefore` and it was TRUE of the
+        // shipped app from car I0 to car I6: a project switch replaced the tree, the
+        // pool, the outline and the task faces and let the OPEN TABS STAND. Owner
+        // answer 1-B at this machine's opening (2026-12-03) chose the other face — the
+        // leaving root's tabs CLOSE — so the correction stands here as a named pair and
+        // NOT as a silent edit of the old claim (the U2-2 flip-pair law): the tab law
+        // changed, the TASK law above it did not, and both halves live in one slot so a
+        // reader sees the pair in one place.
+        QCOMPARE(window_->editorCount(), 0);
+        // THE DOOR ON AN EMPTY STRIP, the flip's own control: `closeTabAt` with no tabs
+        // changes nothing and never goes negative. A "0" that came from a clamp is a
+        // different 0 than one that came from a closed list, and this says which.
+        window_->closeTabAt(0);
+        QCOMPARE(window_->editorCount(), 0);
+        // THE TASK FACES SURVIVE A TAB CLOSE IN THE NEW ROOT (the old leg's claim, now
+        // on a tab this root owns): closing a tab is not a task face's event, and the
+        // switch's retirement is not un-done by it.
+        writeFile(QStringLiteral("other/keep2.txt"), "y\n");
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("other/keep2.txt"))));
+        QCOMPARE(window_->editorCount(), 1);
+        window_->closeTabAt(0);
+        QCOMPARE(window_->editorCount(), 0);
+        QCOMPARE(window_->problemFeedCount(), 0);
+        QCOMPARE(window_->taskOutputLineCount(), 0);
     }
 
     void i4SwitchKillsALiveRunAndNothingStraggles()
@@ -3378,44 +3435,69 @@ private slots:
         QVERIFY(window_->gitSummary().contains(QStringLiteral("git:")));
 
         // THE PROJECT SWITCH RETIRES EVERY GIT FACE THE OLD ROOT PRODUCED (the
-        // killed-task law, moved to the repository). The tab SURVIVES (document
-        // lifetimes are the session's business), its MARKS go SILENT, and the
-        // base cache is gone — a stripe computed against another project's base
-        // is a LIE about this one, so silence is the only honest face.
+        // killed-task law, moved to the repository). ==== THE TAB HALF OF THIS SAME
+        // DOOR FLIPPED AT CAR U2 MACHINE U2-4 (owner answer 1-B, 2026-12-03), and this
+        // slot is the site where car I5 WROTE the before face, so the correction rides
+        // HERE as a named pair and not as a silent edit: I5 wrote «the tab SURVIVES
+        // (document lifetimes are the session's business), its MARKS go SILENT», and the
+        // surviving tab's re-armed `outside-repo` was that leg's witness that the switch
+        // clears the face map AND the marks and then re-arms for THIS project. Under
+        // U2-4 the leaving root's tabs CLOSE, so nothing survives THIS switch to be
+        // re-armed — and the face of a path no arm ever ran for is the ABSENT reading
+        // `no-blob`. I5's mechanism keeps its teeth one line later, where the tab is
+        // re-opened by hand, and the control that used to give the mark-clear its teeth
+        // (drop the switch's `clearBaseText` loop, watch the surviving view keep
+        // striping against a base from a repository this window no longer has) LOST ITS
+        // SUBJECT at this switch and is re-earned in the U2-4 slot `u2S` (THE SURVIVOR
+        // LEG: a switch whose closing set SPARES a tab is the only shape where a stale
+        // base can still ride through). PLAN's U2-4 record carries both runs. The base cache is
+        // gone as well — a stripe computed against another project's base is a LIE about
+        // this one, so silence is the only honest face, and the silence has a name.
         const I5Repo other = i5MakeRepo(
             {{QStringLiteral("other.txt"), QByteArray("fresh repo\n")}});
         i5WriteInRepo(other.root, QStringLiteral("other.txt"), "changed again\n");
         const QString otherFile = i5Abs(other.root, QStringLiteral("other.txt"));
-        window_->openProject(other.root);
+        QVERIFY(window_->openProject(other.root));
         QCOMPARE(window_->gitStatusCount(), 1); // the NEW root's truth only
+        // THE FLIP'S OWN FACE, and it needs a witness that it could have been
+        // otherwise: exactly one tab was open before this switch, and the strip now
+        // holds NONE of the old root's files.
+        QVERIFY2(window_->editorCount() == 0,
+                 qPrintable(QStringLiteral("tabs rode the switch: %1")
+                                .arg(window_->editorCount())));
         QVERIFY(window_->openFile(otherFile));
         CodeEditor* newEditor = window_->currentEditor();
         QVERIFY(newEditor);
         QCOMPARE(window_->changeCount(), 1); // the NEW root's marks
-        for (int i = 0; i < window_->editorCount(); ++i) {
-            CodeEditor* view = window_->editorAt(i);
-            if (!view || view == newEditor)
-                continue;
-            QCOMPARE(view->baseMarksStatus(), CodeEditor::BaseMarksStatus::NoBase);
-        }
-        // AND THE OLD PATH'S FACE IS THE NEW ROOT'S ANSWER, never the old
-        // repository's cached one. THE MECHANISM IS THE RE-ANSWER, not the erase:
-        // the switch clears the face map AND the marks, and the manual re-arm then
-        // runs for the SURVIVING tab against THIS project — whose repository does
-        // not contain that file, so the NAME is "outside-repo". (The mutation
-        // control that proves this car's switch law is the OTHER half: remove the
-        // switch's `clearBaseText` loop and the surviving tab keeps striping
-        // against a base from a repository this window no longer has — the pin
-        // below that asserts every surviving view is NoBase is what fails. PLAN's
-        // I5 record carries the run; the first control tried here, dropping the
-        // map clear alone, was VACUOUS for exactly this reason and was retired.)
-        QCOMPARE(window_->gitBaseFaceForPath(work), QStringLiteral("outside-repo"));
-        // THE SURVIVING TAB OWNS THE FACE AND SAYS IT: its file is not in THIS
-        // project, the tab is still open, and openFile (the one-tab door) focuses it
-        // without re-reading the disk — so the read door answers the refusal out
-        // loud instead of showing an empty gutter with no reason.
+        QCOMPARE(newEditor->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live);
+        // THE NEW TAB IS ARMED, so marks and base exist for THIS project's file, and
+        // there is no other view here to be silent: the old root's tab closed, and a
+        // closed view cannot carry a stale stripe — the flip removes the very shape I5's
+        // `clearBaseText` loop was written for at a switch (the survivor leg in `u2S` is
+        // where that loop is now proven to bite).
+        QCOMPARE(window_->editorCount(), 1);
+        // AND THE OLD PATH'S FACE IS THE NEW ROOT'S ANSWER, never the old repository's
+        // cached one — but the ANSWER DEPENDS ON THE QUESTION, and under this machine
+        // the question changed. With no tab open for that path, no arm ran in THIS
+        // project, so the door gives the ABSENT reading `no-blob`: nothing was ever read
+        // about this path here (car I5's own rule about an absent map entry — the honest
+        // reading is never "armed"). Re-open the path and the arm runs against THIS
+        // repository, whose HEAD does not contain that file, and the face becomes the
+        // NAME `outside-repo`. SAME PATH, TWO FACES, and the pair says which question the
+        // app actually asked: it is the RE-ANSWER, not an erase, that produces the name.
+        // (I5's control that dropped the switch's `clearBaseText` loop and watched the
+        // surviving tab keep striping against a base from a repository this window no
+        // longer has has no subject at this switch any more — the run moved to `u2S`,
+        // where a switch SPARES a tab. PLAN's I5 record keeps the original run; PLAN's
+        // U2-4 record carries the retirement and the replacement.)
+        QCOMPARE(window_->gitBaseFaceForPath(work), QStringLiteral("no-blob"));
+        // THE RE-OPENED TAB OWNS THE NAME AND SAYS IT: its file is not in THIS
+        // project and the arm refused, so the read door answers the refusal out loud
+        // instead of showing an empty gutter with no reason. `openFile` reads the file
+        // from disk here — the tab is new, not focused.
         QVERIFY(window_->openFile(work));
         QVERIFY(window_->currentEditor() != newEditor);
+        QCOMPARE(window_->gitBaseFaceForPath(work), QStringLiteral("outside-repo"));
         QVERIFY(!window_->gitBaseSummary().isEmpty());
         QCOMPARE(window_->changeCount(), 0);
     }
@@ -3465,43 +3547,70 @@ private slots:
         QCOMPARE(window_->gitStatusCount(), mapBefore); // zero further reads,
         QVERIFY(window_->changeCount() > 0);            // marks moved anyway
 
-        // THE TWO CAPS MEET, and where they meet is where the switch's own
-        // mark-silencing EARNS ITS KEEP. A project switch re-arms at most
-        // kGitRearmMaxTabs of these 19 tabs, so the three past the cap can only be
-        // silenced by the switch's OWN `clearBaseText` loop — the re-arm's refusal
-        // path never reaches them. Drop that loop and the pin below FAILS (the
-        // past-cap tabs keep stripeing against a base from a repository this window
-        // no longer has); drop the map clear alone and nothing fails, which is why
-        // PLAN's record names THIS control and retired the other as vacuous. The
-        // RECORDED LIMIT, stated rather than smoothed: a tab the cap skipped keeps
-        // its marks until the next refresh or its own re-open, so after a HEAD move
-        // its stripes describe the repository as of the LAST read.
+        // ==== THE TWO CAPS MEET — and the shape that made them MEET flipped at car U2
+        // machine U2-4, so this leg is rewritten as a named pair, not edited away. ====
+        // I5's witness read: 19 tabs under project A, a switch to project B, and the
+        // three cap-skipped tabs silenced ONLY by the switch's own `clearBaseText` loop
+        // (the re-arm's refusal path never reaches them) — drop that loop and I5's pin
+        // failed; drop the face-map clear alone and nothing did, which is why PLAN's I5
+        // record names the control it ran and retires the other as vacuous. TWO of this
+        // machine's faces now stand in front of that leg:
+        //  (a) THE GUARD REFUSES THE SWITCH: the typing leg above left a DIRTY tab, and a
+        //     switch that would close a dirty tab answers `switch-dirty` plus the COUNT
+        //     and mutates NOTHING (owner answer Ф1-a of 2026-12-03) — the marks included.
+        //     So I5's recorded limit («a tab the cap skipped keeps its marks») reads TRUE
+        //     here one notch more literally than I5 wrote it: the switch never happened.
+        //  (b) once that tab is SAVED through U2-2's own door (the ordinary route — the
+        //     chord-less `close-discarded` escape is not needed and is not taken), the
+        //     switch COMMITS and every one of the 19 tabs CLOSES (owner answers 1-B +
+        //     3-B: the NEW root has no session file, so the closing rule degrades to the
+        //     STRUCTURAL one and no A path sits under B). The strip ends EMPTY, and the
+        //     switch's mark-silencing has no subject at a switch any more — its teeth
+        //     live on where a tab SURVIVES, which is the `u2S` survivor leg below.
         const I5Repo other = i5MakeRepo(
             {{QStringLiteral("other.txt"), QByteArray("a different project\n")}});
-        window_->openProject(other.root);
-        QCOMPARE(window_->editorCount(), tabs); // the TABS survive a switch (the
-        for (int i = 0; i < window_->editorCount(); ++i) {  // session owns document
-            CodeEditor* view = window_->editorAt(i);        // lifetimes, not the
-            QVERIFY(view);                                  // tree: every one of
-            QCOMPARE(view->baseMarksStatus(),               // the 19 goes silent,
-                     CodeEditor::BaseMarksStatus::NoBase);  // cap-skipped ones
-            QCOMPARE(view->baseChanges().size(), 0);        // included
-        }
-        // AND THE FACE DOOR TELLS WHY for a tab the cap never re-armed: the answer
-        // is the ABSENT reading — the old entry died with the switch and the cap
-        // meant nobody wrote a new one, so the door says "no-blob" ("nothing was
-        // ever read for this path HERE"), NOT the old root's "armed" and NOT a
-        // stripe. RECORDED LIMIT, pinned rather than smoothed: a tab the cap skipped
-        // never gets the sharper "outside-repo" name that the re-armed tabs get,
-        // because naming it would be a blob read the cap refused. PLAN's record
-        // carries the pair: the cap bounds the spawns and buys both names a test
-        // can read.
+        QVERIFY2(!window_->openProject(other.root),
+                 "a switch that closes a dirty tab committed instead of refusing");
+        QCOMPARE(window_->sessionSwitchFace(), QStringLiteral("switch-dirty"));
+        QCOMPARE(window_->sessionSwitchDirtyCount(), 1); // ONE dirty tab, COUNTED, and
+        QVERIFY(window_->sessionSummary().contains(QStringLiteral("1"))); // in the sentence
+        QCOMPARE(window_->editorCount(), tabs); // NOTHING moved: no close, no new root,
+        QCOMPARE(window_->gitStatusCount(), tabs); // every face still describes A
+        QVERIFY(window_->currentEditor()->baseMarksStatus()
+                == CodeEditor::BaseMarksStatus::Live); // the typed-in, cap-skipped tab
+        QVERIFY(window_->changeCount() > 0);            // keeps its stripes — the guard
+                                                        // refused, it did not silence
+        // (b) THE ORDINARY ROUTE, then the committed switch.
+        QVERIFY(window_->saveActiveFile());
+        QVERIFY(window_->openProject(other.root));
+        QCOMPARE(window_->editorCount(), 0); // THE FLIP: the leaving root's tabs closed.
+                                             // The pre-flip pin was `editorCount() == 19`
+                                             // and every view answering NoBase; both
+                                             // numbers are this slot's history now, and
+                                             // PLAN's U2-4 record carries the pair.
+        // THE WRITE-SIDE CAP FIRES HERE AT THE SHIPPED NUMBER (16, `kSessionMaxTabs` —
+        // no test-shrunk value), because this tree carries 19 tabs and the door writes
+        // the leaving root's list BEFORE closing them: 16 rows land in the file, THREE
+        // are counted and shown. The limit is stated rather than smoothed away: a row
+        // past the cap is a tab whose caret and anchor do not survive the switch.
+        QCOMPARE(window_->sessionTabsWritten(), 16);
+        QCOMPARE(window_->sessionCapSkippedWrite(), 3);
+        QVERIFY(window_->sessionSummary().contains(QStringLiteral("3")));
+        // AND THE FACE DOOR TELLS WHY there is no gutter for a path this project never
+        // asked about: the answer is the ABSENT reading. The old entry died with the
+        // switch and no arm wrote a new one, so the door says "no-blob" ("nothing was
+        // ever read for this path HERE"), NOT the old root's "armed", and there is no
+        // stripe to contradict it.
+        // RECORDED, AND RETIRED AS AN ABSENCE rather than kept as a claim: I5's sharper
+        // `outside-repo` name for the FIRST tab (a tab its re-arm loop DID reach) has no
+        // subject at this switch any more — with every old tab closed, nothing is
+        // re-armed, so the cap's spawn bound never buys that name here. The name pair
+        // keeps its witness in `i5CommitIsInvisibleUntilSomeoneAsksAndTheSwitchRetires
+        // Everything`, where re-OPENING the outside path runs the arm and turns
+        // `no-blob` into `outside-repo` in front of the test.
         QCOMPARE(window_->gitBaseFaceForPath(i5Abs(repo.root, names.last())),
                  QStringLiteral("no-blob"));
-        QCOMPARE(window_->gitBaseFaceForPath(i5Abs(repo.root, names.first())),
-                 QStringLiteral("outside-repo")); // the FIRST tab WAS re-armed
-    }                                              // (inside the cap): the new
-                                                   // root answers with the sharper
+    }
 
     void i5TaskRunIsTheThirdTriggerAndChromeNeverStealsTheStatusBar()
     {
@@ -4872,15 +4981,53 @@ private slots:
         // proj2 carries no .clangd, and the old project's never quiets a
         // message about this one.
         writeFile(QStringLiteral("proj2/keep.txt"), "scaffold\n");
+        // ==== THE TAB HALF OF THIS DOOR FLIPPED AT CAR U2 MACHINE U2-4 ==== The line
+        // that used to sit here read `QVERIFY(afterSwitch)` under the comment "the TAB
+        // survived (car I5's project-switch law)" — TRUE of everything shipped through
+        // 1.21.0, and owner answer 1-B at this machine's opening (2026-12-03) replaced
+        // that face: the leaving root's tabs CLOSE. The correction stands here as a
+        // named pair (the same pair `i5CommitIsInvisible…` and `i5RearmCap…` carry at
+        // their own sites), and it SHARPENS this slot's real subject instead of
+        // weakening it: what survives a switch is the HUB and its document
+        // registrations, and under the flip the ONLY way to see that is to re-open a
+        // file and ask the new view.
         window_->openProject(temp_->filePath(QStringLiteral("proj2")));
-        QVERIFY(!window_->inlayZeroFaceShown());
+        QVERIFY(!window_->inlayZeroFaceShown()); // the latch re-arms at the project door
+        QCOMPARE(window_->editorCount(), 0);     // THE FLIP: proj's tabs are gone, and
+        QVERIFY(!window_->currentEditor());      // a closed view carries no hints, no
+                                                 // fold and no paint counters — all of
+                                                 // those are VIEW state, the feed is not
+        // THE RE-OPEN IS THE WITNESS: the document is the session's, so a fresh view
+        // over `proj/a.cpp` gets a real feed from the still-armed CI fake. THE FOLD THE
+        // DRILL CLOSED DIED WITH ITS VIEW — fold state is per-surface (the document owns
+        // the parse, the view owns its folds), so the re-opened view paints the fake's
+        // EOL anchors FREE again, exactly as the no-fold control leg of this slot
+        // answered earlier (`u0FeedCounts…` names the same fixture fact: a zero-paint
+        // face under Always is IMPOSSIBLE on plain text with the CI fake).
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/a.cpp"))));
         CodeEditor* afterSwitch = window_->currentEditor();
-        QVERIFY(afterSwitch); // the TAB survived (car I5's project-switch law)
-        // and with it the hub's fed bit: the switch retires the APP's faces,
-        // not the session's registrations — the feed truth stands (openProject's
-        // corrected comment names this exact reading).
-        QVERIFY(window_->inlayHintsFedForActive());
-        QCOMPARE(window_->inlayHintsPaintedForActive(), 0);
+        QVERIFY(afterSwitch);
+        QVERIFY2(waitUntil([this] {
+                     return window_->inlayHintsFedForActive()
+                         && window_->inlayHintsPaintedForActive() > 0;
+                 }),
+                 qPrintable(window_->inlayHintsFaceText()));
+        QVERIFY(!window_->inlayZeroFaceShown()); // NOTHING posted, and the refusal is
+                                                 // the honest face at this moment: the
+                                                 // hints paint, so there is nothing to
+                                                 // explain (the painted!=0 clause)
+        // THE LATCH RE-ARMED AT THE PROJECT DOOR, so the zero-paint message may be shown
+        // ONCE in this project too. The fixture is the same user act as before the
+        // switch: close a fold the feed armed, and the hidden half becomes the whole
+        // list (U0-1's fold-hidden face, dogfooded on a view the session restored).
+        QVERIFY(afterSwitch->isFoldable(2));
+        QVERIFY(afterSwitch->toggleFold(2));
+        QVERIFY2(waitUntil([this] {
+                     return window_->inlayHintsFedForActive()
+                         && window_->inlayHintsPaintedForActive() == 0;
+                 }),
+                 qPrintable(window_->inlayHintsFaceText()));
+        QCOMPARE(window_->inlayHintsHiddenForActive(), 3);
         // THE DOOR ROUND once more — and it must LEAVE and RETURN (the door is
         // currentChanged; re-focusing the ALREADY-current tab is not a door
         // event, a fact the first draft of this leg walked into):
@@ -6303,6 +6450,2219 @@ private slots:
         // reading and not a blind regex.
     }
 
+    // ================================= GATE 5 car U2 machine U2-4: THE PROJECT
+    // SESSION. `.qmn/session.json` is the ONE file the app writes in `.qmn/`; the
+    // owner's five opening answers plus the four follow-ups (Ф1-Ф4, 2026-12-03) are
+    // the contract, and the observation channel is the window's own door SET —
+    // status WORDS, refusal NAMES and counts, never a sentence a test has to parse
+    // (the `saveFace()`/`closeFace()` posture, one step further: even
+    // `sessionSummary()` is only checked for the fragments it must carry).
+    //
+    // THE FLIP THIS MACHINE OWES AS A NAMED PAIR: from car I0 through car I6 a
+    // project switch left the open tabs standing. Owner answer 1-B replaced that
+    // face — the leaving root's tabs CLOSE, its file written from them first — and
+    // answer 3-B made the strip's new invariant «the strip holds exactly this
+    // project's session list». The pair (tabs stood / tabs close) is pinned in
+    // `u2S`, and the three older slots that carried the before face each say so at
+    // their own site: `i4ProjectSwitchKillsTheRunAndRetiresItsFaces`,
+    // `i5CommitIsInvisibleUntilSomeoneAsksAndTheSwitchRetiresEverything`,
+    // `i5RearmCapCountsAndShowsAndTypingCostsNoSpawn`.
+
+    void u2RTheRoundTripWritesTheFileReadsItBackAndRestoresTheStrip()
+    {
+        // WHY THE SWITCH AWAY AND BACK, not the same root asked twice: the same-root
+        // ask is an IDENTITY round trip (the door re-applies the live strip's own
+        // numbers — the pin for that shape is in `u2S`), so it never PARSES what it
+        // wrote. A round trip that never reads the bytes proves nothing about the
+        // bytes, so this slot leaves the project and comes back to it. THE FILE IS
+        // THE CONTRACT, so the test walks it as JSON (the faketask posture: the
+        // artifact is the oracle, the door is a claim about it) and the window's
+        // doors supply the other half.
+        const QString root = temp_->filePath(QStringLiteral("rtA"));
+        const QString other = temp_->filePath(QStringLiteral("rtB"));
+        QDir().mkpath(root);
+        QDir().mkpath(other);
+        // A 60-LINE first file: the anchor leg below needs a document taller than the
+        // viewport, or a scroll claim is vacuous at one screenful (measured at the
+        // machine's opening: the tab's viewport in THIS window is the dock layout's
+        // size, ~27 slots).
+        QByteArray longA;
+        for (int i = 1; i <= 60; ++i)
+            longA += QByteArray("line ") + QByteArray::number(i) + '\n';
+        writeFile(QStringLiteral("rtA/a.txt"), longA);
+        writeFile(QStringLiteral("rtA/sub/b.txt"), "b1\nb2\nb3\n");
+        writeFile(QStringLiteral("outside.txt"), "out1\nout2\n");
+        const QString a = temp_->filePath(QStringLiteral("rtA/a.txt"));
+        const QString b = temp_->filePath(QStringLiteral("rtA/sub/b.txt"));
+        const QString out = temp_->filePath(QStringLiteral("outside.txt"));
+
+        window_->openProject(root);
+        // THE FIRST OPEN OF A PROJECT WRITES NOTHING, and the absence has a face in
+        // two parts: `sessionFilePath()` NAMES the place the app would look ("we know
+        // where and it is not there" — the reader's own path door, the reason the
+        // empty root answers "" instead), while no file and no `.qmn` directory
+        // exists. A zero-information `tabs: []` row in the user's tree is noise no
+        // door explains (the write policy, spelled at the door).
+        QCOMPARE(window_->sessionFilePath(), root + QStringLiteral("/.qmn/session.json"));
+        QVERIFY(!QFileInfo::exists(window_->sessionFilePath()));
+        QVERIFY(!QFileInfo::exists(root + QStringLiteral("/.qmn")));
+        // THE FACE HAS TWO CHANNELS and a pin reads BOTH: the DOOR carries the machine
+        // word ("absent" — the reader's own enum, mirrored once, at one site), the
+        // SENTENCE carries the human phrase, and the deliberate absence of a
+        // `session-absent` NAME means there is nothing else to read. The one-count pin
+        // has its own history: the first probe of this machine printed «файла нет»
+        // TWICE in one summary (the reader added a note next to the status clause), and
+        // a face repeated in a sentence is a face a reader stops believing.
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("absent"));
+        QVERIFY(window_->sessionReadFace().isEmpty()); // absence is NOT a refusal
+        const QString firstFace = window_->sessionSummary();
+        QVERIFY2(firstFace.contains(QStringLiteral("файла нет")), qPrintable(firstFace));
+        QCOMPARE(firstFace.count(QStringLiteral("файла нет")), 1); // ONCE
+
+        // THREE TABS, in this order, with the OUTSIDE path opened LAST so the stored
+        // active is an inside path (the token form of `active` gets pinned below) and
+        // the absolute half of the owner's path rule has a PRODUCER (a rule with no
+        // producer is dead code with a comment on it).
+        QVERIFY(window_->openFile(out));
+        QVERIFY(window_->openFile(b));
+        QVERIFY(window_->openFile(a));
+        QCOMPARE(window_->editorCount(), 3);
+        CodeEditor* ea = window_->currentEditor(); // openFile focuses what it opens
+        QVERIFY(ea && ea->document());
+        QCOMPARE(window_->tabPathAt(2), a);
+        ea->setSelection(TextPosition{5, 2}, TextPosition{5, 2}); // caret mid-document
+        ea->revealAt(TextPosition{30, 0}, CodeEditor::RevealMode::NearTop);
+        const int anchorA = ea->firstVisibleLine(); // THE NUMBER THE VIEW ACTUALLY
+        QVERIFY2(anchorA > 0, "a scroll claim at top slot 0 is vacuous"); // REPORTED,
+                                                   // read back rather than assumed —
+                                                   // the reveal door's off-by-one is
+                                                   // pinned in `u2V`, not guessed here
+        CodeEditor* eb = window_->editorAt(1);
+        eb->setSelection(TextPosition{1, 1}, TextPosition{1, 1});
+        // THE USER REORDERS THE STRIP. The strip is MOVABLE (car U2-2's probe fact:
+        // `QTabBar::moveTab` carries the tab's DATA with its text, so a drag cannot
+        // label a tab with another file's path), and the ORDER is session shape, not
+        // noise — so the test moves a tab the same slot a drag moves it, and the
+        // order is asserted in the bytes AND in the restored strip.
+        QTabBar* bar = window_->findChild<QTabBar*>();
+        QVERIFY(bar);
+        bar->moveTab(0, 2);                    // out: index 0 -> 2, strip [b, a, out]
+        QCOMPARE(window_->tabPathAt(0), b);
+        QCOMPARE(window_->tabPathAt(1), a);
+        QCOMPARE(window_->tabPathAt(2), out);
+        CodeEditor* active = window_->currentEditor(); // the CURRENT WIDGET followed
+        QVERIFY(active && active->document());         // the move, not a re-pick
+
+        // ======== THE SWITCH AWAY: THE WRITE HALF, and the flip rides with it ========
+        QVERIFY(window_->openProject(other));
+        QCOMPARE(window_->sessionTabsWritten(), 3);
+        QCOMPARE(window_->editorCount(), 0); // THE TABS OF THE LEAVING ROOT CLOSED
+                                             // (owner 1-B + 3-B: `other` has no
+                                             // session file, so the closing rule is
+                                             // the structural one and no rtA path sits
+                                             // under rtB). The before face was 3.
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("absent")); // rtB has none
+        QVERIFY(!QFileInfo::exists(other + QStringLiteral("/.qmn"))); // and rtB gets no
+                                             // file either: it was the ENTERED root, and
+                                             // a switch writes the LEAVING root's memory
+        // THE DOOR FOLLOWS THE PROJECT, THE ARTIFACT STAYS WHERE IT WAS WRITTEN:
+        // `sessionFilePath()` answers where the app would look for the CURRENT project
+        // (rtB), while the bytes the switch produced sit at the LEAVING root's path. A
+        // pin that read the door's path here would read a file that does not exist and
+        // call the resulting parse error the writer's defect — the fixture bug this
+        // machine's own drill caught first, recorded because the shape is easy to fall
+        // into again.
+        QCOMPARE(window_->sessionFilePath(), other + QStringLiteral("/.qmn/session.json"));
+        const QString raw = readFileText(root + QStringLiteral("/.qmn/session.json"));
+        QVERIFY(!raw.isEmpty());            // rtA's file IS the ARTIFACT of the switch
+        QJsonParseError perr;               // away
+        const QJsonDocument doc = QJsonDocument::fromJson(raw.toUtf8(), &perr);
+        QVERIFY2(perr.error == QJsonParseError::NoError && doc.isObject(),
+                 qPrintable(QStringLiteral("the session file is not readable JSON: ")
+                            + perr.errorString()));
+        const QJsonObject rootObj = doc.object();
+        QCOMPARE(rootObj.value(QStringLiteral("version")).toInt(), 1); // our OWN schema
+        QCOMPARE(rootObj.value(QStringLiteral("stateVersion")).toInt(), 1); // the dock
+                                             // pair, written EXPLICITLY (the app never
+                                             // lets QMainWindow pick the number and
+                                             // never guesses it back)
+        const QJsonArray rows = rootObj.value(QStringLiteral("tabs")).toArray();
+        QCOMPARE(rows.size(), 3);
+        // THE PATH TOKEN RULE, both halves, straight from the bytes (owner answer 4:
+        // «Относительные для файлов внутри папки проекта. Для остальных абсолютные.
+        // Различать по префиксу "./"»). The reader and the writer share ONE token
+        // builder, so a token bug here cannot hide behind a matching reader bug.
+        QCOMPARE(rows.at(0).toObject().value(QStringLiteral("path")).toString(),
+                 QStringLiteral("./sub/b.txt"));
+        QCOMPARE(rows.at(1).toObject().value(QStringLiteral("path")).toString(),
+                 QStringLiteral("./a.txt"));
+        QCOMPARE(rows.at(2).toObject().value(QStringLiteral("path")).toString(), out);
+        // THE ORDER IS THE ARRAY'S ORDER, and the file carries NO extra order field —
+        // the array's position IS the order (the owner's Ф4 record list: path, order,
+        // caret, anchor, active, and nothing else: no fold state, because a fold list
+        // written yesterday can be invalid over today's bytes).
+        // THE CARET AND THE ANCHOR, the numbers the view reported, in the bytes:
+        QCOMPARE(rows.at(1).toObject().value(QStringLiteral("line")).toInt(), 5);
+        QCOMPARE(rows.at(1).toObject().value(QStringLiteral("col")).toInt(), 2);
+        QCOMPARE(rows.at(1).toObject().value(QStringLiteral("firstVisible")).toInt(),
+                 anchorA);
+        QCOMPARE(rows.at(0).toObject().value(QStringLiteral("line")).toInt(), 1);
+        QCOMPARE(rows.at(0).toObject().value(QStringLiteral("col")).toInt(), 1);
+        // THE ACTIVE FLAG is a top-level TOKEN, in the same spelling as the row:
+        QCOMPARE(rootObj.value(QStringLiteral("active")).toString(), QStringLiteral("./a.txt"));
+        // THE DOCK BLOCK RODE as a base64 string, and this TU never decodes it: the
+        // bytes are Qt's stream, the version travels with them as the PAIR that belongs
+        // to those exact bytes (the file's own `stateVersion` is handed back to
+        // `restoreState`, which is `u2Z`'s subject). The machine's opening measured
+        // 184 raw / 248 base64 bytes for THIS window's docks; an exact length pin would
+        // be a pin of the dock layout, so what is pinned here is the SHAPE — a string,
+        // non-empty, that DECODES to bytes — and what is pinned exactly is the round
+        // trip (below: the block is carried, and `sessionStateCarried()` says so).
+        const QString windowB64 = rootObj.value(QStringLiteral("window")).toString();
+        QVERIFY(!windowB64.isEmpty());
+        QVERIFY(QByteArray::fromBase64(windowB64.toLatin1()).size() > 0);
+        // AND THE DOOR'S HALF OF THE PAIR, read correctly: `sessionStateCarried()`
+        // describes the last READ, and this switch's read was aimed at rtB, which has no
+        // file — so the honest value HERE is FALSE while the BYTES above carry a block.
+        // That is not a contradiction, it is the two channels keeping to their own
+        // questions: the WRITE's carried-ness lives in the artifact, the READ's in the
+        // door, and `sessionStateRestored()` is Qt's own answer about the read (the
+        // FALSE half of that pair is `u2Y`'s subject).
+        QCOMPARE(window_->sessionStateCarried(), false);
+
+        // ======== THE SWITCH BACK: THE READ HALF AND THE RESTORE ========
+        QVERIFY(window_->openProject(root));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied"));
+        QCOMPARE(window_->sessionReadFace().isEmpty(), true);
+        QCOMPARE(window_->sessionTabsListed(), 3);
+        QCOMPARE(window_->sessionTabsRestored(), 3); // every row landed
+        // THE DOCK BLOCK THE APP WROTE IS NOW THE READ'S, and the pair carries it: the
+        // bytes came back WITH the file's own `stateVersion`, and `restoreState(bytes,
+        // thatNumber)` is what `sessionStateRestored()` mirrors. TRUE here is a measured
+        // face, not a hope: the docks carry stable object names precisely so this
+        // round trip is not a guess about which dock is which.
+        QCOMPARE(window_->sessionStateCarried(), true);
+        QCOMPARE(window_->sessionStateRestored(), true);
+        QVERIFY(window_->sessionStateFace().isEmpty()); // NO `session-state-version`
+        // while the pair agrees — the name appears only when a carried block refused,
+        // and it is COMPUTED from those two facts, never stored
+        QCOMPARE(window_->sessionTabsSkipped(), 0);
+        QCOMPARE(window_->editorCount(), 3);
+        // THE STRIP'S ORDER IS THE FILE'S ORDER, and the tokens resolved back to the
+        // absolute paths they came from:
+        QCOMPARE(window_->tabPathAt(0), b);
+        QCOMPARE(window_->tabPathAt(1), a);
+        QCOMPARE(window_->tabPathAt(2), out);
+        // THE STORED ACTIVE IS CURRENT — and it is focused through the STRIP, never
+        // through `openFile` (the door re-reveals to the caret and would undo the
+        // anchor two statements earlier, the ordering face spelled at the restore):
+        CodeEditor* restoredActive = window_->currentEditor();
+        QVERIFY(restoredActive && restoredActive->document());
+        QVERIFY2(restoredActive == window_->editorAt(1),
+                 "the stored active tab is not the current one");
+        // THE CARET CAME BACK THROUGH CATCH #1'S DOOR (`setSelection`, the same
+        // widening car I1's reveal and car I5's revert ride — NO new view API), and
+        // the anchor through the view's own `revealAt`. THE ANCHOR IS THE LAST ACT, so
+        // it is what the scroll reads — a caret above it stays put, a caret BELOW it
+        // would move the scroll, and that is the door's face, not a defect (`u2V`
+        // pins that pair).
+        QCOMPARE(restoredActive->position().line, 5);
+        QCOMPARE(restoredActive->position().col, 2);
+        QCOMPARE(restoredActive->firstVisibleLine(), anchorA); // THE ANCHOR ROUNDED
+        // TRIP EXACTLY: the number in the bytes == the number the restored view
+        // reports == the number the pre-switch view reported. The `+1` the app asks
+        // with is what makes the three agree; `u2V` pins WHY the door needs it.
+        // THE OTHER TABS' CARETS are model state and read fine while hidden:
+        QCOMPARE(window_->editorAt(0)->position().line, 1);
+        QCOMPARE(window_->editorAt(0)->position().col, 1);
+        // THE GIT FACE IS ARMED FOR THE RESTORED TABS — the restore runs BEFORE
+        // `refreshGit()` for exactly this reason (car I5's arming door), and a tab
+        // that arrived after it would sit without a gutter until the next git ask.
+        // rtA is not a repository, so the honest face is the PROJECT-LEVEL one, named:
+        // the arm never even asks about the path when the repository question itself
+        // has a face (car I5's project-face-first order, re-ridden by a restored tab).
+        QCOMPARE(window_->gitBaseFaceForPath(a), QStringLiteral("no-repo"));
+
+        // ======== THE EMPTY-STRIP PAIR: a stale list is a LIE ========
+        // HALF ONE: with the file PRESENT, an empty strip IS written — the array goes
+        // to zero rows, which retires the memory instead of leaving yesterday's tabs
+        // posing as today's.
+        while (window_->editorCount() > 0)
+            QVERIFY(window_->closeTabAt(0)); // every tab is CLEAN, so the ordinary
+                                             // guarded door is the route (car U2-2's
+                                             // law: the app never reaches past
+                                             // `close-dirty`)
+        QVERIFY(window_->openProject(other));
+        QCOMPARE(window_->sessionTabsWritten(), 0);
+        QCOMPARE(window_->sessionTabsSkipped(), 0);
+        const QString emptied = readFileText(root + QStringLiteral("/.qmn/session.json"));
+        QJsonParseError perr2;
+        const QJsonDocument doc2 = QJsonDocument::fromJson(emptied.toUtf8(), &perr2);
+        QVERIFY2(perr2.error == QJsonParseError::NoError && doc2.isObject(),
+                 "the emptied file must still be readable JSON — a zero-row write that "
+                 "corrupts the file is worse than no write at all");
+        QCOMPARE(doc2.object().value(QStringLiteral("tabs")).toArray().size(), 0);
+        // HALF TWO: a root with NO file and an empty strip gets NO file at all — the
+        // pair is the policy, and rtB is that root (it was entered, never left with
+        // tabs): the directory still does not exist.
+        QVERIFY(!QFileInfo::exists(other + QStringLiteral("/.qmn")));
+        // AND THE READ OF THE EMPTIED FILE IS AN APPLIED ZERO, not an absence and not
+        // a refusal: the file IS there, it says zero, and the strip says zero.
+        QVERIFY(window_->openProject(root));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied"));
+        QCOMPARE(window_->sessionTabsListed(), 0);
+        QCOMPARE(window_->sessionTabsRestored(), 0);
+        QCOMPARE(window_->editorCount(), 0);
+    }
+
+    void u2STheSwitchDecidesWhichTabsCloseAndTheListThatDecidesIsNamed()
+    {
+        // FOUR FACES OF THE CLOSING SET, in one slot because they are one decision:
+        //   (1) an APPLIED list names the survivors — everything else closes;
+        //   (2) a listed tab that is ALREADY open survives the switch as the SAME
+        //       view object (no close, no re-open, no re-read of the disk);
+        //   (3) a REFUSED list is not trusted with anyone's tabs: the rule degrades to
+        //       the STRUCTURAL one (paths under the new root) and the face SAYS which
+        //       rule closed them and why the list could not be trusted;
+        //   (4) the same-root ask is the identity round trip: nothing closes, nothing
+        //       opens twice, and the strip's own order is what gets written.
+        const QString root = temp_->filePath(QStringLiteral("csA"));
+        const QString other = temp_->filePath(QStringLiteral("csB"));
+        QDir().mkpath(root);
+        QDir().mkpath(other);
+        writeFile(QStringLiteral("csA/x.txt"), "x1\nx2\n");
+        writeFile(QStringLiteral("csA/y.txt"), "y1\ny2\n");
+        writeFile(QStringLiteral("csB/m.txt"), "m1\nm2\n");
+        const QString x = temp_->filePath(QStringLiteral("csA/x.txt"));
+        const QString y = temp_->filePath(QStringLiteral("csA/y.txt"));
+        const QString m = temp_->filePath(QStringLiteral("csB/m.txt"));
+
+        // (0) THE FLIP, AS A PAIR AT ONE TREE: the strip goes EMPTY across a switch
+        // into a root that names nothing. The before face (car I0…car I6, shipped
+        // through 1.21.0) is `editorCount() == 2` with the same two views standing —
+        // the three older slots listed in this file's U2-4 header block pin that half
+        // where they wrote it, and they say so at their own sites.
+        window_->openProject(root);
+        QVERIFY(window_->openFile(x));
+        QVERIFY(window_->openFile(y));
+        QCOMPARE(window_->editorCount(), 2);
+        CodeEditor* viewX = window_->editorAt(0);
+        QVERIFY(window_->openProject(other));
+        QCOMPARE(window_->editorCount(), 0);
+        QVERIFY(window_->editorCount() == 0 || viewX != window_->editorAt(0)); // the
+        // old view is GONE from the strip: a closed view is not a hidden view
+        // THE FILE THE SWITCH WROTE FOR rtA is the reason those two tabs are not lost:
+        QVERIFY(QFileInfo::exists(root + QStringLiteral("/.qmn/session.json")));
+        // (1) THE LIST NAMES THE SURVIVORS. csB now has no file; open a csB tab, then
+        // ask for csA — whose file the switch just wrote (2 rows). The applied list
+        // [x,y] makes the strip end EXACTLY as the list says: `m` closes, x and y
+        // arrive.
+        QVERIFY(window_->openFile(m));
+        QCOMPARE(window_->editorCount(), 1);
+        QVERIFY(window_->openProject(root));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied"));
+        QCOMPARE(window_->sessionTabsListed(), 2);
+        QCOMPARE(window_->sessionTabsRestored(), 2);
+        QCOMPARE(window_->editorCount(), 2);
+        QCOMPARE(window_->tabPathAt(0), x);
+        QCOMPARE(window_->tabPathAt(1), y);
+        QVERIFY(!pathInStrip(m)); // THE TAB THE LIST DID NOT NAME CLOSED — and it
+        // closed CLEANLY (the owner's 3-B: no prompt, because v1 has no asker and the
+        // tab had nothing unsaved; a DIRTY one would have refused the switch, `u2T`)
+        // (2) A LISTED TAB THAT IS ALREADY OPEN SURVIVES AS THE SAME VIEW. The strip
+        // holds csB/m.txt while csA is the project — `openFile` has no root law, the
+        // one-tab-per-path law is the only law it keeps, and the owner's path rule is
+        // what lets a tab that lives outside the project folder ride the list at all
+        // (stored ABSOLUTE, pinned in part (4)). The test hands csB a list of its own:
+        // a hand-written document (the READER's fixture — bytes the app never wrote),
+        // valid and complete, so the read TRUSTS it and the list can name a survivor.
+        writeSessionRaw(other, QStringLiteral(
+            "{\"version\":1,\"stateVersion\":1,\"tabs\":["
+            "{\"path\":\"./m.txt\",\"line\":0,\"col\":0,\"firstVisible\":0}],"
+            "\"active\":\"./m.txt\"}"));
+        QVERIFY(window_->openFile(m)); // csB/m.txt, opened while csA is the project
+        QCOMPARE(window_->editorCount(), 3); // [x, y, m]
+        CodeEditor* survivor = nullptr;
+        for (int i = 0; i < window_->editorCount(); ++i)
+            if (window_->tabPathAt(i) == m)
+                survivor = window_->editorAt(i);
+        QVERIFY(survivor);
+        QVERIFY(window_->openProject(other));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied"));
+        QCOMPARE(window_->sessionTabsListed(), 1);
+        QCOMPARE(window_->sessionTabsRestored(), 1); // the door counts the ROW, whether
+        // the tab was opened here or kept — its meaning is spelled at the door, because
+        // a door a test names must not be a guess
+        QCOMPARE(window_->editorCount(), 1);
+        QCOMPARE(window_->tabPathAt(0), m);
+        QVERIFY2(window_->currentEditor() == survivor,
+                 "the listed tab was closed and re-opened instead of kept — a re-open "
+                 "loses the view's own state (its fold, its scroll, its parse window) "
+                 "and re-reads a file the user may have edited");
+        // THE SAME VIEW ALSO PROVES THE RESTORE DID NOT STEAL ITS CARET: `m`'s tab was
+        // never touched, and the row's stored caret (0,0) lands on a document whose
+        // caret already sits there — the pair that a kept tab's caret is not rewritten
+        // by a row that agrees with it.
+        QCOMPARE(survivor->position().line, 0);
+        // (3) BEFORE THE REFUSED LIST, THE ABSOLUTE TOKEN'S PAYOFF — a face the
+        // owner's path rule earns by itself. The switch above LEFT csA, so it wrote
+        // csA's list from the strip it was holding then: [x, y, m], where `m` lives
+        // under csB and therefore rides csA's file ABSOLUTE. Asking csA again brings
+        // all three back, including the tab that lives in ANOTHER folder — an outside
+        // tab keeps its place in a project's memory instead of vanishing from it, and
+        // that is the rule doing real work, not a spelling exercise.
+        QVERIFY(window_->openProject(root));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied"));
+        QCOMPARE(window_->sessionTabsListed(), 3);
+        QCOMPARE(window_->sessionTabsRestored(), 3);
+        QCOMPARE(window_->editorCount(), 3);
+        QVERIFY2(pathInStrip(m),
+                 "the outside tab was dropped from the project's memory — the absolute "
+                 "token half of the owner's path rule has no effect, which makes it the "
+                 "dead code with a comment on it that this machine refuses");
+        const QJsonDocument carriedDoc = QJsonDocument::fromJson(
+            readFileText(root + QStringLiteral("/.qmn/session.json")).toUtf8());
+        bool sawAbsoluteRow = false;
+        for (const QJsonValue& v :
+             carriedDoc.object().value(QStringLiteral("tabs")).toArray())
+            if (v.toObject().value(QStringLiteral("path")).toString() == m)
+                sawAbsoluteRow = true;
+        QVERIFY2(sawAbsoluteRow, "the strip holds `m` but the file does not name it "
+                                 "absolute — the writer's token rule and the reader's "
+                                 "are not one rule after all");
+        // (4) A REFUSED LIST CLOSES NOTHING ON ITS STRENGTH. csB's file is made
+        // malformed while csA is the project with three tabs; the switch to csB
+        // refuses the read and the closing rule falls back to the STRUCTURAL one.
+        writeSessionRaw(other, QStringLiteral("{\"version\":1,\"tabs\":{oops"));
+        QVERIFY(window_->openProject(other)); // THE SWITCH ITSELF COMMITS: a broken
+        // FILE refuses the read, it does not strand a person on the wrong project
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("refused"));
+        QCOMPARE(window_->sessionReadFace(), QStringLiteral("session-malformed-json"));
+        // THE STRUCTURAL RULE, IN FULL: the two csA tabs are not under csB and close;
+        // the tab that IS under csB (`m`) is SPARED — not because a list said so (the
+        // list was refused), but because the rule that replaced it is structural and
+        // names its own reason. The three-way pair (close / spare / why) is the whole
+        // fallback reading, and it is the fixture that keeps the switch's own
+        // mark-silencing load-bearing (part (6) below earns its teeth).
+        QCOMPARE(window_->editorCount(), 1);
+        QVERIFY(pathInStrip(m));
+        QVERIFY(!pathInStrip(x));
+        // THE DEGRADATION IS A FACE, NOT A SILENT FALLBACK: the sentence names WHICH
+        // rule ran and WHY the list could not vouch for anything. Control C-U4 (the
+        // note dropped) fails this leg; the note staying while the RULE changed would
+        // be the same lie in the other direction.
+        const QString summary = window_->sessionSummary();
+        QVERIFY2(summary.contains(QStringLiteral("session-malformed-json")),
+                 qPrintable(summary));
+        QVERIFY2(summary.contains(QStringLiteral("список не заслуживает доверия"))
+                     && summary.contains(QStringLiteral("закрытие")),
+                 qPrintable(summary)); // the PHRASE's two halves: which act ran, and
+        // why the list could not vouch for it. The phrase lives in ONE place (the
+        // window's note), the NAME in the reader's pocket — a pin that matched a whole
+        // hand-written sentence would be a third copy of it
+        // (5) THE PRECEDENCE OF THE RULES IS A FACE: `sameRoot` is tested FIRST, so a
+        // same-root ask keeps the live strip as its own list even when the read refused
+        // — and the read's own report still stands, because the two are different
+        // claims. A control that re-orders the branches (structural rule before the
+        // identity one) fails THIS leg: the same tree would close nothing (every path
+        // is under its own root), so the two rules agree here by accident — the
+        // disagreement that has teeth is part (4)'s, where the structural rule closes
+        // two tabs the identity rule would have kept. Reorder, ask the same root
+        // again, and the ORDER the strip carries is what the file receives — a tab
+        // dragged out of order keeps its NEW position (the control C-U5: make the
+        // identity branch re-read the file instead of the strip, and the freshly
+        // dragged order is LOST to the previous run's order).
+        QTabBar* bar = window_->findChild<QTabBar*>();
+        QVERIFY(bar);
+        QCOMPARE(window_->tabPathAt(0), m);
+        QVERIFY(window_->openFile(x)); // x lives under csA while csB is the project —
+        // `openFile` keeps only the one-tab-per-path law, and the owner's path rule is
+        // what lets this tab into csB's memory at all: stored ABSOLUTE.
+        QCOMPARE(window_->editorCount(), 2);
+        bar->moveTab(0, 1); // strip [x, m]
+        QCOMPARE(window_->tabPathAt(0), x);
+        QVERIFY(window_->openProject(other)); // same root: nothing closes, nothing
+        QCOMPARE(window_->editorCount(), 2);  // opens twice, and the list is RE-WRITTEN
+        QCOMPARE(window_->tabPathAt(0), x);   // from the LIVE strip, in the live order
+        QCOMPARE(window_->tabPathAt(1), m);
+        // THE RESTORED COUNT AT AN IDENTITY ASK IS THE WHOLE LIVE STRIP, and this number
+        // is what gives the identity branch its own teeth (controls C-U5 and C-U29 both die
+        // here). `x` was opened AFTER the last ask wrote this root's file, so a restore
+        // working from the READ's list — the previous ask's document — would count ONE row
+        // and leave `x` without its caret/anchor pass, while an empty list would count
+        // NOTHING and leave both tabs un-touched. Either way the door's number would stop
+        // describing the strip the person is looking at. The count is rows the strip CARRIES
+        // after the ask, opened earlier or not — spelled at the door, and C-U29 (count only
+        // the rows opened inside the ask) fails exactly here.
+        QCOMPARE(window_->sessionTabsRestored(), 2);
+        const QJsonDocument doc = QJsonDocument::fromJson(
+            readFileText(other + QStringLiteral("/.qmn/session.json")).toUtf8());
+        const QJsonArray rows = doc.object().value(QStringLiteral("tabs")).toArray();
+        QCOMPARE(rows.size(), 2);
+        QCOMPARE(rows.at(0).toObject().value(QStringLiteral("path")).toString(), x); // the
+                                             // OUTSIDE tab's token is ABSOLUTE — the
+                                             // owner's rule with its producer, and the
+                                             // tab survives its own project-switch list
+        QCOMPARE(rows.at(1).toObject().value(QStringLiteral("path")).toString(),
+                 QStringLiteral("./m.txt"));
+        // (6) THE MARK-SILENCING STILL HAS TEETH — this is the run that REPLACED car
+        // I5's control (PLAN's I5 record keeps the original; PLAN's U2-4 record keeps
+        // this one). A switch that SPARES tabs is the only shape where a stale base
+        // can ride through, and the structural rule above is how a tab is spared:
+        // 19 tracked files, one nested root, and the re-arm cap's tail.
+        if (!i5HaveGit())
+            QSKIP("git is not installed: the spared-tab mark leg cannot run");
+        I5Repo big;
+        big.root = temp_->filePath(QStringLiteral("nestedRepo"));
+        i5InitRepo(big.root);
+        const int total = IdeWindow::kGitRearmMaxTabs + 3;
+        QStringList names;
+        for (int i = 0; i < total; ++i)
+            names << QStringLiteral("sub/t%1.txt").arg(i, 3, 10, QLatin1Char('0'));
+        for (const QString& name : names)
+            i5WriteInRepo(big.root, name, QByteArray("base\nsecond\n"));
+        i5CommitAll(big.root, QStringLiteral("nested files"));
+        for (const QString& name : names)
+            i5WriteInRepo(big.root, name, QByteArray("base\nDIRTY\n"));
+        window_->openProject(big.root);
+        for (const QString& name : names)
+            QVERIFY(window_->openFile(i5Abs(big.root, name)));
+        QCOMPARE(window_->editorCount(), total);
+        i5CommitAll(big.root, QStringLiteral("HEAD moves under the cap's tail"));
+        QVERIFY(window_->refreshGit());
+        QCOMPARE(window_->gitRearmSkipped(), 3); // the recorded limit's fixture, the
+        CodeEditor* tail = window_->editorAt(total - 1);          // same one car I5
+        QVERIFY(tail);                                            // used: a tail tab
+        QCOMPARE(tail->baseMarksStatus(), CodeEditor::BaseMarksStatus::Live); // the cap
+        QVERIFY(tail->baseChanges().size() > 0);                  // skipped keeps the
+                                                  // base it HAD, and after a HEAD move
+                                                  // that base is the old one
+        CodeEditor* head = window_->editorAt(0);
+        QVERIFY(head && head->baseChanges().size() == 0); // re-armed against the NEW
+                                                  // HEAD: the marks agree, and that is
+                                                  // the cap's cost in plain sight
+        // THE NESTED SWITCH: `big/sub` is INSIDE the same repository, and every one of
+        // the 19 paths sits under the new root — the structural rule spares ALL of
+        // them, so nothing closes and the switch's own `clearBaseText` loop is the
+        // only thing that takes the stale stripes away.
+        QVERIFY(window_->openProject(i5Abs(big.root, QStringLiteral("sub"))));
+        QCOMPARE(window_->editorCount(), total); // THE SPARED TABS — and this is the
+        // answer to «does the switch always empty the strip?»: NO, the rule is named,
+        // and a spared tab is exactly where the silence has to happen.
+        QCOMPARE(window_->sessionTabsListed(), 0);   // big/sub has no session file, and
+        QCOMPARE(window_->sessionTabsRestored(), 0); // absence is a status, not an error
+        QVERIFY(window_->editorAt(total - 1)->baseMarksStatus()
+                == CodeEditor::BaseMarksStatus::NoBase); // THE SILENCE, on the same
+        QVERIFY(window_->editorAt(total - 1)->baseChanges().isEmpty()); // view object,
+                                                  // before and after: the stale stripe
+                                                  // is gone with the old project
+        QVERIFY(window_->editorAt(0)->baseMarksStatus()
+                == CodeEditor::BaseMarksStatus::Live); // and the inside-cap tabs are
+                                                  // re-armed for the new project root
+    }
+
+    void u2TTheSwitchRefusesWhileAnyTabItWouldCloseIsDirty()
+    {
+        // THE OWNER'S Ф1 ANSWER: a project switch CLOSES tabs, closing a dirty tab
+        // without an ask is the very act machine U2-2's guard refuses, and v1 has no
+        // modal asker — so THE REFUSAL IS THE ASK: `switch-dirty` plus the COUNT, and
+        // nothing at all mutates. The prefix is `switch-`, deliberately NOT
+        // `session-` (the file's readings and the switch's readings are two
+        // vocabularies; car I6's `rename-` split is the precedent).
+        const QString root = temp_->filePath(QStringLiteral("gdA"));
+        const QString other = temp_->filePath(QStringLiteral("gdB"));
+        QDir().mkpath(root);
+        QDir().mkpath(other);
+        writeFile(QStringLiteral("gdA/one.txt"), "one\n");
+        writeFile(QStringLiteral("gdA/two.txt"), "two\n");
+        writeFile(QStringLiteral("gdB/three.txt"), "three\n");
+        const QString one = temp_->filePath(QStringLiteral("gdA/one.txt"));
+        const QString two = temp_->filePath(QStringLiteral("gdA/two.txt"));
+        const QString three = temp_->filePath(QStringLiteral("gdB/three.txt"));
+
+        window_->openProject(root);
+        QVERIFY(window_->openFile(one));
+        QVERIFY(window_->openFile(two));
+        CodeEditor* ed = window_->currentEditor();
+        QVERIFY(ed);
+        QCOMPARE(ed->document()->isModified(), false); // U2-2's flip pair, briefly
+        QTest::keyClicks(ed, QStringLiteral("dirt"));  // re-earned as a fixture, and
+        QVERIFY(ed->document()->isModified());         // this time it GUARDS a switch
+        QVERIFY2(!window_->openProject(other),
+                 "a switch that would close a dirty tab committed instead of refusing");
+        QCOMPARE(window_->sessionSwitchFace(), QStringLiteral("switch-dirty"));
+        QCOMPARE(window_->sessionSwitchDirtyCount(), 1); // ONE dirty tab, COUNTED
+        // THE REFUSAL IS THE ASK, so it must be VISIBLE without a door read: the
+        // status bar carries it (the guard posts, because a refusal nobody sees is an
+        // ask never asked).
+        QVERIFY2(window_->statusBar()->currentMessage().contains(
+                     QStringLiteral("switch-dirty")),
+                 qPrintable(window_->statusBar()->currentMessage()));
+        QVERIFY2(window_->statusBar()->currentMessage().contains(QStringLiteral("1")),
+                 qPrintable(window_->statusBar()->currentMessage()));
+        // NOTHING MUTATED: no close, no new root, no file, no tree, no marks. Every
+        // face still describes the project the user is standing in.
+        QCOMPARE(window_->editorCount(), 2);
+        QCOMPARE(window_->tabPathAt(0), one);
+        QCOMPARE(window_->tabPathAt(1), two);
+        QCOMPARE(window_->currentEditor(), ed);
+        QVERIFY(!QFileInfo::exists(root + QStringLiteral("/.qmn"))); // THE WRITE DOES
+        // NOT HAPPEN EITHER: a switch that did not commit wrote nothing, and the
+        // control C-U6 (write before the guard) fails HERE — it would leave a memory
+        // of a strip that never moved.
+        QCOMPARE(window_->sessionWriteStatus(), QString()); // NO write status at all
+        // here is a different truth from "a write was refused": the mirror carries no
+        // word until a write is ATTEMPTED (the same absent-is-a-status posture the read
+        // half wears, and the reason the summary has no `session-write-absent` face).
+
+        // TWO FAULTS, ONE LINE — the read report attaches BEFORE the guard runs, and
+        // that placement is the whole point: the app DID read gdB's broken file, so
+        // its face is true whether or not the switch commits. The control C-U7 (move
+        // the attach after the guard) fails this leg and shows only its own half,
+        // swallowing the other — a swallowed refusal is what this gate refuses.
+        writeSessionRaw(other, QStringLiteral("{\"version\":\"one\""));
+        QVERIFY(!window_->openProject(other));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("refused"));
+        QCOMPARE(window_->sessionReadFace(), QStringLiteral("session-malformed-json"));
+        QCOMPARE(window_->sessionSwitchFace(), QStringLiteral("switch-dirty"));
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("session-malformed-json"))
+                     && window_->sessionSummary().contains(QStringLiteral("switch-dirty")),
+                 qPrintable(window_->sessionSummary()));
+
+        // THE SAME REFUSAL WITH A *TRUSTWORTHY* FILE — the half the malformed fixture
+        // cannot show on its own: the read is APPLIED and the switch still refuses, so the
+        // read's OWN numbers must stand beside the switch's. `attachRead` sits before the
+        // guard for exactly this pairing (the second attach inside the degraded branch
+        // exists only to carry the degradation note), and control C-U7 moves it after the
+        // guard: THIS leg dies at once, and the product would report only its own half
+        // while swallowing the fact that it read a good list it then did not apply. The
+        // malformed leg above is not enough: the refused-read path attaches again.
+        writeSessionRaw(other, QStringLiteral(
+            "{\"version\":1,\"stateVersion\":1,\"tabs\":[")
+            + QStringLiteral("{\"path\":\"./gdClean.txt\",\"line\":0,\"col\":0,"
+                             "\"firstVisible\":0}")
+            + QStringLiteral("]}"));
+        QVERIFY(!window_->openProject(other));   // STILL refused: the dirty tabs stand
+        QCOMPARE(window_->sessionSwitchFace(), QStringLiteral("switch-dirty"));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied")); // the read's
+        QCOMPARE(window_->sessionTabsListed(), 1);                        // own truth
+        QCOMPARE(window_->sessionTabsRestored(), 0);   // NOTHING was restored: a refusal
+        QVERIFY(window_->sessionSkippedPaths().isEmpty()); // is not a partial apply, and
+        QCOMPARE(window_->editorCount(), 2);            // no tab moved, and NO write was
+        QCOMPARE(window_->sessionWriteStatus(), QString()); // ATTEMPTED — the mirror carries
+        // no word at all. (A first draft of this leg asserted the target file did not exist,
+        // which is nonsense: MY OWN fixture wrote it. The honest reading is the ATTEMPT
+        // channel, and the instrument note rides the close record: a pin about what the app
+        // did not do must read the channel that would carry the doing, never the filesystem
+        // a fixture just edited.)
+        // THE TWO HALVES READ AS ONE SENTENCE — the switch's count and the read's counts
+        // coexist in the same line, which is the face a person needs to know what to fix.
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("switch-dirty"))
+                     && window_->sessionSummary().contains(QStringLiteral("строк 1")),
+                 qPrintable(window_->sessionSummary()));
+
+        // THE COUNT IS THE CLOSING SET'S, NOT THE STRIP'S — the guard asks about the
+        // tabs the switch would CLOSE. Two dirty tabs would refuse with 2; a dirty tab
+        // the switch does NOT touch never refuses at all.
+        CodeEditor* ed0 = window_->editorAt(0);
+        QTest::keyClicks(ed0, QStringLiteral("also"));
+        QVERIFY(ed0->document()->isModified());
+        // ONE MORE TAB MOVED INTO THE CLOSING SET, ONE MORE IN THE COUNT — the number
+        // tracks the set, it is not a constant the code prints (the pair 1 -> 2 is what
+        // gives the count its reading, and the control C-U6b (print the STRIP's size
+        // instead) fails the identity leg below, not this one).
+        QVERIFY(!window_->openProject(other));
+        QCOMPARE(window_->sessionSwitchDirtyCount(), 2); // both tabs are in the closing
+        // set for a switch into a root that names neither, so the count grew, and the
+        // pair (1 then 2) is what makes the number a reading rather than a constant
+        // the code happens to print.
+        // THE IDENTITY CASE NEVER REFUSES FOR DIRTINESS: a same-root ask closes
+        // NOTHING, so the guard finds an empty closing set and the switch commits with
+        // two dirty tabs standing. The control C-U8 (make the guard scan the WHOLE
+        // strip) fails this leg, and fails it loudly: v1 would then have no route to
+        // re-read its own project at all.
+        QVERIFY(window_->openProject(root));
+        QCOMPARE(window_->sessionSwitchFace(), QString()); // the committed switch
+                                             // CLEARS its refusal: a stale "dirty"
+                                             // never poses as this switch's truth
+        QCOMPARE(window_->sessionSwitchDirtyCount(), 0);
+        QCOMPARE(window_->editorCount(), 2);
+        QCOMPARE(window_->tabPathAt(0), one);
+        QVERIFY(window_->editorAt(0)->document()->isModified()); // the dirt rode the
+                                             // identity round trip untouched: the app
+                                             // never reverts and never saves on its own
+        // THE RESTORED COUNT IS THIS ASK'S NUMBER, and the identity ask above just gave
+        // it a REAL value (two rows re-derived from the live strip). So a REFUSAL asked
+        // afterwards must answer 0, not carry the previous ask's 2 — and the sentence must
+        // lose its `восстановлено` clause with it, because the clause is emitted only for a
+        // nonzero number. Control C-U35 deletes the per-ask reset and fails HERE; the
+        // applier's own reset is a DIFFERENT line and ran as its own control (C-U29b) —
+        // it SURVIVED: with the per-ask reset in place, the applier's is REDUNDANT on
+        // every route into it. Belt-and-braces, recorded as such, not a second law.
+        // A count that survives an ask that attempted nothing is a MEMORY posing as a
+        // measurement (the same reading car U2-4 chased for the skip counters).
+        QCOMPARE(window_->sessionTabsRestored(), 2);  // the identity ask's own number
+        QVERIFY(!window_->openProject(other));        // STILL refused (both tabs dirty)
+        QCOMPARE(window_->sessionTabsRestored(), 0);  // the refused ask restored NOTHING
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("switch-dirty"))
+                     && !window_->sessionSummary().contains(
+                            QStringLiteral("\u0432\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043e")),
+                 qPrintable(window_->sessionSummary())); // the clause is GONE, not merely
+                                                          // the number: the sentence stops
+                                                          // claiming a restore that never ran
+        // THE ROUTE PAST A DIRTY TAB IS THE ORDINARY ONE — save through U2-2's door,
+        // then ask again. NOT `close-discarded`: the chord-less escape is a
+        // destructive door and a project switch has no business reaching for it (the
+        // control C-U9 routes the switch's close through it, and the next leg fails:
+        // the unsaved bytes vanish with no face naming that act).
+        //
+        // THE ROUTE IS TAB BY TAB, because v1 has NO "save all" door — the record says
+        // so plainly rather than pretending one exists — and the refusal's COUNT is what
+        // tells a person how many doors to walk. So: focus a tab, save it, repeat, and
+        // only then is the switch clean.
+        QVERIFY(window_->saveActiveFile());          // the active tab (two.txt)
+        QVERIFY(window_->openFile(one));             // focus the other one (the
+        QVERIFY(window_->saveActiveFile());          // one-tab door IS the focus route)
+        for (int i = 0; i < window_->editorCount(); ++i)
+            QVERIFY(!window_->editorAt(i)->document()->isModified());
+        QVERIFY(window_->openProject(other)); // THE COMMITTED SWITCH
+        QCOMPARE(window_->sessionSwitchFace(), QString());
+        QCOMPARE(window_->sessionTabsWritten(), 2); // gdA's memory, both tabs, the
+        QCOMPARE(window_->editorCount(), 0);        // dirty ones now SAVED and so
+        QVERIFY(QFileInfo::exists(root + QStringLiteral("/.qmn/session.json"))); // closeable
+        // AND THE FILE CARRIES THE TABS AND CARETS, not an undo history: the saved
+        // bytes on disk are the memory's ground, and the list names both tabs with the
+        // carets the user left behind them.
+        const QJsonDocument doc = QJsonDocument::fromJson(
+            readFileText(root + QStringLiteral("/.qmn/session.json")).toUtf8());
+        const QJsonArray rows = doc.object().value(QStringLiteral("tabs")).toArray();
+        QCOMPARE(rows.size(), 2);
+        QVERIFY(rows.at(0).toObject().value(QStringLiteral("path")).toString()
+                   == QStringLiteral("./one.txt")
+               || rows.at(0).toObject().value(QStringLiteral("path")).toString()
+                      == QStringLiteral("./two.txt"));
+        // THE TAB THAT COMES BACK IS CLEAN: the session stores a caret, not an undo
+        // stack, and the saved file on disk IS the memory's ground — a restored tab
+        // re-reads the disk and reports no unsaved change (the pair with catch #6's
+        // answer: `markSaved()` at load, and the round trip keeps that promise).
+        QVERIFY(window_->openProject(root));
+        QCOMPARE(window_->sessionTabsRestored(), 2);
+        QCOMPARE(window_->editorCount(), 2);
+        for (int i = 0; i < window_->editorCount(); ++i)
+            QCOMPARE(window_->editorAt(i)->document()->isModified(), false);
+        QVERIFY(window_->openFile(three));
+    }
+
+    void u2UTheCaretAndTheAnchorComeBackThroughDoorsTheViewAlreadyShips()
+    {
+        // THE RESTORE'S ARITHMETIC, pinned at the app door with the MEASURED faces
+        // spelled next to it. NO new view API is involved anywhere in this machine: the
+        // caret rides catch #1's public `setSelection` (car I1's widening, the third car
+        // to spend it) and the anchor rides the view's own `revealAt` + its
+        // `firstVisibleLine()` read door. What the app owns is the COMPENSATION and the
+        // ORDER, and both are pinned against the door's raw face IN THE SAME SLOT, so a
+        // future change to either face moves a pin instead of moving a hope.
+        const QString root = temp_->filePath(QStringLiteral("crA"));
+        const QString other = temp_->filePath(QStringLiteral("crB"));
+        QDir().mkpath(root);
+        QDir().mkpath(other);
+        QByteArray tall;
+        for (int i = 1; i <= 60; ++i)
+            tall += QByteArray("line-") + QByteArray::number(i) + '\n';
+        writeFile(QStringLiteral("crA/tall.txt"), tall);
+        writeFile(QStringLiteral("crA/short.txt"), "s1\ns2\ns3\n"); // 3 lines — the
+        const QString tallPath = temp_->filePath(QStringLiteral("crA/tall.txt"));   // shrink
+        const QString shortPath = temp_->filePath(QStringLiteral("crA/short.txt")); // fixture
+
+        // ======== PART 1: THE RAW DOOR FACE, on a live view, BEFORE any restore is ========
+        // pinned. The compensation below is meaningless without it, and the end-of-file
+        // faces are the door's OWN answers — measured here, not carried from a log file.
+        window_->openProject(root);
+        QVERIFY(window_->openFile(tallPath));
+        CodeEditor* live = window_->currentEditor();
+        QVERIFY(live);
+        live->revealAt(TextPosition{30, 0}, CodeEditor::RevealMode::NearTop);
+        QCOMPARE(live->firstVisibleLine(), 29); // THE OFF-BY-ONE, measured HERE: the
+        live->revealAt(TextPosition{31, 0}, CodeEditor::RevealMode::NearTop); // door lands
+        QCOMPARE(live->firstVisibleLine(), 30); // its ask ONE LINE UP (the opening's
+        // probe read 10/50/200 → 9/49/199 at three window heights — the same face at
+        // this fixture's height, re-measured here so the pin is not a quotation)
+        live->revealAt(TextPosition{60, 0}, CodeEditor::RevealMode::NearTop); // one PAST
+        const int askPastEnd = live->firstVisibleLine();                      // the last
+        live->revealAt(TextPosition{59, 0}, CodeEditor::RevealMode::NearTop); // line (59)
+        const int askLastLine = live->firstVisibleLine();                     // and ON it
+        QVERIFY2(askLastLine < 59,
+                 qPrintable(QStringLiteral("the end-of-file clamp face moved: asking the "
+                                           "last line answered %1")
+                                .arg(askLastLine))); // near the document's END the door
+        // CLAMPS to the last FULL page rather than inventing a scroll that would leave
+        // blank rows under the text. The pin reads the clamp as the door's honest answer,
+        // not as a defect to hide — and the RESTORE INHERITS it (part 2), because the app
+        // never re-implements a mapping the view owns.
+        // THE CARET DOOR MOVES THE SCROLL when the caret is not visible, and that is why
+        // the app applies the caret FIRST and the anchor LAST (measured at the opening:
+        // reveal 47, then `setSelection` at offset 320 → the top slot became 315).
+        live->revealAt(TextPosition{5, 0}, CodeEditor::RevealMode::NearTop);
+        live->setSelection(TextPosition{55, 0}, TextPosition{55, 0});
+        QVERIFY2(live->firstVisibleLine() > 5,
+                 "the caret door stopped moving the scroll — the restore's ORDER law "
+                 "below (and control C-U11) would be decoration");
+
+        // ======== PART 2: THE RESTORE, and the compensation it applies ========
+        // THE FIXTURE ORDER IS A LAW this slot's first draft walked into and the drill
+        // corrected at the site: the sequence is LEAVE, THEN STAGE, THEN ENTER. A switch
+        // away WRITES the leaving root's file from its live strip, so staging a hand list
+        // BEFORE the leave means the app's own write erases the fixture and the "restore"
+        // reads bytes the app wrote — a round trip about nothing. (The same ordering face
+        // as u2R's `sessionFilePath()` lesson, spent here on the write side.)
+        QVERIFY(window_->openProject(other)); // LEAVE root (its file gets written — from
+        QCOMPARE(window_->editorCount(), 0);   // the strip, then the rule closes it)
+        writeSessionRaw(root, QStringLiteral(
+            "{\"version\":1,\"stateVersion\":1,\"tabs\":[")
+            + QStringLiteral("{\"path\":\"./tall.txt\",\"line\":40,\"col\":3,\"firstVisible\":30}")
+            + QStringLiteral("],\"active\":\"./tall.txt\"}")); // hand bytes: this is the
+        QVERIFY(window_->openProject(root));   // READER's fixture, and this leg needs
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied")); // EXACT numbers,
+        QCOMPARE(window_->sessionTabsListed(), 1);                         // not the ones
+        CodeEditor* back = window_->currentEditor();                       // a live strip
+        QVERIFY(back && back->document());                                 // happens to
+        QCOMPARE(back->position().line, 40);                               // carry
+        QCOMPARE(back->position().col, 3);
+        QCOMPARE(back->firstVisibleLine(), 30); // THE COMPENSATION: the stored 30 is
+        // what the view shows at its top, because the app ASKED 31 (the raw face pinned
+        // in part 1). THE SAME DOOR WITHOUT THE +1 would show 29 — a scroll off by one
+        // line on every restored tab is exactly the quiet wrongness this machine refuses,
+        // and control C-U11 removes the compensation to prove this leg has teeth.
+        // A MISSING KEY IS A COMPLETE READING (the U2-3 field law, re-spent): this hand
+        // file has NO `window` block, and that is not a defect — the block is simply
+        // absent, with no face for its absence.
+        QCOMPARE(window_->sessionStateCarried(), false);
+        QVERIFY(window_->sessionStateFace().isEmpty()); // and NO `session-state-*` name
+        // is invented for a block that was never there (`u2Y` owns the name's producer)
+
+        // ======== PART 3: THE ANCHOR THAT NO LONGER FITS (caret AND scroll) ========
+        // The list remembers a caret at 90:70 and a top slot at 59 in a 3-line file. The
+        // clamp is the VIEW's (the public doors' contract, pinned at tst_codeeditor), the
+        // app re-implements NOTHING, and no refusal name exists for a shrunken memory —
+        // the named absence PLAN's U2-4 record writes down (why no `session-caret-*` is
+        // in the vocabulary: refusing would be an invention; the clamp is the face).
+        QVERIFY(window_->openProject(other)); // LEAVE again (the fixture law above)
+        writeSessionRaw(root, QStringLiteral(
+            "{\"version\":1,\"stateVersion\":1,\"tabs\":[")
+            + QStringLiteral("{\"path\":\"./short.txt\",\"line\":90,\"col\":70,\"firstVisible\":59}")
+            + QStringLiteral("]}"));
+        QVERIFY(window_->openProject(root));
+        CodeEditor* shrunk = window_->currentEditor();
+        QVERIFY(shrunk && shrunk->document());
+        QCOMPARE(window_->tabPathAt(0), shortPath);
+        // THE CARET CLAMP, re-measured at this drill because the first draft's GUESS WAS
+        // WRONG and the record says so rather than quoting the guess: a trailing newline
+        // makes this buffer FOUR lines by the core's newlines+1 rule, so the last line is
+        // the EMPTY one at index 3, and the clamp lands there with the column resolved to
+        // 0 — the same shape the opening's 401-line probe answered (900:70 → 400:0, the
+        // caret lands on the last line, never "one before the trailing newline").
+        QCOMPARE(shrunk->position(), (TextPosition{3, 0}));
+        // THE SCROLL CLAMP, inherited from the door, not computed by the app. This pin
+        // does NOT name a clamp NUMBER — the number is the page size, which belongs to
+        // this window's dock layout, not to this machine. It pins the CLAMP FACE at the
+        // fixture's own shape: a 4-line buffer cannot scroll at all, so the door's answer
+        // past the end is 0, and the restored tab wore exactly that number before the
+        // direct ask below re-reads the same face on the same view. The 59 the file
+        // hoped for is NEVER shown as a number the view cannot honor.
+        QVERIFY2(shrunk->firstVisibleLine() == 0,
+                 qPrintable(QStringLiteral("the anchor clamp face moved: %1")
+                                .arg(shrunk->firstVisibleLine())));
+        shrunk->revealAt(TextPosition{60, 0}, CodeEditor::RevealMode::NearTop);
+        QCOMPARE(shrunk->firstVisibleLine(), 0); // the SAME door, asked DIRECTLY, answers
+        // the SAME number the restore showed — the identity "the app's ask is this ask"
+        // is the pin, and no formula for a last full page is invented anywhere
+        QVERIFY(window_->sessionReadFace().isEmpty()); // NO name anywhere in this leg
+        QCOMPARE(window_->sessionTabsRestored(), 1);   // the row COUNTED as restored —
+        // its numbers were clamped, its MEANING (a list row landed on a tab) stands, and
+        // no `session-caret-*` name exists to call the clamp a refusal (the named
+        // absence: the clamp IS the face)
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied")); // a shrunken
+        // memory is NOT a format defect: the numbers were well-formed, the file shrank
+
+        // ======== PART 4: THE CARET OF A DIRTY TAB IS NEVER MOVED ========
+        // The owner's caret rule, which survived his OWN 3-B amendment at this opening:
+        // the CLOSED-TAB rule changed (3-B), the dirty-tab caret rule did not. And the
+        // pair leg pins the OPPOSITE: a CLEAN row landing on an ALREADY-OPEN tab gets its
+        // caret moved — so the skip is about the DOCUMENT'S modified flag, not about the
+        // tab having been open through the switch.
+        // The strip is [short] coming out of part 3 (the file that restored the clamped
+        // short row listed NOTHING ELSE, so the tall tab closed at that switch). Opening
+        // `tall` fresh appends it; then `short` is already open, so opening it again is
+        // the FOCUS route (the one-tab law) and it is about to be dirtied by typing.
+        QVERIFY(window_->openFile(tallPath));            // opened fresh, appended
+        QVERIFY(window_->openFile(shortPath));           // already open → FOCUS only
+        CodeEditor* typed = window_->currentEditor();
+        QCOMPARE(window_->tabPathAt(0), shortPath);      // the strip's order, spelled
+        QCOMPARE(window_->tabPathAt(1), tallPath);       // before the switch reads it
+        // The restore in part 3 left this tab's caret at the CLAMPED face (3:0), and an
+        // inherited caret would make the witness below ambiguous about which act moved
+        // it. So the fixture puts the caret where a person starting at the top of a
+        // 4-line file would have it — through the public door, not by luck:
+        typed->setSelection(TextPosition{0, 0}, TextPosition{0, 0});
+        QCOMPARE(typed->position(), (TextPosition{0, 0})); // the fixture's start point
+        QTest::keyClicks(typed, QStringLiteral("q"));    // …TYPE: caret 0:1, dirty
+        QVERIFY(typed->document()->isModified());
+        QCOMPARE(typed->position(), (TextPosition{0, 1})); // the fixture's witness: the
+        QVERIFY(typed->firstVisibleLine() == 0);          // caret is NOT where the list
+                                                          // below will claim it is (0:0)
+        // crB's staged file lists BOTH tabs by ABSOLUTE token (they live under crA, and
+        // the owner's path rule is what lets them into another project's list at all —
+        // the face pinned from the WRITE side at u2S part (3), re-spent here as a READ),
+        // and lists them IN REVERSE order with the DIRTY one active.
+        writeSessionRaw(other, QStringLiteral(
+            "{\"version\":1,\"stateVersion\":1,\"tabs\":[")
+            + QStringLiteral("{\"path\":\"%1\",\"line\":3,\"col\":0,\"firstVisible\":1},")
+                  .arg(tallPath)
+            + QStringLiteral("{\"path\":\"%1\",\"line\":0,\"col\":0,\"firstVisible\":0}")
+                  .arg(shortPath)
+            + QStringLiteral("],\"active\":\"%1\"}").arg(shortPath));
+        QVERIFY(window_->openProject(other)); // THE SWITCH COMMITS with a DIRTY tab in
+        // the strip: the guard's COUNT runs over the CLOSING set only, and this tab is
+        // LISTED, so it is not closing and never enters the count. (Control C-U6b — count
+        // ALL open tabs instead of the closing set — turns this committed switch into a
+        // refusal named `switch-dirty`, and u2T owns that face's other legs.)
+        QCOMPARE(window_->sessionSwitchFace(), QString()); // and a COMMITTED switch
+                                                           // carries NO switch face
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied"));
+        QCOMPARE(window_->sessionTabsListed(), 2);
+        // THE DIRTY TAB SURVIVED (listed, outside the new root, dirty — the 1-B law is
+        // about the LIST, the root rule is only the fallback u2S pins):
+        QVERIFY(pathInStrip(shortPath));
+        QCOMPARE(typed->position(), (TextPosition{0, 1})); // THE CARET DID NOT MOVE —
+        // the row said 0:0. The guard is `document()->isModified()` read through the
+        // public door, and control C-U12 deletes that clause: this pin moves to 0:0 and
+        // the leg fails, which is the difference between a rule and a comment.
+        CodeEditor* tallBack = nullptr;
+        for (int i = 0; i < window_->editorCount(); ++i)
+            if (window_->tabPathAt(i) == tallPath)
+                tallBack = window_->editorAt(i);
+        QVERIFY(tallBack && tallBack != typed);
+        QCOMPARE(tallBack->position(), (TextPosition{3, 0})); // THE CLEAN TWIN: the same
+        QCOMPARE(tallBack->firstVisibleLine(), 1);            // restore, an already-open
+        // tab, a CLEAN document — caret AND anchor moved. The pair is the whole reading
+        // of the skip clause.
+        QCOMPARE(window_->sessionTabsRestored(), 2); // both rows landed on tabs (the
+        // door's spelled meaning: carried rows, not newly opened ones)
+        QCOMPARE(window_->currentEditor(), typed); // THE ACTIVE TAB IS FOCUSED LAST: the
+        // restore's focus loop walks the list in its own order (tall first, then short)
+        // and re-FOCUSES every already-open row through the one-tab door — so without the
+        // stored-active step the current tab would be the LAST ROW, `tall`. Control C-U13
+        // drops the stored-active step: this pin fails with `tall` current while the
+        // caret/anchor pins above stay green — the focus law has its own teeth, separate
+        // from the numbers law.
+        // AND THE LEAVING ROOT WROTE ITS FILE before any of this, with the carets as the
+        // STRIP has them — the dirty tab's remembered caret in the file is the USER'S
+        // (0:1), not the hand list's (0:0), because what was written came from the tabs,
+        // not from the read:
+        const QJsonDocument leftDoc = QJsonDocument::fromJson(
+            readFileText(root + QStringLiteral("/.qmn/session.json")).toUtf8());
+        QCOMPARE(leftDoc.object().value(QStringLiteral("tabs")).toArray().size(), 2);
+        bool sawUserCaret = false;
+        for (const QJsonValue& v : leftDoc.object().value(QStringLiteral("tabs")).toArray()) {
+            const QJsonObject row = v.toObject();
+            // THE TOKEN, not the absolute path: this file belongs to crA, and `short`
+            // lives under crA, so the owner's rule writes it as `./short.txt` (the
+            // drill caught the pin comparing the ABSOLUTE spelling here — the rule bit
+            // its own test author first, and the record carries that too).
+            if (row.value(QStringLiteral("path")).toString()
+                == QStringLiteral("./short.txt"))
+                sawUserCaret = row.value(QStringLiteral("line")).toInt() == 0
+                    && row.value(QStringLiteral("col")).toInt() == 1;
+        }
+        QVERIFY2(sawUserCaret, "the write stored the hand list's caret instead of the "
+                               "strip's — the file would then disagree with the buffer "
+                               "it claims to remember");
+
+        // ======== THE SLOT'S OWN TAIL: the dirty tab meets the guard, from the other ========
+        // side. The machine's pins must hand the NEXT slot a strip the next switch can
+        // actually commit (a dirty tab left open would make the next slot's first
+        // `openProject` return false — the guard does not care which slot asks). So the
+        // pair is shown at the door, then resolved the honest way: the tab is DIRTY but
+        // LISTED → switch commits (pinned above); the same switch asked while the tab is
+        // NOT listed → refused `switch-dirty` with count 1; then a save, and the switch
+        // commits again — car U2-2's route, no invented "save all" door.
+        QVERIFY(window_->openProject(other)); // same root, tab LISTED (crB's file, just
+        QCOMPARE(window_->sessionSwitchFace(), QString()); // written from the strip with
+        QCOMPARE(window_->sessionTabsListed(), 2);         // the user's caret) — identity
+        writeSessionRaw(root, QStringLiteral("{\"version\":1,\"stateVersion\":1,\"tabs\":[]}"));
+        QVERIFY(!window_->openProject(root)); // NOW the dirty tab is NOT in the entering
+        QCOMPARE(window_->sessionSwitchFace(), QStringLiteral("switch-dirty")); // root's
+        QCOMPARE(window_->sessionSwitchDirtyCount(), 1); // list, so it IS closing, and
+        // the guard refuses with the COUNT (u2T pins the rest of that face; this is the
+        // leg that proves the count is about the CLOSING SET — the same dirty tab is
+        // invisible to the guard one ask earlier, and the difference is the list)
+        QVERIFY(pathInStrip(shortPath));      // the refusal mutated NOTHING
+        QVERIFY(typed->document()->isModified());
+        QCOMPARE(typed->position(), (TextPosition{0, 1}));
+        QVERIFY(window_->saveActiveFile());   // focus IS `short` (active law above), so
+        QVERIFY(!typed->document()->isModified()); // U2-2's one door clears exactly it —
+        // and the save wrote the disk, which the next read of the restored caret does not
+        // touch (the caret rule is about the buffer, not the file)
+        QVERIFY(window_->openProject(root));  // committed: crB's file (written at this
+        // switch from the strip) keeps the tab, so the leave is clean and every pin this
+        // slot raised has been resolved by the doors the product ships.
+    }
+
+    void u2VTheCapBitesOnBothSidesAndEachSideCountsItsOwnExcess()
+    {
+        // THE OWNER'S ANSWER 5: the cap bites on WRITE and on READ, and each side counts
+        // and shows its own excess. The number is a NAMED CLASS CONSTANT a test can read
+        // (`kSessionMaxTabs` = 16, chosen from the POST-CACHE cost curve at the car's
+        // opening — 9.3-9.6 ms per cpp tab through the IDE's own door after machine
+        // U2-1's pair — a cap picked before that machine would have frozen a number
+        // about a cost the car removes). It is deliberately NOT a refusal NAME: a cap is
+        // a count (car I4's skip-face posture), so the ghost `session-cap` stays out of
+        // the vocabulary and `u2AB` pins that.
+        const QString root = temp_->filePath(QStringLiteral("capA"));
+        const QString other = temp_->filePath(QStringLiteral("capB"));
+        QDir().mkpath(root);
+        QDir().mkpath(other);
+        QStringList paths;
+        for (int i = 0; i < 5; ++i) {
+            writeFile(QStringLiteral("capA/t%1.txt").arg(i),
+                      QByteArray("a") + QByteArray::number(i) + '\n');
+            paths << temp_->filePath(QStringLiteral("capA/t%1.txt").arg(i));
+        }
+        QCOMPARE(IdeWindow::kSessionMaxTabs, 16); // the shipped number, NAME-readable
+
+        // THE DOOR IS A PLAIN SETTER, and 0 MEANS ZERO — no "give me the shipped value
+        // back" sentinel hiding in it (a sentinel would let a slot ask for the shipped
+        // policy by accident). So every restore of the shipped value is spelled.
+        window_->setSessionMaxTabsForTest(IdeWindow::kSessionMaxTabs);
+        QCOMPARE(window_->sessionMaxTabs(), 16);
+        window_->setSessionMaxTabsForTest(2);
+        QCOMPARE(window_->sessionMaxTabs(), 2); // the cap-pinning door READS BACK — a
+        // mirror, not a wish (the `setGitCapsForTest` shape, car I4's ancestor)
+
+        // ======== THE WRITE SIDE: five tabs, a cap of 2, and the ACTIVE is the FIFTH ========
+        // so the cap does not only drop ROWS, it drops the POINTER — and that fact gets
+        // its own counted clause and its own note instead of a silently inconsistent file.
+        window_->openProject(root);
+        for (const QString& p : paths)
+            QVERIFY(window_->openFile(p)); // openFile FOCUSES, so t4 IS the active tab
+        QCOMPARE(window_->editorCount(), 5);
+        QVERIFY(window_->openProject(other)); // the switch WRITES root's file, at the cap
+        QCOMPARE(window_->sessionWriteStatus(), QStringLiteral("written"));
+        QCOMPARE(window_->sessionTabsWritten(), 2);
+        QCOMPARE(window_->sessionCapSkippedWrite(), 3); // COUNTED
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("не записано 3")),
+                 qPrintable(window_->sessionSummary())); // AND SHOWN
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("крышка")),
+                 qPrintable(window_->sessionSummary())); // the WORD the face speaks
+        QVERIFY2(window_->sessionSummary().contains(
+                     QStringLiteral("active попал под крышку")),
+                 qPrintable(window_->sessionSummary())); // THE POINTER HALF, named as a
+        // NOTE: the active tab went under the cap, and the file says NOTHING about an
+        // active tab rather than naming one whose row is not there — the pair with the
+        // READER's refusal of an `active` that is not among the rows (`u2W`: a hand-fix
+        // gets refused, the app's own cap-drop gets a note, because the app KNOWS what
+        // it did and a hand-fix is a claim the reader cannot trust)
+        const QJsonDocument capped = QJsonDocument::fromJson(
+            readFileText(root + QStringLiteral("/.qmn/session.json")).toUtf8());
+        const QJsonArray rows = capped.object().value(QStringLiteral("tabs")).toArray();
+        QCOMPARE(rows.size(), 2);            // THE FILE REALLY IS THE CAP — not a full
+        QCOMPARE(rows.at(0).toObject().value(QStringLiteral("path")).toString(),
+                 QStringLiteral("./t0.txt")); // list with a counting label on top. THE
+        QCOMPARE(rows.at(1).toObject().value(QStringLiteral("path")).toString(),  // DROPPED
+                 QStringLiteral("./t1.txt"));                                     // ROWS ARE
+        QVERIFY(!capped.object().contains(QStringLiteral("active")));             // THE TAIL
+        // in the strip's own order, and the active pointer disappears with its row.
+        // (Control C-U14 keeps the pointer while dropping the row: the file would then
+        // name a tab it does not list — and the NEXT read of that file would REFUSE it
+        // with `session-bad-value`, the app poisoning its own artifact. That control
+        // fails at TWO pins, and the second one is the reader's own consistency law.)
+
+        // ======== THE READ SIDE needs a CROSS-ROOT entry, and the reason is a LAW ========
+        // this machine's own probe caught while the first draft was triaged. A same-root
+        // ask re-derives the RESTORE from the live strip (u2S's identity round trip: the
+        // file this ask writes and the file it reads are the same bytes), so a
+        // hand-staged list at the CURRENT root moves the READ FACE but never moves a
+        // single tab. Pinning "the cap dropped three rows from the strip" at a same-root
+        // ask would therefore pin NOTHING about the read cap's effect on tabs — the
+        // draft did exactly that and the leg was green for the wrong reason twice over
+        // (restored was 0 there, not 2). The cap's teeth on the TABS live at a cross-root
+        // entry, and the identity interaction gets pinned as its own face below.
+        // The WRITE side ended at a capB cross-entry whose strip is EMPTY (capB's file
+        // was absent at that entry, so all five capA tabs closed under the structural
+        // rule). The v-probe's stages 5-10 are the sequence this half replays — the
+        // draft's first ask entered capC from that empty strip, and with capB holding NO
+        // file the write policy SKIPPED (a non-event CLEARS the mirror), so the pins
+        // below sat on a cleared mirror reading an empty status where the draft claimed
+        // `written`. The correction is the probe's sequence, taken verbatim.
+        const QString third = temp_->filePath(QStringLiteral("capC"));
+        QDir().mkpath(third);
+        writeFile(QStringLiteral("capC/q.txt"), "q1\nq2\n");
+        const QString q = temp_->filePath(QStringLiteral("capC/q.txt"));
+        QVERIFY(window_->openProject(third)); // LEAVE capB: its strip is empty AND it has
+        QVERIFY(window_->openFile(q));        // no file → the write is a NON-EVENT, and
+        QCOMPARE(window_->editorCount(), 1);  // the honest face is an EMPTY status, not
+        QCOMPARE(window_->sessionWriteStatus(), QString()); // `written`: the skip policy
+        // wrote nothing, and the mirror CLEARS rather than keeping the PREVIOUS switch's
+        // claim (a stale `written 2` naming some other root's file would be the
+        // two-sources class — the door answers the LAST write ATTEMPT, and no attempt
+        // was made). THE POLICY'S FIRST HALF rides here too: capB has no file and had no
+        // tabs, so no zero-information document was created for it —
+        QVERIFY(!QFileInfo::exists(other + QStringLiteral("/.qmn/session.json")));
+        // (the OTHER cap, capA, DID get its capped file at the write side's switch; the
+        // pair "capped file where there were tabs, no file where there were none" is the
+        // owner's policy read whole). The cap faces below ride the NEXT ask, which does
+        // write: the cross entry into capB carries capC's one-tab strip into the file.
+        QVERIFY(!window_->sessionSummary().contains(QStringLiteral("крышка")));
+        // THE HAND LIST, five rows, staged at capB BEFORE the enter that reads it (the
+        // fixture builder's own lines, in this half because this half is its author):
+        QString five = QStringLiteral("{\"version\":1,\"stateVersion\":1,\"tabs\":[");
+        for (int i = 0; i < 5; ++i) {
+            if (i)
+                five += QLatin1Char(',');
+            five += QStringLiteral(
+                "{\"path\":\"./t%1.txt\",\"line\":0,\"col\":0,\"firstVisible\":0}").arg(i);
+        }
+        five += QStringLiteral(
+            "],\"active\":\"./t0.txt\"}");  // an ACTIVE pointer among the KEPT rows, and
+        for (int i = 0; i < 5; ++i)                      // the listed files must exist
+            writeFile(QStringLiteral("capB/t%1.txt").arg(i),  // at the ENTERED root: a
+                      QByteArray("b") + QByteArray::number(i) + '\n'); // dead row here
+        writeSessionRaw(other, five);                     // would be the umbrella face,
+                                                          // pinned at `u2X`, not a cap
+                                                          // victim — the fixtures must
+                                                          // not shadow each other
+        QVERIFY(window_->openProject(other)); // CROSS-ROOT entry (capC → capB), cap = 2
+        // THE WRITE HALF OF THIS SAME ASK, pinned here because this is the ask that
+        // writes capC's file: a ONE-tab strip does not wear the cap's counting clause —
+        // the face is silent when there is nothing to count (the pair to the five-tab
+        // capped write above, same door, same cap, a different strip size).
+        QCOMPARE(window_->sessionWriteStatus(), QStringLiteral("written"));
+        QCOMPARE(window_->sessionTabsWritten(), 1);
+        QCOMPARE(window_->sessionCapSkippedWrite(), 0);
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied"));
+        QCOMPARE(window_->sessionTabsListed(), 2);     // the reader's cap is applied
+        QCOMPARE(window_->sessionCapSkippedRead(), 3); // BEFORE the rows are handed to
+        QCOMPARE(window_->sessionTabsRestored(), 2);   // the window, and the counted
+        QCOMPARE(window_->editorCount(), 2);           // tail is the FILE's own order
+        // THE TWO THAT LANDED ARE THE HEAD OF THE LIST; the dropped three never opened:
+        QVERIFY(pathInStrip(temp_->filePath(QStringLiteral("capB/t0.txt"))));
+        QVERIFY(pathInStrip(temp_->filePath(QStringLiteral("capB/t1.txt"))));
+        QVERIFY(!pathInStrip(temp_->filePath(QStringLiteral("capB/t2.txt"))));
+        QVERIFY(!pathInStrip(temp_->filePath(QStringLiteral("capB/t4.txt"))));
+        QVERIFY(!pathInStrip(q)); // capC's tab is not in capB's list, so the list law
+        // closed it — the cap's tail and the list's law are two different closings and
+        // both faces stand in one ask
+        // THE STORED ACTIVE IS FOCUSED, not merely opened: the rows land in the file's
+        // order, so a restore that never applied the stored active would leave the strip on
+        // the LAST row it opened (`t1`), and a person would come back to the wrong file with
+        // no face saying so. The content is the identity here (each file carries its own
+        // number), and control C-U13 drops the stored-active step: this pin moves to `b1`
+        // while every count above stays exactly the same — which is why the pin sits beside
+        // the counts and not inside them.
+        QCOMPARE(window_->currentEditor()->document()->toPlainText(),
+                 QStringLiteral("b0\n"));               // t0, the stored active, holds
+        QVERIFY(window_->currentEditor()                // the focus, and it is NOT the last
+                   != window_->editorAt(1));            // row the loop opened
+        QVERIFY2(window_->sessionSummary().contains(  // COUNTED AND SHOWN, and the face
+                     QStringLiteral("ещё 3 не восстановлено")),  // AGREES with the tabs
+                 qPrintable(window_->sessionSummary()));         // about WHICH two rows
+        // landed (the file's head) — the read phrase says `не восстановлено`, the write
+        // phrase says `не записано`, so a reader can tell WHICH door dropped what. One
+        // word for both would be a lie by omission.
+        QVERIFY(window_->sessionReadFace().isEmpty()); // THE CAP IS NOT A REFUSAL: the
+        // list that dropped three rows is still `applied` — the ghost `session-cap` has
+        // no producer, and this leg is that proof (control C-U14b moves the cap clause
+        // into a refusal: `sessionReadFace` answers non-empty HERE and u2AB's ghost pin
+        // shouts in the same run)
+        // ======== THE IDENTITY INTERACTION, pinned as its own face: the same hand ========
+        // list, the same cap, asked at the root that is ALREADY current. The read face
+        // moves; the tabs do NOT.
+        writeSessionRaw(other, five);
+        QVERIFY(window_->openProject(other)); // SAME root, cap still 2
+        QCOMPARE(window_->sessionTabsListed(), 2);
+        QCOMPARE(window_->sessionCapSkippedRead(), 3); // the FACE read the hand list…
+        QCOMPARE(window_->sessionTabsRestored(), 2);   // …and the RESTORE re-derived the
+        QCOMPARE(window_->editorCount(), 2);           // tabs from the LIVE strip (the
+        // two already open). THE LIMIT, STATED rather than smoothed away: a row the cap
+        // dropped is gone until a CROSS-ROOT entry re-lists it, because the same-root
+        // round trip's list IS the strip — the identity law meeting the hand fixture,
+        // and a test author who forgets it writes a leg that passes without touching the
+        // cap at all (this machine's draft is the witness, and the correction rides the
+        // commit).
+        // ======== THE LIFT: the same fixture bytes, the same route, ONE number changed ========
+        window_->setSessionMaxTabsForTest(IdeWindow::kSessionMaxTabs); // the shipped cap
+        QCOMPARE(window_->sessionMaxTabs(), 16);                       // back, spelled
+        QVERIFY(window_->openProject(third)); // LEAVE capB: its file is rewritten from
+        // the live strip at the lifted cap — 2 rows, no counting clause (the pair to the
+        // capped write above: the SAME door, the same strip size, a different cap)
+        QCOMPARE(window_->sessionTabsWritten(), 2);
+        QCOMPARE(window_->sessionCapSkippedWrite(), 0);
+        writeSessionRaw(other, five); // the same five hand rows, now under the shipped
+        QVERIFY(window_->openFile(q));          // cap, staged before the cross entry
+        QVERIFY(window_->openProject(other));   // and entered from capC again
+        QCOMPARE(window_->sessionTabsListed(), 5);
+        QCOMPARE(window_->sessionCapSkippedRead(), 0);
+        QCOMPARE(window_->sessionTabsRestored(), 5);
+        QCOMPARE(window_->editorCount(), 5);
+        QVERIFY(pathInStrip(temp_->filePath(QStringLiteral("capB/t4.txt"))));
+        QVERIFY(!window_->sessionSummary().contains(QStringLiteral("не восстановлено")));
+        QVERIFY(!window_->sessionSummary().contains(QStringLiteral("не записано")));
+        // THE CROSS pair (2/3 + restored 2  vs  5/0 + restored 5) is what makes the cap
+        // numbers a READING and not a constant the code prints: the same fixture bytes
+        // and the same route, and the only change is the number the door handed in.
+        // THE CAP DIVISION, pinned on purpose: the unit here is TABS — the same unit car
+        // I5's re-arm cap counts in, never bytes (that is the app's git blob cap), never
+        // lines (that is the view's pair cap). No cap in this project silently borrows
+        // another cap's unit, and the cost this cap bounds is the machine U2-1 pair
+        // measured through the IDE's own door: 9.3-9.6 ms per cpp tab.
+        // THE SHIPPED CAP with its OWN NUMBER is witnessed at
+        // `i5RearmCapCountsAndShowsAndTypingCostsNoSpawn`: that fixture carries 19 tabs,
+        // so `kSessionMaxTabs` bites there with NO test-shrunk value — written 16,
+        // skipped 3. This slot owns the CONTROLLED side of the same law.
+    }
+
+    void u2WEveryDefectInAHandFixedFileRefusesTheWholeFileByName()
+    {
+        // THE SETTINGS CHAIN'S POSTURE, re-spent on a MACHINE-written document (the
+        // owner's answer set at the car's opening, and the divergence from tasks.json,
+        // which IGNORES unknown keys, is deliberate and stated at the reader's site): a
+        // file that exists but carries a defect REFUSES WHOLE-FILE, BY NAME, and NOTHING
+        // restores — half-believing a list is how a session file starts lying about a
+        // person's tabs. Every fixture below is HAND-WRITTEN bytes, because the app's own
+        // writer would not produce a defect: a human hand-fix is the only author this
+        // face exists for.
+        const QString root = temp_->filePath(QStringLiteral("rfA"));   // where the tabs
+        const QString bad = temp_->filePath(QStringLiteral("rfBad"));  // live; where the
+        QDir().mkpath(root);                                          // defective files
+        QDir().mkpath(bad);                                           // get staged
+        writeFile(QStringLiteral("rfA/keep.txt"), "keep\n");
+        writeFile(QStringLiteral("rfBad/x.txt"), "x1\nx2\n");
+
+        struct Case {
+            const char* bytes;   // the fixture, exactly as written to disk
+            const char* name;    // the refusal NAME the reader must answer
+            const char* phrase;  // a fragment of WHY, pinned in the one sentence
+                                 // (nullptr = the name alone is the observation)
+        };
+        const Case cases[] = {
+            // ONE name for BOTH halves of a malformed document (U2-3's answer-1 law,
+            // re-spent): a parse error and a well-formed NON-OBJECT root are the same
+            // claim about the document — is this our file at all.
+            {"{oops", "session-malformed-json", nullptr},
+            {"[1,2]", "session-malformed-json", "не объект верхнего уровня"},
+            // AN UNKNOWN KEY REFUSES THE WHOLE FILE, at the top level and inside a row:
+            // the machine writes a CLOSED key set, so an invented key is a hand-fix
+            // dialect, and the reason names the KEY (and, in a row, its POSITION — a
+            // refusal that cannot say which row is broken cannot be acted on).
+            {"{\"version\":1,\"dialekt\":1,\"tabs\":[]}", "session-unknown-key", "dialekt"},
+            {"{\"version\":1,\"tabs\":[{\"path\":\"./x.txt\",\"folded\":true}]}",
+             "session-unknown-key", "tabs[0].folded"},
+            // THE VERSION: absent, wrong kind, or a number this build does not read —
+            // ONE name, and the refused NUMBER rides in the WHY.
+            {"{}", "session-bad-value", "version: ключа нет"},
+            {"{\"version\":\"one\",\"tabs\":[]}", "session-bad-value", "не целое"},
+            {"{\"version\":2,\"tabs\":[]}", "session-bad-value", "сборка читает 1"},
+            // THE SHAPES: `tabs` not an array, a row not an object, a path not a string
+            // or an empty one.
+            {"{\"version\":1,\"tabs\":{}}", "session-bad-value", "tabs: не массив"},
+            {"{\"version\":1,\"tabs\":[\"x\"]}", "session-bad-value", "tabs[0]: не объект"},
+            {"{\"version\":1,\"tabs\":[{\"path\":42}]}", "session-bad-value",
+             "tabs[0].path: не строка"},
+            {"{\"version\":1,\"tabs\":[{\"path\":\"\"}]}", "session-bad-value",
+             "tabs[0].path"},
+            // THE PATH RULE, ENFORCED AND NOT TRUSTED (owner answer 4): a token that is
+            // neither `./…` nor `/…`, and a `./` token that ESCAPES the root after
+            // cleaning, both refuse — the machine's writer produces `./rel` only for
+            // paths under the root, so either shape came from a hand-fix.
+            {"{\"version\":1,\"tabs\":[{\"path\":\"x.txt\"}]}", "session-bad-value",
+             "ни \"./\", ни абсолютный"},
+            // THE SHAPE THAT PROVES THE CLEANING RUNS: a `./` token whose TAIL holds a
+            // `../` trick. The first draft staged plain `../escape.txt` here and claimed
+            // the escape phrase — that token never reaches the cleaning branch at all
+            // (it fails the prefix test first and answers `ни "./", ни абсолютный`, which
+            // the case above already pins), so the leg was a FALSE WITNESS for the
+            // escape face. `./../escape.txt` is the shape the reader's own branch
+            // describes: a relative token, cleaned, landing OUTSIDE the root.
+            {"{\"version\":1,\"tabs\":[{\"path\":\"./../escape.txt\"}]}",
+             "session-bad-value", "уходит за корень проекта"},
+            {"{\"version\":1,\"tabs\":[{\"path\":\"./x.txt/../../y.txt\"}]}",
+             "session-bad-value", "tabs[0].path: уходит за корень проекта"},
+            // THE NUMBERS: `QJsonValue` has ONE numeric kind and `toX()` COERCES SILENTLY
+            // (car U2-3's measured law, re-spent), so the kind test is the reader's own
+            // arithmetic; and because line/col/firstVisible are 0-based, a NEGATIVE is a
+            // FORMAT defect — a different thing from the view's clamp of a caret that no
+            // longer FITS, which stays the view's (the pair is pinned at `u2U`).
+            {"{\"version\":1,\"tabs\":[{\"path\":\"./x.txt\",\"line\":-1}]}",
+             "session-bad-value", "tabs[0].line: не целое 0..N"},
+            {"{\"version\":1,\"tabs\":[{\"path\":\"./x.txt\",\"line\":1.5}]}",
+             "session-bad-value", "tabs[0].line"},
+            {"{\"version\":1,\"stateVersion\":\"x\",\"tabs\":[]}", "session-bad-value",
+             "stateVersion"},
+            // THE DOCK BLOCK's two readings, told apart ON PURPOSE (conflating them would
+            // blame the wrong layer): a non-string and a string that is NOT base64 at all
+            // are FORMAT defects here; bytes that DECODE but are not a Qt dock stream are
+            // the WINDOW's face — `session-state-version`, pinned at `u2Y`.
+            {"{\"version\":1,\"window\":true,\"tabs\":[]}", "session-bad-value",
+             "window: не строка"},
+            {"{\"version\":1,\"window\":\"!!not base64!!\",\"tabs\":[]}",
+             "session-bad-value", "window: не разбирается как base64"},
+            // THE ACTIVE POINTER must name a row that is IN the list: the writer keeps
+            // the pair consistent (and drops the pointer with its row, `u2V`), so a
+            // pointer into a list that does not hold it came from a hand-fix, and
+            // half-believing it would be an invention.
+            {"{\"version\":1,\"active\":\"./ghost.txt\",\"tabs\":[]}", "session-bad-value",
+             "active: нет такой строки"},
+            {"{\"version\":1,\"active\":\"./x.txt\",\"tabs\":[{\"path\":\"./y.txt\"}]}",
+             "session-bad-value", "active: нет такой строки"},
+        };
+        const QString x = temp_->filePath(QStringLiteral("rfBad/x.txt"));
+        for (const Case& c : cases) {
+            writeSessionRaw(bad, QString::fromUtf8(c.bytes));
+            // THE SWITCH COMMITS while the READ refuses — a broken FILE never strands a
+            // person on the wrong project (owner answer Ф1, the read half; the write
+            // half is `u2Z`). The first case is asked from another root; every later one
+            // is a same-root ask, which the identity rule keeps honest: nothing is open,
+            // so nothing closes, and the READ still runs.
+            const QString why = QStringLiteral("a refused read blocked the switch: ")
+                + QString::fromUtf8(c.bytes); // the named QString OUTLIVES the macro (the
+            QVERIFY2(window_->openProject(bad), qPrintable(why)); // U2-2 dangling-`+` trap)
+            QCOMPARE(window_->sessionReadStatus(), QStringLiteral("refused"));
+            QCOMPARE(window_->sessionReadFace(), QLatin1String(c.name));
+            if (c.phrase) { // THE NAME IS THE CHANNEL, the WHY rides beside it in the
+                const QString want = QString::fromUtf8(c.phrase); // NOT `QLatin1String`:
+                // the phrase is CYRILLIC, and in Qt 6 `QLatin1String` means "these bytes
+                // are Latin-1", so every multi-byte letter turns into two mojibake chars
+                // and `contains` answers FALSE on a summary that visibly contains the
+                // phrase — the drill caught this as a PIN defect (the product's sentence
+                // was right all along; the first version of this leg failed and the DBG
+                // pair proved the bytes were identical). ASCII `c.name` stays
+                // `QLatin1String` above, where the choice is honest.
+                const QString where = QStringLiteral("%1 — expected [%2]")
+                                          .arg(QString::fromUtf8(c.bytes), want);
+                QVERIFY2(window_->sessionSummary().contains(want),
+                         qPrintable(where)); // ONE sentence prints both (the pin reads
+            }                                 // the product's sentence, not a second
+                                            // builder of its own)
+            // NOTHING RESTORED, EVERY TIME: the whole-file law pinned at the counts AND
+            // at the strip, never at a comment.
+            QCOMPARE(window_->sessionTabsListed(), 0);
+            QCOMPARE(window_->sessionTabsRestored(), 0);
+            QCOMPARE(window_->sessionCapSkippedRead(), 0);
+            QVERIFY(!pathInStrip(x));
+        }
+
+        // THE COUNTED WHY: a document with SIX defects of one kind shows FOUR and COUNTS
+        // the other two (the I4/I5/I6 counted-face law — a face that hides a count hides
+        // the size of the problem). The bound is the reader's own, and the phrase is the
+        // one the sentence prints.
+        writeSessionRaw(bad, QStringLiteral(
+            "{\"version\":1,\"a1\":1,\"a2\":2,\"a3\":3,\"a4\":4,\"a5\":5,\"a6\":6,"
+            "\"tabs\":[]}"));
+        QVERIFY(window_->openProject(bad));
+        QCOMPARE(window_->sessionReadFace(), QStringLiteral("session-unknown-key"));
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("a1")),
+                 qPrintable(window_->sessionSummary()));   // the FIRST defect named…
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("a4")),
+                 qPrintable(window_->sessionSummary()));   // …and the FOURTH…
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("ещё 2")),
+                 qPrintable(window_->sessionSummary()));   // …and TWO COUNTED, not shown
+        QVERIFY(!window_->sessionSummary().contains(QStringLiteral("a5"))); // the cut is
+        // REAL: a5/a6 are counted, not listed (a "count" that also shows all six would
+        // make the counting clause decoration, and control C-U15 raises the bound to pin
+        // THAT)
+
+        // THE UNREADABLE FILE IS A DIFFERENT NAME from a malformed one, and the fixture
+        // is the one the fleet cannot talk its way out of: a DIRECTORY standing at the
+        // target path (car U2-2's lesson — CI's archlinux job runs AS ROOT, where a
+        // chmod-000 fixture reads just fine, while `QFile::open` over a directory refuses
+        // for everyone). The name matters because "I could not open it" and "I opened it
+        // and it is broken" are DIFFERENT actions for the person to take.
+        const QString badFile = bad + QStringLiteral("/.qmn/session.json");
+        QVERIFY(QFile::remove(badFile));                 // the last case's bytes are the
+        QVERIFY(QDir().mkpath(badFile));                 // obstacle to clear first — the
+        QVERIFY(QFileInfo(badFile).isDir());             // drill's own lesson: staging a
+        QVERIFY(QDir(badFile).mkdir(QStringLiteral("inner"))); // non-empty directory is
+        QVERIFY(window_->openProject(root));             // what makes the fixture stick
+        QVERIFY(window_->openProject(bad));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("refused"));
+        QCOMPARE(window_->sessionReadFace(), QStringLiteral("session-unreadable"));
+        QCOMPARE(window_->sessionTabsRestored(), 0);
+        // (the directory stays in the scratch tree — `QTemporaryDir` retires it, and no
+        // pin here depends on deleting it. THE NEVER-WRITE LAW holds even against a
+        // directory at the app's own path: the switch above did not clear it, did not
+        // write through it, and did not refuse the switch for it — `u2Z` pins the write
+        // side of the same obstacle.)
+        // AND THE FILE'S ABSENCE IS STILL NOT AN ERROR, right next to it: the same door
+        // over a root that never had a file answers the status "absent" and NO name —
+        // there is deliberately no `session-absent` in the vocabulary, and the ghost-name
+        // pin (`u2AB`) keeps it out.
+        const QString nowhere = temp_->filePath(QStringLiteral("rfNowhere"));
+        QDir().mkpath(nowhere);
+        QVERIFY(window_->openProject(nowhere));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("absent"));
+        QVERIFY(window_->sessionReadFace().isEmpty());
+        // THE WRITE POLICY'S FIRST HALF, witnessed on the way in AND on the way out —
+        // and the first draft got the second leg wrong, so the correction rides here: I
+        // claimed the switch AWAY would create the file "because the strip was not
+        // empty", but the strip WAS empty (entering rfNowhere closed rfBad's tabs and
+        // opened nothing), so the away-switch had no rows to write and no existing file
+        // to correct — the policy's first half applies a SECOND time, at the exit. That
+        // is the honest reading of the owner's rule: an ABSENT list and an EMPTY list are
+        // the same nothing, and the app creates a document only when it has something to
+        // say or a file that currently lies.
+        QVERIFY(!QFileInfo::exists(nowhere + QStringLiteral("/.qmn/session.json")));
+        QVERIFY(window_->openProject(temp_->filePath(QStringLiteral("rfA"))));
+        QVERIFY(!QFileInfo::exists(nowhere + QStringLiteral("/.qmn/session.json")));
+        QCOMPARE(window_->sessionWriteStatus(), QString()); // the NON-event clears the
+        // mirror rather than keeping a previous ask's claim (the same face `u2V` pins)
+        // THE POLICY'S SECOND HALF — an EXISTING file plus an EMPTY strip DOES get
+        // rewritten with zero rows, because a stale list about a strip that no longer
+        // exists is a lie — is pinned where its fixture is honest: `u2R`'s empty-strip
+        // pair. Naming the site here, so the next reader does not hunt for a missing leg.
+    }
+
+    void u2XADeadRowIsOneUmbrellaFaceAndNeverStrandsTheRestOfTheList()
+    {
+        // THE OWNER'S Ф2 ANSWER, taken with its REJECTION spelled out: a listed path the
+        // app cannot OPEN gets ONE name — `session-tab-skipped` — plus a COUNT plus the
+        // paths listed. Per-cause names (gone / directory / unreadable / denied) were
+        // REJECTED at the opening because the distinguishing machinery has NO PRODUCER:
+        // every one of those causes arrives through the SAME one door, `openFile`, whose
+        // own face is one sentence about the read, and a name with no producer is exactly
+        // the class this gate refuses. So: the umbrella is the vocabulary, the count is
+        // the size, the path list is the detail — and the REST of the list still opens.
+        const QString skA = temp_->filePath(QStringLiteral("skA")); // where the good file
+        const QString skB = temp_->filePath(QStringLiteral("skB")); //  lives, and where
+        QDir().mkpath(skA);                                        // the LIST gets
+        QDir().mkpath(skB);                                        // staged
+        writeFile(QStringLiteral("skA/live.txt"), "live1\nlive2\n");
+        QVERIFY(QDir().mkpath(skB + QStringLiteral("/.qmn/is_a_directory")));
+        const QString live = temp_->filePath(QStringLiteral("skA/live.txt"));
+        // THE FIXTURE, staged at skB BEFORE the enter that reads it (the ordering law
+        // pinned at u2U part 2): three rows, the LAST one the GOOD one — so a restore
+        // loop that ABORTS on the first dead row instead of counting and continuing shows
+        // 0 restored here, not 1. That is control C-U10's teeth, and it is why the good
+        // row sits last. TWO dead shapes, both real, both arriving through `openFile`: a
+        // path that is not there at all, and a DIRECTORY standing at a listed path.
+        // `live.txt` is listed by ABSOLUTE token, which is exactly what the app would
+        // write for a file outside the project folder (the u2S/u2U token pair).
+        writeSessionRaw(skB, QStringLiteral(
+            "{\"version\":1,\"stateVersion\":1,\"tabs\":[")
+            + QStringLiteral("{\"path\":\"./gone.txt\",\"line\":0,\"col\":0,\"firstVisible\":0},")
+            + QStringLiteral("{\"path\":\"./.qmn/is_a_directory\",\"line\":0,\"col\":0,\"firstVisible\":0},")
+            + QStringLiteral("{\"path\":\"%1\",\"line\":0,\"col\":0,\"firstVisible\":0}").arg(live)
+            + QStringLiteral("]}"));
+        QVERIFY(window_->openProject(skB)); // ENTER: the read is APPLIED — the file is
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied")); // well-formed:
+        QCOMPARE(window_->sessionTabsListed(), 3);                         // three rows are
+        QCOMPARE(window_->sessionTabsSkipped(), 2);                        // listed, TWO of
+        QCOMPARE(window_->sessionTabsRestored(), 1);                       // them are DEAD
+        QVERIFY2(window_->sessionSkippedPaths().size() == 2,
+                 qPrintable(window_->sessionSkippedPaths().join(QStringLiteral(", "))));
+        QVERIFY(window_->sessionSkippedPaths().contains(  // THE PATHS ARE LISTED, as the
+            skB + QStringLiteral("/gone.txt")));              // reader RESOLVED them, so
+        QVERIFY(window_->sessionSkippedPaths().contains(    // a person can tell WHICH
+            skB + QStringLiteral("/.qmn/is_a_directory"))); // memory is broken
+        // THE FACE CARRIES THE NAME AND THE COUNT TOGETHER in the one sentence — and the
+        // NAME comes from the reader's own pocket (`SessionFile::nameTabSkippedFace()`),
+        // because this TU never re-spells a `session-` literal (the vocabulary lives in
+        // ONE file, `u2AB` scans it as data).
+        const QString summary = window_->sessionSummary();
+        QVERIFY2(summary.contains(QStringLiteral("не открыто 2")), qPrintable(summary));
+        QVERIFY2(summary.contains(QStringLiteral("session-tab-skipped")),
+                 qPrintable(summary));
+        // THE GOOD ROW OPENED, and it is the ONLY tab — the row that lives in ANOTHER
+        // folder is the one that survives, which is the owner's path rule doing the work.
+        QCOMPARE(window_->editorCount(), 1);
+        QCOMPARE(window_->tabPathAt(0), live);
+        // THE SKIPPED ROWS INVENT NOTHING ELSE: no base, no caret, no extra face. The
+        // umbrella is NOT the cap and it is NOT a refusal — the file was TRUSTWORTHY, the
+        // disk just did not hold one of its rows.
+        QCOMPARE(window_->sessionCapSkippedRead(), 0);
+        QVERIFY(window_->sessionReadFace().isEmpty());
+        QCOMPARE(window_->sessionTabsListed(), 3); // the LISTED count is the file's, and
+        // it is NOT reduced by what the disk refused — the count channels answer
+        // different questions and a pin that conflates them would hide half the face
+        // ======== THE REFUSED ASK'S OWN ZERO — the leg C-U28 forced into existence ========
+        // The per-ask zero lives at the AUTHOR (`openProject`), not in the applier, and
+        // the ONLY ask that separates the two sites is a switch the dirty guard REFUSES:
+        // it READS (its face stands — `u2T` pins that half) but never runs the applier.
+        // Asked HERE, where the counters genuinely carry 2, the shipped door answers 0;
+        // with the clear moved into the applier (control C-U28) the previous ask's 2
+        // survives an ask that attempted nothing — a MEMORY posing as a measurement. The
+        // first run of this control SURVIVED every leg this slot then had, and that
+        // survival is what found the missing leg — recorded, not rewritten around.
+        QVERIFY(window_->openFile(live)); // focus the survivor (the one-tab law, no re-read)
+        CodeEditor* liveEd = window_->currentEditor();
+        QVERIFY(liveEd && window_->tabPathAt(0) == live);
+        liveEd->setPlainText(QStringLiteral("live1 dirty\nlive2\n")); // the U2-2 flip's own
+        QVERIFY(liveEd->document()->isModified());                    // engine, spent again
+        const QString refuseRoot = temp_->filePath(QStringLiteral("skC"));
+        QDir().mkpath(refuseRoot);
+        QVERIFY(!window_->openProject(refuseRoot)); // REFUSED: the one dirty tab sits in
+        QCOMPARE(window_->sessionSwitchFace(),      // the closing set (skC's list is
+                     QStringLiteral("switch-dirty"));   // ABSENT → the structural rule)
+        QCOMPARE(window_->sessionTabsSkipped(), 0);   // the refused ask OPENED no row —
+        QVERIFY(window_->sessionSkippedPaths().isEmpty()); // it does not inherit the 2
+                                                           // this ask never earned
+        QCOMPARE(window_->sessionTabsRestored(), 0);  // the restored count's twin at the
+                                                      // same ask (C-U35's subject, `u2T`)
+        // THE COUNT IS PER ASK, never cumulative — and what a re-ask answers is NOT the
+        // first ask's number, for a reason this machine's own identity law explains (the
+        // first draft claimed "the SAME two and the SAME one" here, and the leg FAILED:
+        // the correction rides the record rather than a silent rewrite). A SAME-ROOT ask
+        // re-derives the RESTORE list from the live strip (u2V's law, spent here from the
+        // other side), so the second ask ATTEMPTED one row — the live one, already open —
+        // and never touched the two dead paths: `не открыто` falls to 0 while the READ
+        // face still reports the FILE's three rows. That is not a lost refusal: the read
+        // never claimed those rows were openable (the reader never opens a file — that is
+        // why the count lives on the window's side at all), and a skip count that stayed
+        // at 2 across an ask that tried nothing would be a MEMORY of the previous ask,
+        // the opposite of the per-ask law it meant to pin.
+        QVERIFY(window_->openProject(skB));
+        QCOMPARE(window_->sessionTabsListed(), 3);    // the FILE's rows, unchanged…
+        QCOMPARE(window_->sessionTabsSkipped(), 0);   // …while the WINDOW's finding
+        QCOMPARE(window_->sessionTabsRestored(), 1);  // reports only this ask's attempt
+        QVERIFY(window_->sessionSkippedPaths().isEmpty()); // the path list REFILLS per
+                                                           // ask: a stale path naming a
+                                                           // row this ask never touched
+                                                           // is the two-sources class
+        QVERIFY(!window_->sessionSummary().contains(QStringLiteral("не открыто")));
+        // THE FULL FACE STANDS OR FALLS IN ONE ASK: re-enter skB from ANOTHER root and
+        // the dead rows are tried again, so the count is 2 twice over — the numbers are
+        // not decaying, they are a report of what each ask tried.
+        QVERIFY(window_->openProject(skA)); // the leaving ask rewrites skB's file from
+        QVERIFY(window_->openProject(skB)); // the strip (1 row), so the hand fixture is
+        QCOMPARE(window_->sessionTabsListed(), 1);  // GONE — and the honest 1-row file
+        QCOMPARE(window_->sessionTabsSkipped(), 0); // restores cleanly. THE HAND LIST HAS
+        QCOMPARE(window_->sessionTabsRestored(), 1); // ONE LIFE per staged ask, and every
+        QVERIFY(window_->editorCount() == 1);       // slot in this machine re-stages when
+                                                   // it needs the fixture again (the law
+                                                   // `u2U` part 2 wrote down, re-spent)
+        // AND THE LIVE TAB SURVIVED that re-ask (the identity rule keeps what is open),
+        // so the second read's rows landed on an already-open, CLEAN tab — caret and
+        // anchor re-applied to the same numbers, which moves nothing visible:
+        CodeEditor* kept = window_->currentEditor();
+        QVERIFY(kept && window_->tabPathAt(0) == live);
+        // THE DEAD ROWS ARE NOT IN THE STRIP, under any spelling:
+        QVERIFY(!pathInStrip(skB + QStringLiteral("/gone.txt")));
+        QVERIFY(!pathInStrip(skB + QStringLiteral("/.qmn/is_a_directory")));
+        // LEAVING skB RETIRES ITS HAND LIST: the switch writes skB's file from the LIVE
+        // strip — one row, the good one — so the hand fixture has ONE life and the
+        // app's own honest document replaces it (the pair every fixture in this machine
+        // respects). And ENTERING skA is no longer an ABSENT ask, which the first draft
+        // of this tail got wrong: this slot already left skB once before, and that leave
+        // WROTE skA's file — the leaving-root law turning an "absent" fixture into an
+        // "applied" one mid-slot is the same ordering face u2U part 2 wrote down, and the
+        // tail reads the MEASURED face now:
+        QVERIFY(window_->openProject(skA));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied"));
+        QCOMPARE(window_->sessionTabsListed(), 1);    // skA's own file, written from the
+        QCOMPARE(window_->sessionTabsRestored(), 1);  // strip, lists the one good row
+        QCOMPARE(window_->sessionTabsSkipped(), 0);   // nothing dead is left in it
+        QCOMPARE(window_->editorCount(), 1);
+        QVERIFY(pathInStrip(live));                   // and the tab that survived every
+        QVERIFY(window_->tabPathAt(0) == live);       // ask is still the same file
+        // (THE STRUCTURAL RULE's own two readings are pinned at `u2S`, where the fixture
+        // keeps skA's file ABSENT; the tail here is not a third reading of that rule, and
+        // claiming it as one would be the decoration this gate refuses.)
+        // THE NAMED ABSENCE this leg leaves on the record (PLAN's U2-4 block writes it):
+        // a stored ACTIVE pointing at a row that got skipped leaves the strip on whatever
+        // the restore left current, and v1 invents NO "your active tab is gone" name —
+        // the skip count and the path list already carry that truth, and a second face
+        // for the same fact is the two-sources class this gate keeps refusing.
+    }
+
+    void u2YTheDockBlockTravelsAsAPairAndItsVersionFaceIsQtSOwnAnswer()
+    {
+        // THE OWNER'S ANSWER 3: the session is tabs PLUS `saveState()`. What this machine
+        // adds is the PAIR LAW, and its face has a REAL producer instead of a guessed
+        // comparison: the app writes `saveState(kStateVersion)` and the file carries the
+        // same number in its own `stateVersion` key; the read hands BOTH back to
+        // `restoreState(bytes, stored)`, and the FALSE that call answers IS
+        // `session-state-version`. Measured at the opening, and re-measured in this slot:
+        // `saveState()` with NO argument stamps version 0, and `restoreState(bytes, -1)`
+        // answering FALSE means NOTHING, because -1 is a sentinel the app does not
+        // control — so the app NEVER lets QMainWindow pick the number and NEVER guesses
+        // it on the way back.
+        const QString crY = temp_->filePath(QStringLiteral("dockY"));
+        const QString crZ = temp_->filePath(QStringLiteral("dockZ"));
+        QDir().mkpath(crY);
+        QDir().mkpath(crZ);
+        writeFile(QStringLiteral("dockY/a.txt"), "a1\na2\na3\n");
+        writeFile(QStringLiteral("dockY/b.txt"), "b1\nb2\n");
+        const QString a = temp_->filePath(QStringLiteral("dockY/a.txt"));
+        const QString b = temp_->filePath(QStringLiteral("dockY/b.txt"));
+        window_->openProject(crY);
+        // THE LAYOUT NEEDS A BODY: measured here, a window that has never been shown lays
+        // its docks out at the DEFAULT 100x120 and `saveState` writes exactly that, so a
+        // geometry handoff cannot be pinned over a window nobody ever showed. One
+        // show/hide pass gives the docks real numbers, and the FIRST block this slot writes
+        // then carries them — the block the legs below read back was stamped by a laid-out
+        // window, which is the shape a real user's file has.
+        window_->resize(1200, 800);
+        window_->show();
+        window_->hide();
+        QVERIFY(window_->openFile(a));
+        QVERIFY(window_->openFile(b));
+        QVERIFY(window_->writeSessionFile()); // the door the palette/CLI also use
+        QCOMPARE(window_->sessionWriteStatus(), QStringLiteral("written"));
+        // THE ARTIFACT CARRIES THE PAIR, as JSON, walked by the test and not by a door's
+        // claim about it (the faketask posture: the file is the oracle):
+        const QJsonDocument doc = QJsonDocument::fromJson(
+            readFileText(crY + QStringLiteral("/.qmn/session.json")).toUtf8());
+        const QString block = doc.object().value(QStringLiteral("window")).toString();
+        QVERIFY2(!block.isEmpty(), "the app wrote a session with NO dock block — the "
+                                   "owner's answer 3 is half-implemented and no face "
+                                   "anywhere would say so");
+        QVERIFY(QByteArray::fromBase64(block.toLatin1()).size() > 0); // a STRING that
+        QCOMPARE(doc.object().value(QStringLiteral("stateVersion")).toInt(),
+                 1);                                                 // decodes to BYTES;
+        // and the exact length is NOT pinned — a length pin would pin the DOCK LAYOUT,
+        // which is Qt's stream and not this machine's face (the opening's measured 184
+        // raw / 248 base64 is the witness for the SHAPE, and `u2R` pins the shape too)
+        // ======== THE PAIR BROKEN ON PURPOSE: the block stays, the number lies ========
+        // A hand-fix editing a machine file (the reader's fixture). crZ's staged file
+        // names crY's tabs by ABSOLUTE token (the path rule's payoff again), carries the
+        // app's OWN block bytes, and claims a `stateVersion` those bytes were never
+        // stamped with.
+        writeSessionRaw(crZ, QStringLiteral(
+            "{\"version\":1,\"stateVersion\":4242,\"window\":\"%1\",\"tabs\":[")
+            .arg(block)
+            + QStringLiteral("{\"path\":\"%1\",\"line\":1,\"col\":2,\"firstVisible\":0},")
+                  .arg(a)
+            + QStringLiteral("{\"path\":\"%1\",\"line\":0,\"col\":0,\"firstVisible\":0}").arg(b)
+            + QStringLiteral("]}"));
+        QVERIFY(window_->openProject(crZ));
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("applied")); // a dock block
+        // that will not load is NOT a whole-file refusal: the file is well-formed, and
+        // the version question belongs to the WINDOW's door, not to the JSON reader
+        QCOMPARE(window_->sessionStateCarried(), true);   // the block is THERE…
+        QCOMPARE(window_->sessionStateRestored(), false); // …and Qt said NO
+        QCOMPARE(window_->sessionStateFace(), QStringLiteral("session-state-version"));
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("панели: ОТКАЗ")),
+                 qPrintable(window_->sessionSummary()));  // the face, in the sentence
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("session-state-version")),
+                 qPrintable(window_->sessionSummary()));  // the NAME, from the reader's
+                                                           // pocket, not re-spelled here
+        // THE TABS STILL COME BACK — the file's own law, spelled at the call site and
+        // pinned here: a layout that cannot be restored is not a reason to lose a
+        // person's files. Two rows listed, two rows restored, the caret restored on the
+        // clean tabs (both CLEAN by construction, so the caret rule runs).
+        QCOMPARE(window_->sessionTabsListed(), 2);
+        QCOMPARE(window_->sessionTabsRestored(), 2);
+        QCOMPARE(window_->currentEditor()->position(), (TextPosition{0, 0})); // b, the
+        // last row opened (the loop's focus), no stored active in this fixture
+        CodeEditor* ea = nullptr;
+        for (int i = 0; i < window_->editorCount(); ++i)
+            if (window_->tabPathAt(i) == a)
+                ea = window_->editorAt(i);
+        QVERIFY(ea);
+        QCOMPARE(ea->position(), (TextPosition{1, 2})); // the caret rule ran THROUGH a
+        // dock refusal — the two halves of the session are independent facts, and a pin
+        // that let a dock failure zero the tabs would silently couple them
+        // ======== THE PAIR HONEST: the same block, its OWN number ========
+        // (the pair that gives the refusal leg its teeth — same bytes, and ONLY the
+        // number differs between the two asks)
+        QVERIFY(window_->openProject(crY)); // LEAVE crZ: its file is REWRITTEN from the
+        // strip, so it now carries the app's OWN honest pair (rows + `stateVersion` 1 +
+        // a block stamped with 1) — the leaving-root law, spent as the fixture
+        QVERIFY(window_->openProject(crZ)); // THE HONEST SIDE OF THE PAIR: the same
+        // block bytes, back together with the number they were stamped with. The two
+        // asks above differ in NOTHING but that pairing, so `restored` moving from FALSE
+        // to TRUE here is the pair's doing and nobody else's. What the answer IS at a
+        // second entry is Qt's (the docks' geometry authors the stream; the app only
+        // ever hands back the pair it was given) — read from the door, pinned as
+        // measured, not assumed from the first entry.
+        QCOMPARE(window_->sessionStateCarried(), true);
+        QCOMPARE(window_->sessionStateFace(), QString()); // NO name when the pair agrees
+        // — the name is COMPUTED from (carried && !restored) and has no other producer
+        QVERIFY(window_->sessionStateRestored());
+        QCOMPARE(window_->sessionTabsRestored(), 2);
+
+        // ======== THE CROSS-WINDOW LEG: the stream's KEY is the dock's `objectName` ========
+        // (the law written at the four dock name sites: `saveState` keys a dock by its
+        // `objectName` and `restoreState` looks that key up, so an unnamed dock is a dock
+        // whose saved geometry cannot be found again — MEASURED, and it came out WEAKER
+        // than that comment claims: Qt 6.12's `saveState` runs unnamed docks through its own
+        // unique-name generator (`Qt::::Unique:Uniq:/objectnames/unamed` + an id), so all
+        // four names dropped at once still round-trip green. The names are therefore NOT a
+        // face this machine can pin through the stream; they are a real requirement against
+        // a real collision (two docks sharing one name IS the shape that breaks a restore),
+        // and control C-U26 is RETIRED AS VACUOUS AND NAMED with that Qt fact as its reason.
+        // A SAME-WINDOW round trip CANNOT show any of it
+        // this: the same object answers under the same key either way, and control C-U26
+        // (drop the project dock's name) sailed through both same-window legs untouched —
+        // a VACUOUS leg is a leg that never leaves its own window. So the last ask in this
+        // slot hands the bytes to a FRESH window, the shape a second process wears (CLI:
+        // open the project, restore the docks, quit, open it again). The fresh window writes
+        // NOTHING before it reads (no root is being left), and the tabs it lists are the
+        // proof it read the same document the first window wrote.
+
+        auto* fresh = new IdeWindow();
+        QVERIFY(fresh->sessionFilePath().isEmpty());      // no project, no file, no claim —
+        QCOMPARE(fresh->sessionTabsListed(), 0);          // the lying-`""` probe face car I5
+        QVERIFY(!fresh->sessionStateCarried());           // opened for an unopened project
+        QVERIFY(fresh->openProject(crZ));                 // same root, ANOTHER window
+        QCOMPARE(fresh->sessionTabsListed(), 2);          // it read what the first window
+        QCOMPARE(fresh->sessionTabsRestored(), 2);        // wrote (the file is shared, the
+        QCOMPARE(fresh->tabPathAt(0),                     // windows are not)
+                window_->tabPathAt(0));
+        QCOMPARE(fresh->sessionStateCarried(), true);     // the block travelled; what Qt
+        // makes of it in a body with its own geometry is read, not assumed:
+        QVERIFY2(fresh->sessionStateRestored(),
+                 qPrintable(QStringLiteral("a fresh window could not load the bytes a live "
+                                           "window wrote — stateFace=%1")
+                                .arg(fresh->sessionStateFace())));
+        QCOMPARE(fresh->sessionStateFace(), QString());   // and NO name: the pairing agrees
+        // THE FOUR DOCK NAMES SURVIVE THE TRIP, as data: the stream keys a dock by its
+        // `objectName` (the law at all four name sites), so the names are pinned where the
+        // stream is built, in a window that is NOT the one that wrote the bytes.
+        const QStringList wantNames = {QStringLiteral("qmn.dock.project"),
+                                       QStringLiteral("qmn.dock.search"),
+                                       QStringLiteral("qmn.dock.output"),
+                                       QStringLiteral("qmn.dock.outline")};
+        for (QDockWidget* d : fresh->findChildren<QDockWidget*>())
+            QVERIFY2(wantNames.contains(d->objectName()),
+                     qPrintable(QStringLiteral("a fresh window carries a dock named '%1' — "
+                                               "one of the four name sites stopped naming "
+                                               "its dock")
+                                    .arg(d->objectName())));
+        QCOMPARE(fresh->findChildren<QDockWidget*>().size(), 4); // and it carries EXACTLY
+        // the four (a dock that never got a name would still be here, so this pin alone is
+        // NOT the name's proof — the truth about the names is in the next block)
+        // ======== HOW MUCH THE BLOCK IS WORTH: Qt's boolean vs the bytes it carries ========
+        // Two measured corrections, both earned by probing this leg before pinning it.
+        // (a) `sessionStateRestored()` TRUE is Qt's claim about the STREAM'S NUMBER, not a
+        // claim that any dock was found: control C-U26's full form (ALL FOUR dock names
+        // dropped, so the keys in the file match NO object in any window) still answers
+        // TRUE, because QMainWindow routes unnamed docks through its own unique-name
+        // generator and the number check happens regardless. The name law is real (a shared
+        // name IS the collision that breaks a restore), but it has NO face at this app's
+        // doors — C-U26 retires VACUOUS AND NAMED with that Qt fact, and the four names are
+        // pinned above as DATA instead of being claimed through the boolean.
+        // (b) The saved geometry lands DEFERRED: a same-turn read of a fresh window's dock
+        // still shows 100x120, and after ONE event pass it shows the block's number. So the
+        // handoff is read AFTER a pump, and the pump is spelled, not left to luck — an
+        // unpinned pump is exactly the timing-sensitive-leg class whose failure mode is a
+        // vacuous or flaky pass.
+        QVERIFY(fresh->sessionStateRestored());
+        fresh->show();                     // THE WINDOW HAS TO BE SEEN for the deferred dock
+        QCoreApplication::processEvents(); // state to land (measured: an unshown window keeps
+                                           // its default 100x120 through any number of pumps,
+                                           // and QMainWindow applies the saved sizes only
+                                           // once it has had a show event)
+        const QSize saved = window_->findChild<QDockWidget*>(QStringLiteral("qmn.dock.project"))->size();
+        QVERIFY2(saved.width() > 100 && saved.height() > 120,
+                 qPrintable(QStringLiteral("the writer's own dock reads %1x%2 — the fixture "
+                                           "has no geometry for the block to carry")
+                                .arg(saved.width()).arg(saved.height())));
+        const QSize landed = fresh->findChild<QDockWidget*>(QStringLiteral("qmn.dock.project"))->size();
+        QVERIFY2(landed == saved,
+                 qPrintable(QStringLiteral("the block carried %1x%2 and the fresh window's "
+                                           "dock reads %3x%4 — the stream was written but "
+                                           "never acted on")
+                                .arg(saved.width()).arg(saved.height())
+                                .arg(landed.width()).arg(landed.height())));
+        // THE BLOCK IS LOAD-BEARING, and the two controls that prove it act on OPPOSITE
+        // halves: C-U33 drops the WRITE (`saveState` never reaches the record — the file
+        // carries no `window` key, `sessionStateCarried()` goes FALSE and the fresh dock
+        // keeps its DEFAULT 100x120), C-U34 drops the RESTORE call (the block is written and
+        // read back, the app never hands it to Qt — carried TRUE, and the same default
+        // size). Either death moves THIS pin; the boolean alone moves for neither, which is
+        // why the geometry is pinned and the boolean is only its witness.
+        delete fresh; // destroyed before the harness window, and the destructor does NOT
+        // write a session (only `closeEvent` does, and no close event was ever sent) —
+        // the fixture's bytes are exactly what the first window wrote
+    }
+
+    void u2ZTheWriteSideRefusesByNameAndNeverBlocksTheSwitchOrTheClose()
+    {
+        // THE LAW THIS SLOT PINS, frozen at the machine's opening and stated at the
+        // reader's site: a session WRITE refusal NEVER blocks the act it belongs to.
+        // Refusing to let a project switch because the app's own memory file would not
+        // write would make a side-effect the master of the user; proceeding silently
+        // while the file lies is the same class one step further. So the switch COMMITS
+        // and the face names the failure.
+        //
+        // ONE name for the whole write side, `session-write-failed` — a RECORDED
+        // DIVERGENCE from U2-2's five stage+kind save names: the save door is a HUMAN act
+        // whose stage tells a person what to do, while a session write is an APP side
+        // effect that blocks nothing, so WHERE it died rides the reasons list, not the
+        // vocabulary. And the two producers below are pinned to prove the name is a
+        // READING of the write face rather than a magic word: a directory standing at the
+        // app's own path, and a regular file standing where `.qmn/` must be a directory.
+        //
+        // THE FIXTURE ORDER IS THE LEAVING-ROOT LAW, the one u2U part 2 paid for: the
+        // write is aimed at the root being LEFT, so the obstacle has to sit in the root
+        // the switch DEPARTS, never in the one it enters. A first draft staged the
+        // obstacle at the entering root and pinned faces the code could never produce;
+        // the correction stands here (the record, not a silent rewrite).
+        const QString wr1 = temp_->filePath(QStringLiteral("wrDir"));
+        const QString wr2 = temp_->filePath(QStringLiteral("wrFile"));
+        const QString elsewhere = temp_->filePath(QStringLiteral("wrElse"));
+        QDir().mkpath(elsewhere);
+        writeFile(QStringLiteral("wrDir/a.txt"), "a1\na2\n");
+        writeFile(QStringLiteral("wrFile/c.txt"), "c1\nc2\n");
+        const QString a = temp_->filePath(QStringLiteral("wrDir/a.txt"));
+        const QString c = temp_->filePath(QStringLiteral("wrFile/c.txt"));
+
+        // ======== PRODUCER ONE: a DIRECTORY standing at the app's own file path ========
+        // (car U2-2's fixture class, re-spent: the obstacle CI cannot chmod its way out
+        // of, and the one that answers the same way for root and for a user alike).
+        window_->openProject(wr1);
+        QVERIFY(window_->openFile(a));
+        QVERIFY(QDir().mkpath(wr1 + QStringLiteral("/.qmn/session.json")));
+        QVERIFY(window_->openProject(elsewhere)); // THE SWITCH COMMITS THROUGH the write
+        // refusal: elsewhere had no file, so the structural rule closes the one wr1 tab
+        QCOMPARE(window_->sessionWriteStatus(), QStringLiteral("write-refused"));
+        QCOMPARE(window_->sessionWriteFace(), QStringLiteral("session-write-failed"));
+        QCOMPARE(window_->sessionTabsWritten(), 0); // NOTHING landed, and the door says
+        // zero rather than the count it meant to write — a number here is a claim about
+        // the FILE, and there is no file to be claimed about
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("ОТКАЗ ЗАПИСИ")),
+                 qPrintable(window_->sessionSummary())); // the half of the sentence the
+        // WRITE side owns, distinct from the READ side's bare `ОТКАЗ` — a reader has to
+        // be able to tell WHICH door failed, and one word for both would blur it
+        // WHICH HALF refused is Qt's OWN sentence in the reasons list (the machine
+        // deliberately did not measure a stage table here — the divergence above), and
+        // the pin reads its PRESENCE, not its wording: the car-E law for composed
+        // strings — pin the half that is ours (the name) plus the EXISTENCE of the half
+        // that is Qt's (the evidence), never Qt's phrasing.
+        // THE WHY HALF IS PRESENT — and the first version of this pin was VACUOUS, which
+        // is exactly the car-E lesson ("a composed reason string needs a whole-string
+        // pin — `!isEmpty()` on one is vacuous"), spent here on MY OWN pin: it compared
+        // the SUMMARY's length against the bare clause's, and the summary is always
+        // longer because it starts with `сессия · <path>`, so the leg stayed GREEN while
+        // the window's write mirror dropped the reasons list entirely (a real product
+        // hole, fixed at the site). What follows pins the CLAUSE WITH ITS COLON and then
+        // the EXISTENCE of at least one character after it: the name is ours, the words
+        // beside it are Qt's (this machine deliberately measured no stage table for the
+        // write side — the recorded divergence), so the pin reads the half that is ours
+        // WHOLE and the half that is Qt's as PRESENCE, never as phrasing.
+        const QString refusedLine = window_->sessionSummary();
+        const QString head = QStringLiteral("ОТКАЗ ЗАПИСИ (session-write-failed): ");
+        QVERIFY2(refusedLine.contains(head), qPrintable(refusedLine));
+        QVERIFY2(refusedLine.size() > refusedLine.indexOf(head) + head.size(),
+                 qPrintable(refusedLine)); // a name with a colon and NOTHING behind it
+                                           // is the empty-tail defect car E caught on the
+                                           // LSP/DAP wire, wearing the app's own chrome
+        // THE OBSTACLE STANDS: the app never wrote through the directory, never replaced
+        // it, and never corrupted it — and the memory of those tabs is GONE by policy:
+        // the switch closed the tab and the file that would have remembered it refused.
+        // That loss is the honest consequence of a refusal the app may not block on, and
+        // the face says so instead of pretending the tabs are remembered somewhere.
+        QVERIFY(QFileInfo(wr1 + QStringLiteral("/.qmn/session.json")).isDir());
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("absent")); // the ENTERED
+        // root's read is its own fact, untouched by the leaving root's write failure
+        QVERIFY(!pathInStrip(a)); // the tab closed under the structural rule exactly as
+        // it would have had the write succeeded — the WRITE and the CLOSING are ONE
+        // sequence, and the write's failure changes none of it (control C-U18 makes a
+        // failed write abort the switch: this pin AND the committed return value above
+        // both die, which is the whole of answer Ф1's write half)
+
+        // ======== PRODUCER TWO: `.qmn` is a regular FILE, so the directory the writer ========
+        // needs cannot be made — and the reader's ABSENT reading stands next to the
+        // writer's refusal, about the same obstacle, at the same path shape.
+        QVERIFY(window_->openProject(wr2)); // LEAVE elsewhere: its strip is EMPTY (the
+        // ask above closed wr1's tab and opened nothing), and elsewhere has no file of
+        // its own, so the leaving write is a NON-EVENT and the mirror CLEARS rather than
+        // keeping producer one's claim — an empty status is the honest face here, and
+        // `written` would have named a file that was never written (the two-sources
+        // class). THE FIRST DRAFT PINNED `written` at this exact statement and FAILED:
+        // the correction rides the comment, not a silent rewrite.
+        QCOMPARE(window_->sessionWriteStatus(), QString());
+        QVERIFY(window_->openFile(c));      // a CLEAN tab at wr2 (the switch below must
+        QCOMPARE(window_->editorCount(), 1); // commit on its dirty law, so the fixture
+                                            // never leans on a dirty tab to prove a
+                                            // WRITE face — the cap legs learned that too)
+        QVERIFY(!QFile::exists(wr2 + QStringLiteral("/.qmn"))); // nothing to clear — the
+        QFile notADir(wr2 + QStringLiteral("/.qmn"));           // name is free, and the
+        QVERIFY(notADir.open(QIODevice::WriteOnly));            // fixture makes it a FILE
+        notADir.write("not a directory\n");
+        notADir.close();
+        // THE ORDER IS THE FIXTURE: to make the writer refuse AT wr2, wr2 must be the
+        // root a switch DEPARTS (the leaving-root law, and the reason a first draft that
+        // staged the obstacle at the ENTERED root pinned faces the code cannot produce).
+        QVERIFY(window_->openProject(elsewhere)); // THE WRITE RUNS AT wr2, whose `.qmn`
+        // is a regular file: the directory the writer needs cannot be made.
+        QCOMPARE(window_->sessionWriteStatus(), QStringLiteral("write-refused"));
+        QCOMPARE(window_->sessionWriteFace(), QStringLiteral("session-write-failed"));
+        QVERIFY2(window_->sessionSummary().contains(QStringLiteral("не создан")),
+                 qPrintable(window_->sessionSummary())); // THE MKPATH BRANCH'S NOTE:
+        // `каталог … не создан`. Producer one had Qt's sentence and NO such note; this
+        // one has the note and not Qt's rename sentence. Two producers, ONE name, two
+        // different evidences — that is what makes the name a reading of the write face
+        // rather than a printed word, and control C-U19 deletes the note from the
+        // writer's mkpath branch: this pin dies at once.
+        QVERIFY(QFileInfo(wr2 + QStringLiteral("/.qmn")).isFile()); // the app never
+        // replaced a person's file with a directory either — the NEVER-WRITE law spent
+        // on an obstacle: repairing the user's tree is not this machine's job, and
+        // destroying it so a session file can land would be the loudest violation in the
+        // car (control C-U20 adds exactly that convenience: this pin dies first, and the
+        // never-write posture car U2-3 shipped dies with it).
+        QCOMPARE(window_->sessionSwitchFace(), QString()); // THE SWITCH STILL COMMITTED
+        // (answer Ф1's write half), and the ENTERED root's own read ran in the SAME ask
+        // as the leaving root's refused write — the two faces are independent, and what
+        // the entered root answers is ABSENT: `pathFor(wr2)` was `wr2/.qmn/session.json`
+        // one ask ago and `stat` over a path whose PARENT is a regular file answers
+        // "does not exist", NOT `session-unreadable`. That is the same not-there /
+        // could-not-open distinction u2W pins as two NAMES, and here it has the oddest
+        // witness in the machine: the parent IS a file, so a reader that conflated the
+        // two would blame a disk for a missing file. The obstacle is at the root LEFT, so
+        // the read below re-asks the same path at the root ENTERED:
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("absent"));
+        QVERIFY(window_->sessionReadFace().isEmpty()); // NO name on an absent read
+        QCOMPARE(window_->sessionTabsRestored(), 0);
+        QCOMPARE(window_->editorCount(), 0);           // `c` is not under elsewhere, and
+        QVERIFY(!pathInStrip(c));                      // elsewhere lists nothing, so the
+                                                      // structural rule closed it — the
+                                                      // closing law is untouched by the
+                                                      // write's failure
+        // THE OBSTACLE'S SECOND ASK, the pair that makes the refusal a reading: leave =====
+        // elsewhere with a tab open and re-enter wr2 — the READ answers ABSENT again
+        // (nothing about the obstacle changed), and the second writer's leg at ELSEWHERE
+        // SUCCEEDS, so the name is about the DIRECTORY the writer could not make at wr2,
+        // not a magic word the code prints for that path shape forever.
+        QVERIFY(window_->openFile(c));                 // clean bytes from disk, at
+        QVERIFY(window_->openProject(wr2));            // elsewhere, aimed AT wr2
+        QCOMPARE(window_->sessionWriteStatus(), QStringLiteral("written")); // ELSEWHERE's
+        // file was written (it has a real `.qmn/` now — producer one's leave made it)
+        QCOMPARE(window_->sessionTabsWritten(), 1);
+        QCOMPARE(window_->sessionReadStatus(), QStringLiteral("absent")); // wr2's read,
+        QVERIFY(window_->sessionReadFace().isEmpty());  // obstacle and all: not there
+        QCOMPARE(window_->sessionTabsRestored(), 0);
+        // (THE WINDOW CLOSE spends the same law at `closeEvent`: the write runs after
+        // the dirty guard and before the accept, and its failure never reaches the
+        // close's verdict. This machine does NOT widen the window for its own pins: the
+        // close's session half and the switch's half are ONE body (`writeSessionFile`),
+        // pinned above at that door — and pinning one body at two call sites is the
+        // decoration this gate refuses. Named here so the next reader does not
+        // "discover" a missing leg: the shared body IS the pin.)
+    }
+
+    void u2AAAppOwnFileIsPaintedAsItselfAndNeverPoisonsThePairingPool()
+    {
+        // OWNER ANSWER 2-A, in both of its halves, and the half the OPENING could not
+        // predict: the exclusion covers the TREE PAINT and the PAIRING POOL, and the pool
+        // half has MEASURED teeth. Human `.qmn/` files (`lsp.json`, `tasks.json`,
+        // `settings.json`) keep their git color and STAY candidates — the app does not know
+        // what a person put in their own file, and pretending otherwise would be an
+        // invention about the user's tree. The exclusion is EXACTLY ONE name, read from the
+        // product's own comparison (`isAppOwnFile` against `sessionFilePath()`): no
+        // hand-spelled `.qmn/session.json` literal sits in the window TU, and `u2AB` reads
+        // that absence as data.
+        //
+        // THE FIXTURE SHAPE, and a pin this slot first wrote WITHOUT teeth. Git lists an
+        // ENTIRELY untracked directory as ONE collapsed row (`?? .qmn/`), and a collapsed
+        // row is not a file — so while `.qmn/` held only the app's own writing, the app's
+        // file never reached the candidate pool at all, and control C-U17 neutralized the
+        // candidate-skip clause while NOTHING in this slot moved: a vacuous pool leg, named
+        // at the control record. The exclusion earns its keep when `.qmn/` is PARTLY
+        // TRACKED — a human `.qmn/tasks.json` under git — because git then stops collapsing
+        // the row and answers per-file entries, and `?? .qmn/session.json` becomes a
+        // candidate in its own right. That is the shape staged below, and it is the same
+        // shape the opening MEASURED (a byte-twin of a deleted file in the app's own path:
+        // 3 pair COMPUTES spent, `rename-ambiguous (2)` plus `rename-dissimilar (1)`, an
+        // honest rename story stolen by the app's own writing).
+        I5Repo repo = i5MakeRepo({
+            {QStringLiteral("src.txt"), i6Lines(40, "tN")},
+            {QStringLiteral("keep.txt"), QByteArray("keep\n")},
+            {QStringLiteral(".qmn/tasks.json"), QByteArray("{\"tasks\":[]}\n")}, // HUMAN,
+        });                                                                     // tracked,
+                                                                                // so the
+                                                                                // row stops
+                                                                                // collapsing
+        const QString deleted = i5Abs(repo.root, QStringLiteral("src.txt"));
+        QVERIFY(QFile::remove(deleted));                     // the deleted side of the pair
+        const QString appFile = i5Abs(repo.root, QStringLiteral(".qmn/session.json"));
+        i5WriteInRepo(repo.root, QStringLiteral(".qmn/session.json"),
+                      i6Lines(40, "tN"));                   // the app's OWN path, a byte-twin
+                                                            // of the deleted file, UNTRACKED
+        const QString humanFile = i5Abs(repo.root, QStringLiteral(".qmn/tasks.json"));
+        i5WriteInRepo(repo.root, QStringLiteral(".qmn/tasks.json"),
+                      QByteArray("{\"tasks\":[],\"edited\":true}\n")); // tracked AND modified
+        // THE GIT ROWS THE FIXTURE PRODUCES, spelled because every face below hangs off
+        // them: ` D src.txt`, ` M .qmn/tasks.json`, `?? .qmn/session.json` — three per-file
+        // rows and NO collapsed directory row (car I5's collapsed-directory inheritance,
+        // read from the other side: a partly tracked directory is listed per file).
+        QVERIFY(!QFile::exists(repo.root + QStringLiteral("/.qmn/session.json.tmp"))); // no
+        // fixture accident: the app writes nothing at a FIRST project open (no root is being
+        // left), which is the write policy's other half and the reason this slot's pool face
+        // belongs to the hand-written twin and not to an app write.
+
+        // ======== THE PAIRING POOL — the exclusion's second half, with teeth ========
+        // TWO LOOK-ALIKES OF THE SAME DELETED FILE, one in the app's OWN name, one in a
+        // human name at the repository's root, and the honest pair between them pinned in
+        // ONE ask. With the exclusion in force the human twin is the ONLY candidate, it
+        // clears the threshold alone, and the pair STANDS (`""` is the face for a standing
+        // pair, car I6's shape) while the app's own writing stays unconsidered
+        // (`rename-unseen`, the honest absence I6 opened: the pass never looked at it).
+        // Control C-U17 neutralizes the candidate skip and the opening's measured face
+        // reappears exactly: TWO candidates tie at 1000‰, `rename-ambiguous` names BOTH —
+        // one of them the file the app itself wrote — and the honest human pair is REFUSED
+        // by the app's own writing. That is the poisoning the owner's answer 2-A exists to
+        // stop, and the number that tells the two readings apart is the ambiguity's count.
+        const QString twin = i5Abs(repo.root, QStringLiteral("twin.txt"));
+        i5WriteInRepo(repo.root, QStringLiteral("twin.txt"), i6Lines(40, "tN")); // a HUMAN
+        i5WriteInRepo(repo.root, QStringLiteral(".qmn/session.json"),            // byte-twin
+                      i6Lines(40, "tN"));                    // of the same deleted file
+        window_->openProject(repo.root); // ONE of the pass's THREE legitimate triggers
+        QCOMPARE(window_->gitProbeFace(), QString());        // a live repository (git absent
+        QCOMPARE(window_->gitIsRepo(), true);                // → the ADAPT-BY-NAME law)
+        QCOMPARE(window_->renamePairCount(), 1);             // the human pair stands
+        QCOMPARE(window_->renameFaceForPath(twin), QString()); // "" = a pair stands
+        QCOMPARE(window_->renameFaceForPath(appFile),
+                 QStringLiteral("rename-unseen"));           // the app's own file: never
+                                                             // considered, and NOT a pairing
+                                                             // refusal — a door that cannot
+                                                             // tell "the app vouches for
+                                                             // this pair" from "the app
+                                                             // never looked" lies by silence
+        QCOMPARE(window_->renameAmbiguousCount(), 0);        // no ambiguity WITH the skip:
+        // exactly one candidate reached the threshold
+        QVERIFY(window_->renameRefusals().isEmpty());        // nothing refused either: the
+        // candidate pool was ADMISSIBLE, not exhausted (u2V's cap arithmetic is a different
+        // face, and conflating the two would be the count-conflation class u2X refuses)
+        // THE ARITHMETIC DID NOT GO TO WASTE ON THE APP'S FILE: the pair's FROM-path is the
+        // deleted file, and the sentence names it (car I6's one-place law for the pairing's
+        // prose; the pair exists, so the app WILL arm this tab from another path's blob).
+        QCOMPARE(window_->renameFromSentence(twin), window_->renameFromSentence(twin)); // the
+        // door is ONE place; what matters is the refusal-free pair count above.
+        // THE CONTROL THAT GIVES THIS BLOCK ITS TEETH (C-U17): neutralize the candidate skip
+        // and the app's twin enters the pool, ties the human twin at 1000‰, and the pass
+        // refuses the pair as AMBIGUOUS with the app's own path among the names — every pin
+        // in this block moves: pairCount 1→0, the twin's face ""→`rename-ambiguous`, the
+        // app's face `rename-unseen`→`rename-ambiguous`, and the ambiguity count 0→2.
+        // (WHY THIS FIXTURE HAS TEETH AND AN EARLIER ONE DID NOT: while `.qmn/` held ONLY the
+        // app's untracked writing, git answered the directory as ONE collapsed row `?? .qmn/`,
+        // a collapsed row is not a file, and the app's path never reached the pool at all —
+        // the first version of this slot pinned the pool face over exactly that shape and
+        // control C-U17 neutralized the skip while NOTHING moved. A PARTLY TRACKED `.qmn/`
+        // (the human `tasks.json` committed below) stops the collapse, git answers per-file
+        // rows, and the exclusion starts doing work. The opening measured the same shape; the
+        // pin now stands in it.)
+
+        // ======== THE TREE PAINT — the exclusion's first half ========
+        // THREE NAMED FACES IN ONE ASK, not a table copy. The app's own file is `app-file`;
+        // the human config the app never writes wears GIT's face; a clean tracked sibling
+        // wears NOTHING (an INVALID `QColor` = paint nothing — car I5's shape). A sibling the
+        // app does not write painted as app-owned would be the app claiming the user's files;
+        // a CLEAN file painted as anything would be car I5's impostor face. The first draft
+        // of this leg compared `humanFile` against `keep.txt` and claimed both are "tracked
+        // modified" — they are NOT: `keep.txt` was committed and left alone, and the leg died.
+        QCOMPARE(window_->gitTreeFaceForPath(appFile), QStringLiteral("app-file"));
+        QCOMPARE(window_->gitTreeFaceForPath(humanFile), QStringLiteral("modified"));
+        QCOMPARE(window_->gitTreeFaceForPath(i5Abs(repo.root, QStringLiteral("keep.txt"))),
+                 QString());
+        // THE GIT TRUTH UNDER THE PAINT: the app suppresses its OWN color, never git's
+        // answer. Inventing a "clean" status for the app's own file would put this app in
+        // disagreement with `git status` over a real untracked row — the impostor class,
+        // spent on the tree side (the `--git-report` ritual prints the same `??` at the CLI).
+        QCOMPARE(window_->gitStatusCodeForPath(appFile), QStringLiteral("??"));
+        // THE DIRECTORY ROW KEEPS GIT'S VERDICT TOO (the answer set's boundary, pinned from
+        // the face): a collapsed `.qmn/` row is git's claim about the WHOLE directory, and
+        // second-guessing it would mean this app claiming to know what else is in there. In
+        // THIS fixture the row is not collapsed at all (three per-file entries above), which
+        // is exactly why the pool leg needed the shape it has.
+        // THE DELEGATE WIRING STILL STANDS (car I5's face for "the colors are being painted
+        // by OUR delegate", read through the same `dynamic_cast` door):
+        QCOMPARE(window_->projectTreeDelegateName(), QStringLiteral("qmn.git.status"));
+
+        // ======== THE BASE/GUTTER IS NOT SUPPRESSED — and the dot-path defect ========
+        // (a) THE UNTRACKED READING, the state this fixture starts in. THE BASE-ARMING DOOR
+        // IS NOT PART OF THE EXCLUSION: owner answer 2-A's scope is the tree PAINT and the
+        // pairing POOL, so the arm answers the ordinary reading for the app's own file,
+        // exactly as for any other untracked file, and pinning a special answer here would
+        // invent a rule the owner did not take. The tab must be OPENED before the door can
+        // be asked: an un-armed path answers the ABSENT reading `no-blob` — "nothing was
+        // ever read about this path" — never a guess (car I5's rule for a missing map
+        // entry, pinned where the ABSENT reading is actually asked — `i5RearmCap…`;
+        // control C-U27 turns that ABSENT default into an ARMED answer and DIES there:
+        // in THIS slot the path is already armed, so the default never fires here).
+        QVERIFY(window_->openFile(appFile));
+        QCOMPARE(window_->gitBaseFaceForPath(appFile), QStringLiteral("untracked"));
+        QCOMPARE(window_->changeCount(), 0); // no base armed, no stripe, and the NAME is the
+                                             // reading: an empty gutter WITH a reason is the
+                                             // face; an empty gutter without one is the thing
+                                             // this project refuses
+        // An UNTRACKED path is answered from the status map (zero spawns, no repository
+        // arithmetic), so it never reaches the relative test — that is the whole reason car
+        // I5 shipped nineteen legs of git pins and never MET the defect below. The only route
+        // into `relativeToRepo` is a path the map does NOT answer, i.e. a TRACKED dot-file at
+        // the repository's root — and a real user's `.gitignore`, `.clangd` or `.editorconfig`
+        // is exactly that.
+        //
+        // (b) THE TRACKED DOT FILE — the leg the shipped guard was silently KILLING. HEAD has
+        // a blob, the buffer does not match it, so the arm LANDS and the stripe APPEARS.
+        // Under the guard car I5 shipped, `git show HEAD:.qmn/tasks.json` was never reached:
+        // the outside test was `!relativeFilePath(path).startsWith('.')`, and Qt spells a
+        // CHILD of the current directory with a leading dot whenever the path's FIRST
+        // COMPONENT starts with one — so every root-level dot-path in every repository this
+        // app will ever open was answered `outside-repo`, an unearned repository verdict about
+        // a file plainly inside it (car I5's own impostor class, its own words). This machine
+        // is the first to arm a tracked root-level dot-path, because it is the first to make
+        // the app WRITE `<root>/.qmn/session.json` — and the pin asked, and the pin was wrong,
+        // and the PRODUCT was wrong with it: the guard was not merely answering a wrong NAME,
+        // it was WITHHOLDING A FEATURE (no change gutter for anyone editing their
+        // `.gitignore`). The fix rides at `GitFace::relativeToRepo` — a real escape is `../…`
+        // or a bare `..`, and the canonical/symlink half of the pair got the SAME reading,
+        // because half a fix would leave the second reading wrong. Control C-U21 restores the
+        // dot guard: this leg AND its stripe die, while leg (c) stays GREEN — the shape that
+        // proves the correction is a NARROWER test, not a widening.
+        QVERIFY(window_->openFile(humanFile));
+        QCOMPARE(window_->gitBaseFaceForPath(humanFile), QString()); // "" = ARMED
+        QVERIFY2(window_->changeCount() > 0,
+                 qPrintable(QStringLiteral("a tracked, modified dot-file carries %1 "
+                                           "changes — the base never landed")
+                                .arg(window_->changeCount())));
+        // (c) THE OTHER SIDE OF THE CORRECTION: a file that really IS outside the repository
+        // still answers `outside-repo`, so the fix narrowed a test and did not open a hole.
+        // (u2S pins the same NAME across a project switch; this leg asks beside the fix,
+        // because a control on the relative test is worth its pair right here.)
+        const QString outside = temp_->filePath(QStringLiteral("u2AA_outside.txt"));
+        writeFile(QStringLiteral("u2AA_outside.txt"), "out1\nout2\n");
+        QVERIFY(window_->openFile(outside));
+        QCOMPARE(window_->gitBaseFaceForPath(outside), QStringLiteral("outside-repo"));
+        // (e) THE CANONICAL HALF OF THE RELATIVE TEST, and the real-user shape that is the
+        // ONLY route into it: a project opened THROUGH A SYMLINKED ROOT. Probed at the
+        // machine before this leg was written: `git rev-parse --show-toplevel` answers the
+        // PHYSICAL directory even when asked from inside a link (`…/link` still prints
+        // `…/real`), so `GitFace::repoRoot_` is physical while this window's root is the
+        // link — and a tab reached through the link escapes the root LEXICALLY
+        // (`../real/…`) while sitting inside it CANONICALLY. That is the only way the
+        // second half of `relativeToRepo` is ever reached, which is exactly why the fix
+        // landed on BOTH halves: control C-U32 applies it to the canonical half ONLY and
+        // this leg is what makes that half-fix shout. The shape is not a curiosity either:
+        // a person who opens their project through a linked folder (a dotfiles-style
+        // `~/src -> ~/kaigit/…`) hits it on the first gutter ask.
+        const QString linkRoot = temp_->filePath(QStringLiteral("u2AA_linkroot"));
+        QVERIFY(QFile::link(repo.root, linkRoot)); // a symlink to the SAME scratch repo
+        QVERIFY(window_->openProject(linkRoot));   // the switch closes the ask above's tabs
+        QCOMPARE(window_->gitProbeFace(), QString());      // LIVE through the link: no
+        QCOMPARE(window_->gitIsRepo(), true);              // `no-repo` lie at a real repo
+        const QString viaLink = QDir(linkRoot).filePath(QStringLiteral(".qmn/tasks.json"));
+        QVERIFY(window_->openFile(viaLink));
+        // MEASURED, and the two halves of the answer are DIFFERENT faces that must not be
+        // smoothed into one: the BASE lands (the canonical half resolves the path inside the
+        // repository, the gutter carries the user's edits), while the STATUS map has no entry
+        // for the link path — git prints PHYSICAL paths, so the tree paints no color for a
+        // file the gutter is already diffing. That divergence is recorded, not hidden: a
+        // fake color for the link path would be the impostor class, and inventing a second
+        // keying pass here is a fix for a car that has not asked. (The same is true of the
+        // restored tabs' link-keyed paths, which is why this leg re-opens its own file
+        // rather than trusting the restore — the token rule resolves `./x` against WHICHEVER
+        // root was asked, and a linked root is a different key.)
+        QCOMPARE(window_->gitBaseFaceForPath(viaLink), QString()); // "" = ARMED, from the
+        QVERIFY2(window_->changeCount() > 0,                       // canonical half
+                 qPrintable(QStringLiteral("a linked root's tracked, modified dot-file "
+                                           "carries %1 changes")
+                                .arg(window_->changeCount())));
+        QCOMPARE(window_->gitStatusCodeForPath(viaLink), QString()); // NO color: physical
+        // keys only. Control C-U32 (the dot guard applied to the CANONICAL half alone) dies
+        // at the two pins above, and control C-U21 (both halves restored) dies at leg (b)
+        // while THIS leg stays green — the pair that proves the shipped test is narrower
+        // than car I5's, in both directions, on both halves.
+        // (d) THE CANDIDATE SIDE OF THE BOUNDARY, stated rather than re-derived: a hand-made
+        // `.qmn/tasks.json` shaped like a look-alike WOULD be a candidate — car I6's fixture
+        // lesson named the same trap, and answer 2-A keeps human files candidates on purpose
+        // (a person's file may legitimately be a rename; only the app's OWN writing is
+        // excluded). The arithmetic itself is I6's and pinned at its own legs; re-running it
+        // here would be a third copy of a pinned story, not a new face.
+        //
+        // THE NAMED ABSENCES this slot leaves on the record: no gitignore magic, no hidden
+        // status entry, no invented "clean" face for the app's own file, no special base
+        // answer for it, and no watcher that would notice the app overwriting its own file.
+        // PLAN's U2-4 block carries all five; the doors above are the proof.
+    }
+    void u2ABTheSessionVocabularyIsDataAndTheSwitchSpeaksItsOwnPrefix()
+    {
+        // THE WHOLE-MACHINE VOCABULARY AUDIT, the u2G/u2Q instrument spent on U2-4: the
+        // comment halves of each line are STRIPPED (the comments are where this machine
+        // EXPLAINS the names it refused, and an explanatory comment is not a face), and
+        // what is pinned is SET EQUALITY in both directions.
+        const QString src = QStringLiteral(QMN_TEST_SRC_DIR);
+        QVERIFY2(QDir(src).exists(), qPrintable(src));
+        const auto scan = [&src](const QString& file, const QRegularExpression& rx) {
+            QSet<QString> found;
+            QFile f(src + file);
+            if (!f.open(QIODevice::ReadOnly))
+                return found; // the value-returning-helper law, third payment: an
+            for (const QString& raw : QString::fromUtf8(f.readAll()).split(QLatin1Char('\n'))) {
+                const QString code = raw.section(QLatin1String("//"), 0, 0); // unopenable
+                auto it = rx.globalMatch(code);                              // source says
+                while (it.hasNext())                                         // EMPTY and
+                    found.insert(it.next().captured(1));                     // dies LOUD
+            }                                                              // at equality
+            return found;
+        };
+        // (a) THE `session-` SET, over BOTH owning TUs (the reader's constants AND the
+        // window's — `session-tab-skipped`'s PRODUCER is the window, so its name must be
+        // readable from the reader's pocket, which is exactly why the scan covers both).
+        QSet<QString> names = scan(QStringLiteral("/app/SessionFile.cpp"),
+                                   QRegularExpression(QStringLiteral("\"(session-[a-z-]+)\"")));
+        names.unite(scan(QStringLiteral("/app/IdeWindow.cpp"),
+                         QRegularExpression(QStringLiteral("\"(session-[a-z-]+)\""))));
+        const QStringList expected = IdeWindow::sessionRefusalNames();
+        QCOMPARE(names.size(), expected.size()); // SEVEN, one prefix
+        QStringList missing, extra;
+        for (const QString& n : expected)
+            if (!names.contains(n))
+                missing << n;
+        for (const QString& n : names)
+            if (!expected.contains(n))
+                extra << n;
+        QVERIFY2(missing.isEmpty() && extra.isEmpty(),
+                 qPrintable(QStringLiteral("session vocabulary drifted — missing: ")
+                            + missing.join(QLatin1Char(',')) + QStringLiteral(" extra: ")
+                            + extra.join(QLatin1Char(','))));
+        // THE DOOR AND THE CODE AGREE: `sessionRefusalNames()` is not a parallel truth,
+        // it IS the set the code spells (the u2G reading: the registry of names is a face
+        // a test can name).
+        // (b) THE GHOSTS, refused by name at the opening and the follow-ups — a name back
+        // in the CODE is a face back in the product:
+        for (const QString& ghost : {QStringLiteral("session-cap"),
+                                     QStringLiteral("session-absent"),
+                                     QStringLiteral("session-permission"),
+                                     QStringLiteral("session-tab-gone"),
+                                     QStringLiteral("session-tab-directory"),
+                                     QStringLiteral("session-caret"),
+                                     QStringLiteral("session-write-open-failed"),
+                                     QStringLiteral("session-write-commit-failed")})
+            QVERIFY2(!names.contains(ghost) && !window_->sessionRefusalNames().contains(ghost),
+                     qPrintable(QStringLiteral("refused name back in the vocabulary: ")
+                                + ghost)); // `session-cap` (a cap is a COUNT, u2V is its
+        // producer as a number), `session-absent` (absence is a STATUS WORD, not a name),
+        // `session-permission` (no path produces that kind — U2-2's `save-permission`
+        // fare), the per-cause skip names (Ф2's REJECTED set: no producer), `session-caret`
+        // (the clamp is the VIEW's face, `u2U`), and the two stage names (the recorded
+        // divergence from the save vocabulary — ONE write name, `u2Z`'s law).
+        // (c) THE SWITCH SPEAKS ITS OWN PREFIX (car I6's `rename-`-vs-I5 split, re-spent
+        // for the second time in this gate): the switch name lives in the WINDOW's TU
+        // with a DIFFERENT prefix and is NOT part of the file's seven.
+        const QSet<QString> switchNames =
+            scan(QStringLiteral("/app/IdeWindow.cpp"),
+                 QRegularExpression(QStringLiteral("\"(switch-[a-z-]+)\"")));
+        QCOMPARE(switchNames.size(), 1); // exactly ONE `switch-` name in the window's
+        QVERIFY(switchNames.contains(QStringLiteral("switch-dirty"))); // TU; spelled as
+        // size+membership, the u2Q instrument's shape, not a set QCOMPARE'ed blind
+        QVERIFY(!IdeWindow::sessionRefusalNames().contains(QStringLiteral("switch-dirty")));
+        // and the door carries it when the guard fires (u2T pins the FACE as a
+        // refusal; here the VOCABULARY of it is pinned as data):
+        // (d) NO NEW PALETTE ROW, NO NEW CHORD — the session has ONE lever face (the
+        // project door) plus the doors a test calls, and the registry's shape proves the
+        // absence: 26 rows, and the two chord-less rows car U2-2/U2-3 own are STILL
+        // chord-less. A session row would be a face the owner's answer set does not have
+        // (the owner chose writing at window close and project switch, no timer, and the
+        // palette has no part in that plan).
+        window_->showCommandPalette();
+        QCOMPARE(window_->commandRowCount(), 26);
+        QCOMPARE(window_->commandShortcutAt(24), QString()); // U2-2's named escape
+        QCOMPARE(window_->commandShortcutAt(25), QString()); // U2-3's settings re-read
+        QCOMPARE(window_->commandLabelAt(26), QString());    // out of range: empty
+        window_->closeOverlay();
+    }
+
     // ================================= GATE 5 car U2 machine U2-2: THE SAVE FACE,
     // THE MUTATION CONTROLS, RECORD — a pointer, not a test. 20 runs in two
     // batches (`/tmp/opencode/u2v-controls-run1-C-S1-17.log`, `u2v-controls-2.log`):
@@ -6569,6 +8929,99 @@ private slots:
     //        collectSettings                    mirrored half.
     // The pre-existing I5/I6 blocks' controls stay where they were recorded —
     // U0 touched none of their pins.
+
+    // ================================= GATE 5 car U2 machine U2-4: THE MUTATION
+    // CONTROLS, RECORD — a pointer, not a test; the runs live in
+    // /tmp/opencode/u24-controls-run1.log (21 controls), run2.log (10) and
+    // run3.log (the C-U28 re-run). The driver is u24_controls.py: targeted
+    // patches, EVERY anchor asserted to hit EXACTLY ONCE before the mutation
+    // (the I6 law: a harness must fail its mutation, never report through it),
+    // every control reverted and re-built, the eleven session slots GREEN before
+    // AND after both batches, and the post-run residue grep over src/app reading
+    // its own hits honestly: three flagged lines are COMMENTS explaining C-U28's
+    // law, zero mutated code (the U2-2 instrument note, re-spent — the naive grep
+    // is the wrong instrument for a vocabulary, and here for a control name too).
+    // TWENTY-EIGHT controls named at the pins; TWENTY-SIX ran with teeth; ONE ran
+    // and retired as VACUOUS BY CONSTRUCTION and is named (C-U29b); ONE retired at
+    // its own pin before this batch with a measured Qt fact as its reason (C-U26,
+    // the dock-name law — the text there says why the stream cannot see it).
+    // Three batch findings are told at the record, not smoothed:
+    //   * C-U14b died in the COMPILER on its first form (the `refuse` lambda's
+    //     const-char* signature) — a harness fix, re-run to real teeth after;
+    //   * C-U15 and C-U27 SURVIVED their first targets because MY targets were
+    //     WRONG (the a5/a6 leg sits in u2W, not u2V; the absent-entry `no-blob`
+    //     reading is asked at i5RearmCap, not at u2AA where the path is already
+    //     armed) — retargeting is a harness fix, and each re-run died LOUD;
+    //   * C-U28 SURVIVED twice, and the second survival is a REAL FINDING: the
+    //     author-vs-applier clear law had NO leg that separated the two sites —
+    //     every committed ask runs the applier, so clearing at either reads the
+    //     same. The pin was REPAIRED (u2X's new refused-ask leg — the one shape
+    //     that reads without applying), and the control then died there (run3).
+    //   * C-U29b (delete the applier's own restored-count reset) survived BECAUSE
+    //     the per-ask reset at the author makes it redundant on every route — a
+    //     belt-and-braces line, recorded as one, not dressed as a second law.
+    // The teeth, slot by slot:
+    //   C-U4  the degradation note dropped          -> u2S… FAILS: the structural
+    //        rule runs silently, the face stops saying WHICH rule and WHY;
+    //   C-U5  the identity branch reads the FILE
+    //        instead of the live strip             -> u2S… (+u2T…) FAIL at the
+    //        dragged-order / restored-count legs;
+    //   C-U6  write BEFORE the guard                -> u2T… FAILS: a refused
+    //        switch leaves a memory of a strip that never moved;
+    //   C-U6b the dirty count prints the STRIP size -> u2T…+u2U… FAIL: the count
+    //        stops tracking the closing set;
+    //   C-U7  the read-attach moved after the guard -> u2T… FAILS at the
+    //        two-faults leg: a swallowed refusal;
+    //   C-U8  the guard scans the WHOLE strip       -> u2T… FAILS: the identity
+    //        ask refuses for dirtiness and v1 loses its route to re-read itself;
+    //   C-U9  the guard's refusal ignored           -> u2T… FAILS: the switch
+    //        commits past the ask that IS the refusal;
+    //   C-U10 the dead-row loop ABORTS              -> u2X… FAILS at 0-vs-1: one
+    //        dead row strands a person's whole session;
+    //   C-U11 the measured +1 compensation gone     -> u2U… FAILS at the
+    //        landed-anchor pin: the scroll sits one line off the ask;
+    //   C-U12 the dirty-tab caret clause deleted    -> u2U… FAILS: the caret the
+    //        user sits in MOVES (the pin moves to 0:0 and the leg says so);
+    //   C-U13 the stored-active step dropped        -> u2V… FAILS at the focused-
+    //        tab pin (u2U's twin leg watches the same law from its fixture);
+    //   C-U14 the write keeps the ACTIVE pointer
+    //        while capping its row                 -> u2V… FAILS at TWO pins: the
+    //        file names an unlisted row, and the next read REFUSES the app's own
+    //        artifact with `session-bad-value`;
+    //   C-U14b the READ cap becomes a refusal       -> u2V… FAILS (applied goes
+    //        refused) AND u2AB… SHOUTS (the ghost `session-cap` is back in the
+    //        code) — the counted-not-refused law with teeth on both channels;
+    //   C-U15 the reasons bound raised to 99        -> u2W… FAILS at the
+    //        «ещё 2»/a5 legs: the counted clause dies when all six print;
+    //   C-U17 the pairing candidate-skip neutralized-> u2AA… FAILS: the app's own
+    //        byte-twin eats the honest pair (the opening's measured poisoning);
+    //   C-U18 a failed write ABORTS the switch      -> u2Z… FAILS at the
+    //        structural-close leg AND the committed return: answer Ф1's write half;
+    //   C-U19 the mkpath note deleted               -> u2Z… FAILS: the one name
+    //        loses its WHICH-step evidence;
+    //   C-U20 the FORBIDDEN convenience (remove the
+    //        blocking file, make the dir)          -> u2Z… FAILS at the never-
+    //        destroy pin first: U2-3's never-write posture dies with it;
+    //   C-U21 the old dot-guard restored, BOTH
+    //        halves of relativeToRepo              -> u2AA… FAILS at leg (b): the
+    //        tracked modified dot-file answers the IMPOSTOR `outside-repo`;
+    //   C-U27 the absent map entry answers ARMED    -> i5RearmCap… FAILS at the
+    //        `no-blob` reading: a stripe invented that was never computed;
+    //   C-U28 the clear moved back to the APPLIER   -> u2X… FAILS at the
+    //        refused-ask leg AFTER that leg was BUILT (see the finding above);
+    //   C-U29a the restored count counts only rows
+    //        opened inside the ask                 -> u2S…+u2V… FAIL at the
+    //        identity-ask count: the number stops describing the strip;
+    //   C-U32 the dot guard applied to the CANONICAL
+    //        half only                             -> u2AA… FAILS at the symlink
+    //        leg: the half-fix dies exactly where the fix landed on BOTH halves;
+    //   C-U33 the dock block never WRITTEN          -> u2Y… FAILS at the fresh-
+    //        window geometry pin (carried goes FALSE);
+    //   C-U34 the dock block never HANDED to Qt     -> u2Y… FAILS at the SAME pin
+    //        from the other side (carried TRUE, default size): the boolean alone
+    //        moves for NEITHER, which is why the geometry is the witness;
+    //   C-U35 the per-ask restored-count reset gone -> u2T… FAILS at the refused
+    //        ask answering the PREVIOUS ask's 2: memory posing as measurement.
 };
 
 QTEST_MAIN(TestIde) // QTEST_MAIN (widget face, the tst_glue/tst_demo

@@ -4843,6 +4843,121 @@ this car removes):**
   wrap, resize). **STATE AT THIS OPENING: no U2-4 code, no artifact, no version
   literal moved.**
 
+  **U2-4 CLOSED 2027-01-01 — THE SESSION LANDED, and it is the machine that made
+  `openProject` a refusing door.** What shipped, at the sites:
+  - **`src/app/SessionFile.{hpp,cpp}`** — the QtCore-only reader/writer (the
+    `GitFace`/`SettingsChain` precedent, the fourth TU of that shape): it owns the
+    FILE and the `session-` vocabulary (SEVEN names, one prefix, `refusalNames()`
+    as a door), the window owns the POLICY and the sentences; the header law held
+    structurally — the window's mirror structs (`SessionReadFace`/`SessionWriteFace`,
+    car U2-3's shape re-spent) are all `tst_ide` can name, and the status-word
+    switch writes out EVERY reader enumerator so a new reader state fails to compile
+    AT THE MAP. Write is ATOMIC (`QSaveFile`, temp + rename — U2-2's shape) and
+    deliberately SIMPLER than the save face: ONE write name with Qt's own sentence
+    riding, the four stage names and `session-permission` refused as producer-less
+    (the recorded divergence, pinned by u2AB's ghost leg).
+  - **THE DOOR ORDER is the face**: read (not a mutation) → attach its report (a
+    switch that refuses while ALSO finding a broken file shows BOTH faults — C-U7)
+    → per-ask counter resets → the closing set named by ONE rule (same-root = the
+    identity round trip re-derives the restore from the LIVE strip; applied read =
+    the list; REFUSED read = the STRUCTURAL rule with its degradation named in the
+    sentence — C-U4) → the dirty guard (Ф1: `switch-dirty` + COUNT, nothing
+    mutated — C-U6/C-U8/C-U9 all die in u2T) → the leaving root's file written from
+    its still-standing tabs (a write refusal NEVER blocks the switch — C-U18) →
+    closing DESCENDING over SAVED indexes (the drill caught the loop-vs-saved-index
+    defect with teeth) → dock block BEFORE tabs BEFORE git (the viewport is the
+    docks' size — the anchor arithmetic belongs to the dock layout that already
+    happened).
+  - **THE CARET/ANCHOR RESTORE spends catch #1's channel** (`setSelection`, ZERO
+    new view API): caret FIRST then `revealAt(stored + 1, NearTop)` with the +1
+    measured at the answer set (the door lands its ask one line high at every
+    viewport probed); a DIRTY tab's caret is never moved (C-U12 kills that clause
+    and the pin says so); the stored active is focused LAST (C-U13); an
+    out-of-range caret CLAMPS through the view's own door and the app adds no
+    second clamp.
+  - **THE CAP bites on BOTH sides** (`kSessionMaxTabs = 16` named on the window,
+    `setSessionMaxTabsForTest` re-hands small values, the `setGitCapsForTest`
+    shape): each side counts its own excess, the cap is NOT a refusal (C-U14b puts
+    it into a refusal and u2V AND u2AB shout — a ghost `session-cap` back in the
+    code), and the write side keeps the ACTIVE consistent with its list (C-U14:
+    pointer kept over a dropped row ⇒ the app poisons its own artifact and the next
+    read refuses it — died at TWO pins).
+  - **THE EXCLUSION is ONE name** (owner 2-A): `isAppOwnFile` comes from the
+    reader's OWN path door (no second hand-spelled `.qmn/session.json`), runs
+    BEFORE the status lookup (so car I5's collapsed-directory inheritance obeys
+    it), and covers the tree PAINT (`app-file` → an explicitly written EMPTY entry
+    in the color table, not an accident of the default branch) and the PAIRING
+    CANDIDATE POOL (the reason is the opening's measured poisoning: 3 pair
+    computes, the honest pair refused by the app's own byte-twin). The STATUS MAP
+    keeps git's `??` truth and the base/gutter is NOT suppressed — recorded as
+    named absences, pinned in u2AA.
+  - **THE REAL SHIPPED DEFECT this machine found: the `outside-repo` IMPOSTOR for
+    root-level DOT-PATHS.** `GitFace::relativeToRepo`'s car-I5 guard read a leading
+    dot as a climb-out, and it answered every `.qmn/…`, `.gitignore`, `.clangd` as
+    `outside-repo` — an unearned repository verdict, the impostor class car I5
+    itself named. It sat unnoticed since car I5 because NOTHING had ever armed a
+    base for a root-level dot-path; machine U2-4 is the first car that makes the
+    app WRITE `<root>/.qmn/session.json`, and u2AA's base-arming leg asked the
+    question for the first time and got a LIE. The fix (Qt's own spelling: a real
+    escape is `../…` or a bare `..`) landed on BOTH halves of the pair — C-U21
+    restores the dot guard (dies at leg b) and C-U32 half-fixes it (dies at the
+    symlink leg), the pair that proves the fix got NARROWER, not wider.
+  - **THE FLIP as a NAMED PAIR**: car I0's pinned "open tabs stay" became «the
+    strip holds exactly the current project's session list» — the pair is pinned in
+    u2S, and the three older slots that carried the before face each say so at their
+    own site (`i4ProjectSwitch…`, `i5CommitIsInvisible…`, `i5RearmCap…`).
+    `openProject` gained its bool refusal channel — an APP door on an app class, no
+    LEDGER entry; `ide_main` honors it (a startup refusal is the door's contract,
+    not a routine, and the CLI exits 1 on it — the `--git-report` posture).
+  - **THE WRITE POLICY's pair**: no file for a project that never had tabs (a
+    zero-information `tabs: []` is noise the app has no business making), but an
+    EXISTING file IS rewritten from an empty strip — a stale list is a lie, and
+    writing the empty array retires it. `closeEvent` writes AFTER its dirty guard,
+    which is the whole reason a session file never stores a caret into an unsaved
+    buffer; a write failure never blocks the close.
+  **THE CONTROL RITUAL, whole (witnesses `/tmp/opencode/u24-controls-run1.log`,
+  run2.log, run3.log; the driver `u24_controls.py` — every anchor asserted to hit
+  exactly once before mutating, every control reverted and re-built, the eleven
+  session slots green BEFORE and AFTER both batches): TWENTY-EIGHT named controls,
+  TWENTY-SIX with teeth.** TWO retirements, both named and both TRUE findings:
+  **C-U26** (drop a dock's `objectName`) retired AT ITS PIN with a measured Qt
+  fact — Qt 6.12 routes unnamed docks through its own unique-name generator, so
+  the stream cannot see the law; the four names are pinned as DATA in a fresh
+  window instead. **C-U29b** (delete the applier's own restored-count reset)
+  SURVIVED because the per-ask reset at the author makes it redundant on every
+  route — a belt-and-braces line recorded as such, not a second law. And the
+  batch's most valuable finding, **C-U28**: the author-vs-applier clear law had NO
+  leg separating the two sites (every committed ask runs the applier, so clearing
+  at either reads the same); its first two runs SURVIVED, the PIN was REPAIRED
+  with u2X's refused-ask leg — the one shape that READS without APPLYING — and
+  only then did the control die. Three more batch findings are harness-side and
+  told honestly: C-U14b died in the COMPILER on its first form (the `refuse`
+  lambda's signature — fixed, re-ran with teeth at u2V AND u2AB), and C-U15/C-U27
+  first SURVIVED because the batch aimed them at the wrong slots (the «ещё 2»/a5
+  leg sits in u2W; the absent-entry `no-blob` reading is asked at i5RearmCap, not
+  at u2AA where the path is already armed) — both died LOUD after retargeting. The
+  residue grep flagged three `src/app` lines after the batch: all three are
+  COMMENTS explaining C-U28's law, zero mutated code — the U2-2 instrument note
+  re-spent.
+  **AUDITS AND RITUALS.** THE CODEGEN AUDIT, read BOTH ways against the U0-close
+  worktree (the honest substitute for the never-tagged v1.21.0 — recorded): the
+  generated-file sets IDENTICAL (67 lines, `comm` empty), the rejected-FUNCTION
+  sets IDENTICAL at **1825 effective lines, md5 975010bc48b142a8c1716d2b178da032
+  both sides**, ZERO `qmn::diff` lines, ZERO `src/app` lines — exactly the expected
+  byte-identical shape (the machine touches NO public view/glue surface; the three
+  copies untouched; the shelf literal STAYS 1.2.0, and the codegen log, not the
+  intent, says so). THE LIVE CLANGD PROBE re-ran as a regression guard:
+  **PROBE-OK, 14 steps, clangd 23.1.5** (nothing in this machine touches the feed
+  face). THE DEBUG-DRIFT LAW RE-PAID ITS RENT: this machine's first build read
+  `CMAKE_BUILD_TYPE=Debug` in the cache — the exact U2-3 FUZZY-INCIDENT class —
+  reconfigured to Release BEFORE any timing was read, the law working because it
+  is written where it bites. TESTS: `tst_ide` grew **91 → 102 passed / 0 failed /
+  0 skipped** (the eleven `u2R…u2AB` drills; the RECORD block at the end of the
+  file carries the per-control pointer list), shake clean (a `--repeat
+  until-fail:5` pass + five standalone runs, zero flakes — the drills pump real
+  event loops and a fresh `IdeWindow`), ctest STAYS TEN entries (10/10 at the
+  1.22.0 tree, the close block carries the runs).
+
 **WHAT U2 DOES NOT CHANGE:** NO public view API (so no wheel, no three-copies edit,
 no codegen expectation change, the shelf literal STAYS 1.2.0 — this car's new faces
 are app-side and view-internal); NO new chord beyond the save's (the frozen table
@@ -4856,6 +4971,40 @@ standing one: two package literals + the wheel rebuild + pydemo's fourth + the
 packaging smoke + the codegen audit + a live clangd probe re-run as a ritual + the
 `--git-report` ritual re-run over this repo (its rename face must stay honest now
 that the app's own files join the exclusion list).
+
+**CAR U2 CLOSED 2027-01-01 — SETTINGS + SESSION + THE SAVE FACE.** The four
+machines U2-1..U2-4 landed in order — the cost-law ordering that put the factory
+registry FIRST, so `kSessionMaxTabs` was picked from the POST-cache curve (9.3–9.6
+ms/tab through the IDE's own door, not the pre-fix 67–73). **LEDGER CATCH #6
+RECORDS CLOSED AT THIS CAR'S CLOSE** (the I6 law, paid by the ledger itself): the
+IDE now HAS a save face — `saveActiveFile()` behind `Ctrl+S` with the sentence
+built in ONE place, the dirty marker wired to `CodeDocument::modificationChanged`,
+and every tab opened through `openFile` CLEAN. The flip pair is pinned BOTH ways
+at `u2A` since U2-2 (C-S14 kills the app's `markSaved()`, C-S1 the raw-engine
+side), and the recorded correction STANDS: car I0…I6 never wrote an all-open-dirty
+pin that needed flipping — catch #6's defect was the absence of the FACE, and the
+close record says so rather than dressing the old pin as a casualty. The
+line-ending finding rides on as catch #6's NAMED CONTINUATION, unchanged and still
+open as knowledge: NOTHING in this app knows a document's original line endings
+(U2-3 shipped no such lever, this car shipped none either), and that absence is
+where it stays written down. THE CAR's scope held whole: NO public view API (the
+codegen audit read BOTH ways is byte-identical — the U2-4 block above carries the
+witness), NO new ctest entry (TEN stay; the 1.22.0 tree reads 10/10 at 136.27 s —
+wall-clock, a run class, never a budget), NO new chord beyond the save's, NO new
+library (four QtCore-only app TUs — `GitFace`, `RenameMap`, `SettingsChain`,
+`SessionFile` — joined `qmn_ide_app`), NO wheel/typesystem change (the three
+copies untouched), the shelf literal untouched at 1.2.0. THE MACHINE RECORDS, in
+one line each: U2-1 the language FACTORY registry (`LangEntry` = recipe,
+`HighlightEngine::Language` = the compiled immutable half, interned by (grammar,
+text), never-delete, 60.7–70.9 → 5.2–5.9 ms/tab); U2-2 the SAVE face (catch #6's
+answer, `QSaveFile` atomic, the seven-name `save-`/`close-` vocabulary as DATA,
+the never-re-arm consequence recorded); U2-3 the SETTINGS chain (three discovered
+layers in the owner's precedence order, five refusal names one prefix, NEVER a
+write/watcher/timer); U2-4 the SESSION (the fourth TU, the switch that CLOSES,
+`openProject` made a refusing door, the `outside-repo` dot-path impostor FIXED as
+a real shipped defect). WHAT THE TRAIN OWEs NEXT: U3 (the diff TAB) and U4 (blame
+per-tab mode) are UNOPENED, and every car opening writes its record + owner
+questions BEFORE its first code — the gate law, spent three times already.
 
 ---
 
