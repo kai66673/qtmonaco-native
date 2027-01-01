@@ -5671,6 +5671,92 @@ closed. Does GATE 7 close, or grow another car?**
 
 ---
 
+# GATE 8 — the PORT train (opened 2027-01-01, owner request)
+
+**OPENING RECORD, written before any code.** The owner: «возникла
+потребность использовать редактор в другом проекте» — required face:
+syntax highlighting, folding, two themes (light/dark); platform PySide6
+**Qt 6.7.3**, Linux AND Windows. The three opening questions went out in
+Russian and were ANSWERED at the opening: (1) the consumer project is
+PINNED to PySide6 6.7.3 — it will not move to 6.12, so a wheel for 6.7.3
+IS to be built; (2) Windows — «нужен — записываем работу»; (3) the five
+shipped languages + the NATIVE `qmn.CodeEditor` API (the Monaco shim is
+not the consumer's route).
+
+**THE OPENING AUDIT (measured at this opening, before any code).** THE
+FEATURE HALF NEEDS NOTHING: highlighting (the five grammars), folding
+(grammar fold queries + the indent-scan fallback, `toggleFold`), and the
+theme presets (`CodeEditorTheme::applyPreset` Light/Dark/Default, `kind()`
+tracking) are ALL SHIPPED and ALL ALREADY CROSS the wheel — ZERO new
+public surface is expected for the whole gate. The C++ Qt floor is 6.6
+(README), so Qt 6.7.3 is inside the floor — but this gate runs the FIRST
+real build under 6.7.x, so any C++ surprise is a FINDING recorded at the
+site, not a foregone conclusion.
+THE WHEEL-PIN FACT (the project's own measured law): a built wheel
+carries `libpyside6.abi3.so.6.12` + `libshiboken6.abi3.so.6.12` in its
+DT_NEEDED and Qt_6.12 versioned symbol references — ONE wheel per PySide6
+SERIES; the 6.12 wheel CANNOT load under PySide6 6.7.3. The ask is
+therefore a second wheel built against PySide6 6.7.3 + matching Qt 6.7.3.
+THE 6.7.3 PROBE FACTS (fetched at this opening, read-only): the Yandex
+mirror serves Qt 6.7.3 desktop linux_gcc_64 under
+`.../desktop/qt6_673/qt.qt6.673.linux_gcc_64/`, revision
+`6.7.3-0-202409200836`, archives `qtbase-Linux-RHEL_8_8-GCC-Linux-RHEL_8_8-X86_64.7z`
+(RHEL 8.8 base — glibc 2.28, BELOW our Rocky 9 floor, harmless) and
+`icu-linux-Rhel8.6-x86_64.7z` — the SAME ICU file the 6.12 line already
+unpacks. The 6.7 layout is per-module package dirs (6.12's single-package
+layout is what aqt 3.3.0 cannot parse — the Dockerfile record). PyPI
+carries `PySide6-Essentials==6.7.3` and `shiboken6_generator==6.7.3`
+(manylinux_2_28; the generator ALSO ships win_amd64 — the Windows
+generator runs natively on Windows: a probed fact at this opening, not
+yet spent).
+
+**RISKS READ BEFORE CODE.** (1) SHIBOKEN GENERATION IS NOT THE SAME ON
+6.7: the "smart enums emitted inside the owner class's TU" behaviour is
+6.8+ (the I5 record); the 6.7 generator may emit a DIFFERENT generated-
+file set, and `bindings/CMakeLists.txt` carries a HAND-WRITTEN `_generated`
+TU list — a wrong list is the 1.7.0 silent-drift class (configures clean,
+compiles nothing, dies at import with an undefined symbol). Counter: the
+6.7 build regenerates the TU list from the generator's OWN file list and
+asserts it against the copy's CMakeLists BEFORE compiling — the confirmed-
+prediction ritual spent by a machine. (2) THE REPO LITERALS STAY UNTOUCHED:
+the 6.7 wheel is built from a COPY inside the container (the mutation-
+harness law, paid twice in GATE 6/7), where the three pyproject pins (build
+requires, runtime `~=6.7.0`, the auditwheel-exclude SONAMEs `.so.6.7`) and
+the version identity get rewritten; the shipped repo pins stay 6.12.
+(3) WHEEL IDENTITY: two same-version wheels for different PySide6 series
+IS the 1.8.0/1.9.0 artifact-ambiguity class — the 6.7 wheel carries a PEP
+440 local version (`1.26.0+qt67`) and lands in `dist/qt67/`; pydemo's
+fourth literal STAYS on the 6.12 wheel (its venv is 6.12). (4) The one-Qt-
+at-runtime rule and its maps-smoke ride the 6.7 line UNCHANGED.
+
+**CARS:**
+- **CAR L67 — the Linux wheel for PySide6 6.7.3.** Machines: L67-1 the
+  container variant (the Dockerfile parameterized by build ARGS whose
+  DEFAULTS keep the 6.12 line byte-for-byte; the 6.7.3 profile names the
+  mirror archives above); L67-2 the copy-build: pins rewritten in the copy,
+  the generated-TU-list assert, `+qt67` identity, auditwheel repair, and a
+  GREEN smoke + parity against the repaired 6.7 wheel IN the 6.7 container
+  (that green is the car's close witness; a consumer-facing install line +
+  the wheel's location ride the close). No C++ change is expected.
+- **CAR WIN — the Windows build line.** Its OWN opening record is written
+  BEFORE any Windows code, and its opening carries ONE owner question in
+  Russian: a PREBUILT wheel (needs a Windows build machine: CI or the
+  owner's box) vs a BUILD RECIPE (CMake + the pip pins + the same
+  three-copies law) validated by us only on the Linux half. Facts already
+  read: shiboken6_generator 6.7.3 ships win_amd64; the Qt floor rides; the
+  missing-monospace-font trap is a Linux-image issue Windows does not
+  share; Windows has NO versioned SONAMEs, so there the `~=6.7` pin is
+  the LAW holding the pairing — recorded honestly as weaker than Linux.
+
+**LAWS THAT RIDE:** one CAR = one close = one version move (the `+qt67`
+local segment is an IDENTITY tag, not a package bump — the two package
+literals do NOT move for this car); opening records before code; owner
+questions in Russian; `STATUS.md` updated at every close; this gate adds
+NO public C++/wheel surface unless a machine FINDS a need, and then the
+three copies law fires as always.
+
+---
+
 ## Top risks
 
 > NOTE (2026-11-30): this is the ORIGINAL pre-Gate-1 risk list, kept verbatim as

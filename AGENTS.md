@@ -26,10 +26,17 @@ more, and it cost him the sense of control. RULE, binding from 2027-01-01:
 - `PLAN.md` / `PLAN-archive.md` / `AGENTS.md` stay the agent's memory —
   the house style is fine THERE and nowhere else.
 
-## Current state (v1.26.0 — **GATE 7 CLOSED 2027-01-01 AT v1.26.0 BY
+## Current state (v1.26.0 — **GATE 8 — the PORT train — OPENED
+2027-01-01 BY OWNER REQUEST (a consumer project on PySide6 Qt 6.7.3,
+Linux + Windows; the owner's three opening answers + the probe facts are
+PLAN's GATE 8 record): CAR L67 (the Linux wheel built against PySide6/Qt
+6.7.3, `1.26.0+qt67` local identity, built from a COPY — the repo pins
+stay 6.12) IS THE OPEN CAR; CAR WIN (the Windows line) follows with its
+own opening + one owner question; the gate adds NO public C++/wheel
+surface — its deliverable is WHEELS, the feature half is already shipped.
+BEFORE IT: GATE 7 CLOSED 2027-01-01 AT v1.26.0 BY
 OWNER DECISION (asked at CAR M's close, answered the same day — no fourth
-car; the CLOSED banner rides the top of `PLAN.md`'s GATE 7 section; NO
-TRAIN IS OPEN, the next train is the owner's to name): CAR S CLOSED at 1.24.0 — the ELEVENTH feature door
+car; the CLOSED banner rides the top of `PLAN.md`'s GATE 7 section): CAR S CLOSED at 1.24.0 — the ELEVENTH feature door
 `LspHub::requestWorkspaceSymbol` (C++-only, the shelf literal STAYS 1.2.0) +
 the quick-open `@` face (PLAN's CAR S record carries the close + the mv/
 mtime restoration law); CAR P — per-producer problem marks + the owner's
