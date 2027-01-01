@@ -1598,6 +1598,15 @@ private:
         QTextLine line;
         quint64 stamp = 0; // LRU bookkeeping
         bool valid = false; // false for empty lines: never touch line
+        // GATE 6 W1 grid geometry: TRUE when this line has any cluster whose
+        // cell count differs from its unit count (wide CJK/emoji, combining
+        // runs). grid==false keeps the engine path BIT-IDENTICAL (the M9
+        // ASCII identity); grid==true makes xInLine/positionAt/paint ride
+        // cumCells — cells, not engine advances.
+        bool grid = false;
+        QVector<int> cumCells; // size text.size()+1: cells laid before unit i
+        QVector<int> colAtCell; // cell boundary -> leftmost unit col, -1 = no
+                                // boundary at this cell (inside a wide cluster)
     };
     static constexpr int kGeoSlots = 128; // >= a 4K-tall viewport of lines;
                                           // overflow only costs relayouts
@@ -1607,6 +1616,23 @@ private:
     const GeoSlot* hitLine(int line) const;
     int geoMaxUnits() const;
     double xInLine(const GeoSlot* s, int col) const; // line-space x (no padding)
+
+    // GATE 6 W1: build the grid tables of a freshly laid-out slot (called by
+    // hitLine). A pure narrow-single-unit line keeps grid=false — the engine
+    // stays the geometry source, bit-for-bit (the M9 ASCII identity pin).
+    void buildGridTable(GeoSlot& s) const;
+    // line-space x -> cluster-edge COL: grid arithmetic on grid slots, the
+    // engine chain (xToCursor + nearest-edge walk) on the others; the phantom
+    // region past the laid-out prefix answers cell math either way.
+    int colAtLineX(const GeoSlot* s, double x) const;
+    // paint a grid slot's text at GRID x: one drawText per cell plateau
+    // (a wide cluster, a ZWJ family, a base + its marks all paint as ONE
+    // drawable at the plateau's left cell edge), colors read off
+    // formatRangesForLine's protocol ranges (foreground only — the same
+    // contract the engine's fmts pass honors).
+    void paintGridLine(QPainter& p, const GeoSlot& gs,
+                       const QVector<QTextLayout::FormatRange>& fmts,
+                       const QPointF& origin, int segStart, int segEnd) const;
 
     // M4: per-line QTextCharFormat ranges for the highlight engine's
     // merged spans, in line-local laid-out coordinates, snapped so a

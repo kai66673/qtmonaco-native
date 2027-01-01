@@ -6,6 +6,7 @@
 #include "diff/WordDiff.hpp" // car B machine B2: the inline word engine
                              // (same layer, same PRIVATE link, same rule)
 #include "view/CodeDocument.hpp"
+#include "view/CharWidth.hpp" // GATE 6 W1: cell widths behind the grid geometry
 #include "view/CodeEditorAccessible.hpp"
 #include "view/CodeEditorOptions.hpp"
 #include "view/CodeEditorTheme.hpp"
@@ -823,6 +824,9 @@ const CodeEditor::GeoSlot* CodeEditor::hitLine(int line) const
         // slot is marked invalid and every consumer routes around `line`.
         victim->valid = false;
         victim->line = QTextLine();
+        victim->grid = false; // W1: no line, no grid (never trust a stale table)
+        victim->cumCells.clear();
+        victim->colAtCell.clear();
         victim->stamp = ++geoClock_;
         return victim;
     }
@@ -844,6 +848,7 @@ const CodeEditor::GeoSlot* CodeEditor::hitLine(int line) const
     victim->layout.endLayout();
     victim->valid = victim->line.isValid();
     victim->stamp = ++geoClock_;
+    buildGridTable(*victim); // W1: BEFORE noteWidth — xInLine reads the table
     noteWidth(victim, full.size());
     return victim;
 }
@@ -862,6 +867,17 @@ double CodeEditor::xInLine(const GeoSlot* s, int col) const
     const int laidOut = static_cast<int>(s->text.size());
     if (col <= 0)
         return 0.0;
+    if (s->grid) {
+        // W1 grid truth: CELLS, not engine advances — a wide cluster owns 2
+        // cells, combining marks own none, so caret/selection/wrap/anchors
+        // agree with the painted plateau positions (paintGridLine draws at
+        // the SAME cumCells). A mid-atom col answers the atom's LEFT edge,
+        // the same Leading-edge snap the engine reports.
+        if (col > laidOut)
+            return double(s->cumCells[laidOut]) * cellWidth_
+                   + double(col - laidOut) * cellWidth_;
+        return double(s->cumCells[std::min(col, laidOut)]) * cellWidth_;
+    }
     if (col > laidOut) {
         int end = laidOut;
         const double xEnd = s->line.cursorToX(&end, QTextLine::Leading);
@@ -869,6 +885,232 @@ double CodeEditor::xInLine(const GeoSlot* s, int col) const
     }
     int snapped = col; // engine may move a mid-cluster caret to an edge
     return s->line.cursorToX(&snapped, QTextLine::Leading);
+}
+
+// GATE 6 W1: the per-slot grid tables. A line is GRID when some code point
+// is not a plain narrow single-unit character (a wide CJK/emoji base, a
+// combining or zero-width mark); its cumCells then become the x source for
+// every consumer (xInLine above, positionAt via colAtLineX, the M25 wrap
+// measure, and paintGridLine's plateaus — all ONE arithmetic). A pure narrow
+// line gets grid=false and keeps the engine as the geometry source
+// bit-for-bit (the M9 ASCII identity is a pin, not a hope; the M14 tab stop
+// grid rides through untouched). The ATOM walk below groups the units the
+// shaper refuses to split — surrogate pairs, ZWJ families, variation
+// selectors — into one drawable; its reading of the checked-in table is a
+// cluster-level CONSUMPTION of the owner rule (an emoji atom is 2 cells, a
+// VS16 forces 2), recorded as such because the frozen answer speaks about
+// clusters and the table speaks about code points.
+void CodeEditor::buildGridTable(GeoSlot& s) const
+{
+    s.grid = false;
+    s.cumCells.clear();
+    s.colAtCell.clear();
+    const QString& t = s.text;
+    const int n = t.size();
+    if (n == 0 || !s.valid)
+        return;
+    struct Atom { int start; int units; int left; int w; bool emoji; };
+    QVector<Atom> atoms;
+    atoms.reserve(n);
+    int cells = 0;
+    bool afterZwj = false;
+    for (int i = 0; i < n; ) {
+        const QChar u = t.at(i);
+        char32_t cp = u.unicode();
+        int len = 1;
+        if (u.isHighSurrogate() && i + 1 < n && t.at(i + 1).isLowSurrogate()) {
+            cp = QChar::surrogateToUcs4(u, t.at(i + 1));
+            len = 2;
+        }
+        int raw = qmn::view::codePointCellWidth(cp);
+        const bool tab = cp == 0x9;
+        if (tab)
+            raw = 1; // the tab width is stop arithmetic, not the table
+        const bool emojiish = raw >= 3; // the table's emoji-wide mark
+        int w = raw > 2 ? 2 : raw;
+        if (tab)
+            w = tabStopWidth_ - (cells % tabStopWidth_); // M14 stop, cell-exact
+        // The atom walk: does this unit ride the previous atom's cells?
+        bool joins = false;
+        if (cp == 0xFE0F || cp == 0xFE0E)
+            joins = true; // a variation selector shapes what it follows
+        else if (afterZwj)
+            joins = true; // whatever a ZWJ points at belongs to the family
+        else if (w == 0 && !atoms.isEmpty())
+            joins = true; // an invisible unit shapes with its left neighbor
+                          // (a combining mark rides its base — the cluster
+                          // law, W0, read off the cell axis)
+        else if (!atoms.isEmpty() && atoms.last().emoji && (raw >= 3 || cp == 0x200D))
+            joins = true; // emoji sequences stay ONE drawable (RI, EP bases,
+                          // skin-tone modifiers: the table's 3 = wide AND
+                          // emoji material); a plain EAW-wide ideograph
+                          // (漢, raw 2) never joins — 漢漢 and 👨‍👩漢 split
+        if (cp == 0x200D)
+            joins = true; // defensive: a stray ZWJ still rides leftward
+        if (joins && !atoms.isEmpty()) {
+            Atom& a = atoms.last();
+            a.units += len;
+            int atomW = a.w;
+            if (w > atomW)
+                atomW = w;
+            if (cp == 0xFE0F)
+                atomW = qMax(atomW, 2); // VS16 forces emoji presentation
+            cells += atomW - a.w;
+            a.w = atomW;
+            a.emoji = a.emoji || emojiish || cp == 0xFE0F;
+        } else {
+            atoms.push_back({i, len, cells, w, emojiish});
+            cells += w;
+        }
+        afterZwj = cp == 0x200D;
+        i += len;
+    }
+    // Engine ground truth survives iff EVERY atom is a plain narrow single
+    // (1 unit, 1 cell): the M9 ASCII identity and the M14 tab grid ride
+    // untouched. A single wide BMP ideograph (漢: 1 unit, 2 cells) trips
+    // this too — an atom-COUNT comparison would miss it and leave the
+    // line on the engine (the first draft's bug, caught by the W1 pins).
+    // ❤️ (2 units, 2 cells) trips it the other way: equal counts but the
+    // VS16 atom must still ride the grid.
+    bool uniform = true;
+    for (const Atom& a : atoms)
+        if (a.w != 1 || a.units != 1) { uniform = false; break; }
+    if (uniform)
+        return;
+    QVector<int> cum(n + 1);
+    QVector<int> cellBoundary(cells + 1, -1);
+    for (const Atom& a : atoms) {
+        for (int k = 0; k < a.units; ++k)
+            cum[a.start + k] = a.left;
+        if (a.w > 0)
+            cellBoundary[a.left] = a.start;
+    }
+    cum[n] = cells;
+    cellBoundary[cells] = n; // the right edge of the last atom
+    s.cumCells = std::move(cum);
+    s.colAtCell = std::move(cellBoundary);
+    s.grid = true;
+}
+
+// line-space x -> cluster-edge COL. Grid slots read the cell boundaries:
+// nearest-edge semantics with the v1 tie-to-left (the M9 comment: "click at
+// col*cell + cw/2 -> col"); a click inside a wide cluster's second cell has
+// only the right boundary nearer — the caret lands AFTER the cluster, there
+// is no caret inside a cluster. The phantom region past the laid-out prefix
+// answers cell math, as the engine path always did.
+int CodeEditor::colAtLineX(const GeoSlot* s, double x) const
+{
+    const int n = s->text.size();
+    if (s->grid) {
+        double cell = x / cellWidth_;
+        const int maxC = int(s->colAtCell.size()) - 1; // cells + 1 boundaries;
+                                                       // colAtCell[maxC] = EOL
+        if (cell > double(maxC))
+            return n + int(cell - double(maxC)); // honest cell math past EOL
+        if (cell < 0.0)
+            cell = 0.0;
+        // Nearest BOUNDARY cell wins (a boundary = a cell where some atom
+        // starts; inside a wide atom the boundary list has a hole). Ties go
+        // LEFT — the v1 floor face (click at col*cell + cw/2 -> col).
+        const int k = int(std::floor(cell));
+        int lo = -1, hi = -1;
+        for (int b = k; b >= 0; --b)
+            if (s->colAtCell[b] >= 0) { lo = b; break; }
+        for (int b = k + 1; b <= maxC; ++b)
+            if (s->colAtCell[b] >= 0) { hi = b; break; }
+        if (lo < 0)
+            return 0; // defensive: cell 0 is always a boundary
+        const double dLo = cell - double(lo);
+        const double dHi = hi >= 0 ? double(hi) - cell : 1e9;
+        return dLo <= dHi ? s->colAtCell[lo] : s->colAtCell[hi];
+    }
+    const double natural = s->line.naturalTextWidth();
+    if (x > natural)
+        return n + int((x - natural) / cellWidth_);
+    int c = std::max(s->line.xToCursor(x), 0);
+    while (c > 0) { // v1's nearest-edge walk verbatim
+        int snapped = c;
+        const double left = s->line.cursorToX(&snapped, QTextLine::Leading);
+        if (left <= x) {
+            c = snapped;
+            break;
+        }
+        c = s->layout.previousCursorPosition(snapped);
+    }
+    return c;
+}
+
+// Paint a grid slot at GRID x: one drawText per cell plateau — a wide
+// cluster, a ZWJ family, a base and its marks all paint as ONE drawable at
+// the plateau's left edge (the shaper gets the whole atom and draws what it
+// draws; the cell axis stays the table's, so caret/selection/wrap land where
+// the model says, ink overhang or gap included — the W1-A rule). Colors
+// come from formatRangesForLine's protocol ranges (foreground only, the
+// same contract the engine fmts pass honors; the base pen fills the gaps).
+// Runs never cross an atom edge, so every atom keeps its whole shaping.
+void CodeEditor::paintGridLine(QPainter& p, const GeoSlot& s,
+                               const QVector<QTextLayout::FormatRange>& fmts,
+                               const QPointF& origin, int segStart,
+                               int segEnd) const
+{
+    const QString& t = s.text;
+    const int end = qMin(segEnd, int(t.size()));
+    const double baseline = origin.y() + s.line.y() + s.line.ascent();
+    const QColor base = p.pen().color();
+    const auto drawSeg = [&](int a, int b) {
+        if (a >= b)
+            return;
+        QString piece = t.mid(a, b - a);
+        if (piece.contains(u'\t')) { // the grid paints a tab as its own
+            QString blank;            // cells: drawText's tab handling is the
+            for (int k = 0; k < piece.size(); ++k) { // painter's, not the grid's
+                if (piece.at(k) == u'\t') {
+                    const int cellsK = s.cumCells[qMin(a + k + 1, int(t.size()))]
+                                       - s.cumCells[a + k];
+                    blank += QString(qMax(cellsK, 1), u' ');
+                } else {
+                    blank += piece.at(k);
+                }
+            }
+            piece = blank;
+        }
+        p.drawText(QPointF(origin.x() + double(s.cumCells[a]) * cellWidth_,
+                           baseline), piece);
+    };
+    // fmts are sorted and cluster-snapped (formatRangesForLine), so a
+    // plateau never straddles a color edge: pick the color by the plateau
+    // start, draw the plateau, move on.
+    int fi = 0;
+    int i = qMax(0, segStart);
+    while (i < end) {
+        const int a = i;
+        while (fi < fmts.size() && fmts[fi].start + fmts[fi].length <= a)
+            ++fi;
+        QColor ink = base;
+        int colorEnd = end;
+        if (fi < fmts.size() && fmts[fi].start <= a) {
+            ink = fmts[fi].format.foreground().color();
+            colorEnd = qMin(end, fmts[fi].start + fmts[fi].length);
+        } else if (fi < fmts.size()) {
+            colorEnd = qMin(end, fmts[fi].start); // base pen until the next range
+        }
+        const int cells = s.cumCells[a];
+        int j = a + 1;
+        while (j < end && s.cumCells[j] == cells)
+            ++j; // same cell edge = the same atom's units (+ riding marks)
+        // Merge runs of consecutive NARROW-SINGLE atoms: on a monospace font
+        // every such atom advances EXACTLY one cell, so the engine's own
+        // advance equals cumCells arithmetic and one drawText stays exact
+        // (the ASCII leg of a grid line paints like the engine path again).
+        // A wide or multi-unit atom breaks the +1 chain and paints alone.
+        while (j < colorEnd && j < end && s.cumCells[j] == s.cumCells[j - 1] + 1)
+            ++j;
+        if (ink != base)
+            p.setPen(ink);
+        drawSeg(a, j);
+        p.setPen(base);
+        i = j;
+    }
 }
 
 double CodeEditor::xForCol(int line, int col) const
@@ -919,25 +1161,7 @@ TextPosition CodeEditor::positionAt(const QPoint& widgetPos) const
         const double rowX = std::clamp(widgetPos.x() - double(contentLeft()),
                                        0.0, xInWrapped(s, rp.segStart, rp.segEnd));
         const double x = rowX + segX0;
-        int c;
-        if (x > s->line.naturalTextWidth()) {
-            // Phantom region (a truncated layout, the row ends past the
-            // layout budget): the v1 cell math, clamped into the row's col
-            // window below either way.
-            c = int(s->text.size()) + int((x - s->line.naturalTextWidth()) / cellWidth_);
-        } else {
-            c = std::max(s->line.xToCursor(x), 0);
-            while (c > 0) { // v1's nearest-edge walk verbatim
-                int snapped = c;
-                const double left = s->line.cursorToX(&snapped, QTextLine::Leading);
-                if (left <= x) {
-                    c = snapped;
-                    break;
-                }
-                c = s->layout.previousCursorPosition(snapped);
-            }
-        }
-        pos.col = std::clamp(c, rp.segStart, rp.segEnd);
+        pos.col = std::clamp(colAtLineX(s, x), rp.segStart, rp.segEnd);
         return pos;
     }
     const GeoSlot* s = hitLine(pos.line);
@@ -955,29 +1179,12 @@ TextPosition CodeEditor::positionAt(const QPoint& widgetPos) const
         const double x = std::clamp(widgetPos.x() - static_cast<double>(contentLeft())
                                         + hScroll_,
                                     0.0, lineEndX);
-        if (x > s->line.naturalTextWidth()) {
-            // Phantom region (past the layout budget): cellWidth cell math.
-            pos.col = std::min(len, static_cast<int>(s->text.size())
-                                      + int((x - s->line.naturalTextWidth()) / cellWidth_));
-            return pos;
-        }
         // xToCursor picks the NEAREST cursor edge; the old grid used floor
         // (click at col*cell + cw/2 -> col), and every editor does the same.
-        // Walk back until the position's left edge is at or left of x - the
-        // grapheme-aware previousCursorPosition chain stops exactly at valid
-        // cluster edges, so a mid-wide-cluster click floors to the cluster
-        // start while x just past it jumps to the next cluster.
-        int c = std::max(s->line.xToCursor(x), 0);
-        while (c > 0) {
-            int snapped = c;
-            const double left = s->line.cursorToX(&snapped, QTextLine::Leading);
-            if (left <= x) {
-                c = snapped;
-                break;
-            }
-            c = s->layout.previousCursorPosition(snapped);
-        }
-        pos.col = std::clamp(c, 0, len);
+        // colAtLineX keeps the v1 chain for engine slots and the cell-boundary
+        // reading for W1 grid slots (a mid-wide-cluster click floors to the
+        // cluster start while x just past it jumps to the next cluster).
+        pos.col = std::clamp(colAtLineX(s, x), 0, len);
     }
     return pos;
 }
@@ -5044,8 +5251,18 @@ int CodeEditor::measureWrap(int line)
         const double wrapW = double(width);
         const auto isBreakChar = [](QChar ch) {
             return ch == QLatin1Char(' ') || ch == QLatin1Char('\t');
-        }; // v1 break set: the honest ASCII word boundary; NBSP/CJK-aware
-           // breaking is a later knob (like visual indent)
+        }; // the whitespace leg of the break set (v1, verbatim)
+        // GATE 6 W1 (the wrap axis): a TOKEN leg now stops at every ICU word
+        // boundary — the same public QTextBoundaryFinder the W0 audit found
+        // behind cluster motion. For Latin this is the v1 token (plus the
+        // punctuation/digit seams UAX#29 adds); for CJK every ideograph and
+        // Hangul syllable becomes its own break unit, so a CJK paragraph
+        // WRAPS on the grid instead of overflowing as one monster token —
+        // exactly what 2-cell cells without this face would leave broken.
+        // UAX#14's no-break-before-「closing」 exclusions were never honored
+        // (a ws run before a 。 already started a row there in v1); that
+        // full polish stays a later knob, named, like visual indent.
+        QTextBoundaryFinder wordFinder(QTextBoundaryFinder::Word, text);
         const auto xAt = [&](int col) { return xInLine(gs, col); };
         int rowStart = 0;
         double ox = 0.0; // current row's x origin (line space)
@@ -5057,12 +5274,10 @@ int CodeEditor::measureWrap(int line)
                     ++col;
                 while (col < text.size() && isBreakChar(text.at(col)));
             } else {
-                do {
-                    ++col; // a surrogate pair is one atom: never split
-                    if (text.at(col - 1).isHighSurrogate() && col < text.size()
-                        && text.at(col).isLowSurrogate())
-                        ++col;
-                } while (col < text.size() && !isBreakChar(text.at(col)));
+                wordFinder.setPosition(col);
+                const int next = wordFinder.toNextBoundary();
+                col = next > col ? next : col + 1; // defensive: an empty
+                                                   // step never stalls the walk
             }
             if (xAt(chunkStart) > ox && xAt(col) - ox > wrapW) {
                 // The chunk does not fit and the row is not empty: break.
@@ -7419,7 +7634,14 @@ void CodeEditor::paintEvent(QPaintEvent*)
             p.setClipRect(QRectF(textLeft, yTop,
                                  seg ? std::min(win, xInLine(gs, segEnd) - segX0)
                                      : double(win), lh));
-            if (fmts.isEmpty()) {
+            if (gs->grid) {
+                // GATE 6 W1: a grid line paints on the CELL axis — the same
+                // cumCells the caret, selection, wrap and anchors ride, so
+                // ink and geometry never disagree about where a column is.
+                // The shaper still gets every atom whole (plateaus are
+                // cluster-maximal: ZWJ families, bases + marks).
+                paintGridLine(p, *gs, fmts, origin, rp.segStart, rp.segEnd);
+            } else if (fmts.isEmpty()) {
                 gs->line.draw(&p, origin);
             } else {
                 // Colored path: the SAME layout, painted through

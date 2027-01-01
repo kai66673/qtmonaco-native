@@ -25,10 +25,11 @@ The spike validates the two make-or-break risks of the plan:
   a raw QWidget, with blinking caret, keyboard/mouse editing, and vertical
   scrolling. Geometry has a single source of truth: each visible line is
   laid out once (per-line `QTextLine` cache), and caret x, selection
-  rectangles, drawn glyphs and mouse hit-testing all read the same glyph
-  engine advances — wide clusters (emoji ZWJ sequences, flags) never drift
-  the caret off the text; on monospace ASCII the result is bit-identical to
-  the original `col * cellWidth` grid model.
+  rectangles, drawn glyphs and mouse hit-testing all read the same geometry
+  — on the GRID axis since GATE 6 W1 (a cluster owns its cells: East-Asian
+  wide/fullwidth and wide emoji = 2, combining marks = 0, everything else
+  1), on the glyph-engine axis for pure narrow lines, where the result is
+  bit-identical to the original `col * cellWidth` grid model.
 
 Measured on a 61 MiB / 1,000,001-line document (Linux, GCC 16, `-O3`;
 re-measured at the 1.12.0 close 2026-11-23 on the shipping flags — the
@@ -45,12 +46,8 @@ The core is under constant property-test attack: 2,000 random
 insert/delete operations with a naive `QString` reference and a full
 treap-invariant check after **every** operation (`tests/tst_textbuffer.cpp`).
 
-Deliberately **not implemented yet** (see roadmap): East-Asian/emoji **cell
-widths** (a wide glyph paints ~1.7 cells into a 1-code-unit column — ink
-overlaps; the cursor/click/edit side has been grapheme-cluster-correct since
-M2, but `col` counts UTF-16 code units and the CELL axis is GATE 6 W1),
-markdown rendering in the hover popup (plain text by design), semanticTokens
-PAINTING (the
+Deliberately **not implemented yet** (see roadmap): markdown rendering in
+the hover popup (plain text by design), semanticTokens PAINTING (the
 decoder exists, tree-sitter stays the paint master) and git **blame**
 annotations (the change gutter shipped in 1.19.0 — blame is owner-excluded
 from this gate and would be its own train). Soft wrap, the diff

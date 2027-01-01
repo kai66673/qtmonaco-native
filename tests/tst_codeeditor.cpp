@@ -142,6 +142,13 @@ private slots:
     void caretXPinnedAcrossUnrelatedEdits();
     void mouseClickSnapsToClusterEdges();
     void caretPixelTracksLayoutNotGrid();
+    // GATE 6 W1 — cell widths: a CLUSTER owns cells (EAW W/F and wide emoji
+    // = 2, combining/format = 0, ambiguous = 1; owner answer 2027-01-01).
+    void w1WideClusterOwnsTwoCells();
+    void w1CombiningMarkOwnsNoCell();
+    void w1WideEmojiAtomPaintsAndCountsAsOne();
+    void w1TabStopsAmbiguousAndNarrowRangesRideTheGrid();
+    void w1CjkParagraphWrapsPerCluster();
     void emptyLineGeometry();
     void textGlyphsShareCaretBands();
 
@@ -700,9 +707,14 @@ void TestCodeEditor::cellWidthMatchesGlyphEngineAdvance()
 
 void TestCodeEditor::caretXFollowsClusterAdvances()
 {
-    // The caret-drift regression guard: xForCol must follow glyph-engine
-    // cluster advances, keep EXACT col*cellWidth positions on plain ASCII,
-    // and snap mid-cluster columns to a cluster edge (engine out-param).
+    // THE GATE 6 W1 FLIP PAIR (this slot + mouseClickSnapsToClusterEdges):
+    // the M2-era reading of these pins was "xForCol follows the glyph
+    // ENGINE's cluster advances" (family = 14.875px on the shipped font,
+    // never the 8 cells the naive grid claimed). W1-A (owner, 2027-01-01)
+    // replaces the truth source: a CLUSTER OWNS CELLS (emoji = 2 cells),
+    // and the ink may differ from the cell — the honest ~3px gap is the
+    // accepted cost, the overlap it removes is the win. The ASCII identity
+    // half of the pin rides UNCHANGED.
     const QString family = QString::fromUtf8("\U0001F468\u200D\U0001F469\u200D\U0001F467");
     editor->setPlainText(QStringLiteral("x") + family + QStringLiteral("y")
                          + QStringLiteral("\n0123456789"));
@@ -717,19 +729,24 @@ void TestCodeEditor::caretXFollowsClusterAdvances()
                  qPrintable(QStringLiteral("col %1: %2 vs %3")
                                 .arg(c).arg(editor->xForCol(1, c)).arg(editor->contentLeft() + c * cw)));
 
-    // The family spans units 1..9 but occupies the advance of ONE cluster:
-    // ~1.8 cells on the measured font, never the 8 cells the grid claimed.
+    // The family spans units 1..9 and owns EXACTLY 2 cells (the owner's
+    // emoji answer), not the engine's 1.65-cell advance and not 8.
     const double famStart = editor->xForCol(0, 1);
     const double famEnd = editor->xForCol(0, 9);
     const double engineFamily = fm.horizontalAdvance(family);
-    QVERIFY2(qAbs((famEnd - famStart) - engineFamily) < 0.5,
-             qPrintable(QStringLiteral("cluster span=%1 engine=%2")
-                            .arg(famEnd - famStart).arg(engineFamily)));
-    QVERIFY(famEnd - famStart < 4.0 * cw); // grid said 8 cells; drift is dead
+    QVERIFY2(qAbs((famEnd - famStart) - 2.0 * cw) < 1e-9,
+             qPrintable(QStringLiteral("cluster span=%1 want 2 cells=%2")
+                            .arg(famEnd - famStart).arg(2.0 * cw)));
+    QVERIFY2(engineFamily < 2.0 * cw && engineFamily > 1.0 * cw,
+             qPrintable(QStringLiteral("shipped-font ink=%1 must sit INSIDE "
+                                       "the 2-cell band (gap is the truth)")
+                            .arg(engineFamily)));
 
-    // Mid-cluster caret columns all report the same edge position.
+    // Mid-cluster caret columns all report the cluster's LEFT edge (the
+    // grid snaps mid-atom cols to the atom's leading cell, the same
+    // Leading-edge contract the engine out-param always reported).
     for (int c = 2; c <= 8; ++c)
-        QVERIFY2(qAbs(editor->xForCol(0, c) - famEnd) < 1e-9,
+        QVERIFY2(qAbs(editor->xForCol(0, c) - famStart) < 1e-9,
                  qPrintable(QStringLiteral("mid-cluster col %1 drifted").arg(c)));
 
     // 'y' after the family: one real cell further, not nine grid cells.
@@ -764,8 +781,12 @@ void TestCodeEditor::caretXPinnedAcrossUnrelatedEdits()
 
 void TestCodeEditor::mouseClickSnapsToClusterEdges()
 {
-    // Hit-testing keeps floor semantics (click inside a cell -> that cell's
-    // start), and inside a wide cluster x floors to the cluster start.
+    // Hit-testing keeps nearest-edge semantics with ties-to-left. W1 (the
+    // flip half of the pair above): a wide cluster now OWNS its 2 cells, so
+    // a click in the cluster's SECOND cell lands AFTER the cluster — the
+    // "one pixel short of the end floors to the start" face was the engine
+    // advance ending mid-cell; on the grid the cluster ends at its cells,
+    // and there is no caret inside a cluster.
     const QString family = QString::fromUtf8("\U0001F468\u200D\U0001F469\u200D\U0001F467");
     editor->setPlainText(QStringLiteral("x") + family + QStringLiteral("y"));
     const int pad = editor->padding();
@@ -780,12 +801,15 @@ void TestCodeEditor::mouseClickSnapsToClusterEdges()
         return editor->position();
     };
 
-    // Middle of the family ink -> the cluster's LEFT edge (floor, like every
-    // editor does inside a cell).
-    QCOMPARE(clickAt((famStart + famEnd) / 2.0).col, 1);
-    // One pixel short of the cluster end still floors to the cluster start...
-    QCOMPARE(clickAt(famEnd - 1.0).col, 1);
-    // ...one pixel past it is the next position.
+    // First CELL of the family band -> the cluster's LEFT edge (nearest
+    // boundary, the v1 floor face kept on the grid). The exact band middle
+    // would be a quantized pixel ON the boundary between the cluster's two
+    // cells — not a stable click point at fractional cell widths.
+    QCOMPARE(clickAt(famStart + cw / 2.0).col, 1);
+    // The cluster's second cell is nearer its RIGHT edge: col 9 (W1 flip —
+    // the M2 pin read col 1 here, because the engine advance ended mid-cell).
+    QCOMPARE(clickAt(famEnd - 1.0).col, 9);
+    // ...one pixel past the cluster is the next position, too.
     QCOMPARE(clickAt(famEnd + 1.0).col, 9);
     // 'y' occupies one real cell after the cluster; its middle is col 9.
     QCOMPARE(clickAt(famEnd + cw / 2.0).col, 9);
@@ -793,9 +817,10 @@ void TestCodeEditor::mouseClickSnapsToClusterEdges()
     QCOMPARE(clickAt(famEnd + 500.0 * cw).col, 10);
     QCOMPARE(clickAt(-100.0).col, 0);
 
-    // And the caret placed mid-cluster by a click then Backspace deletes the
-    // WHOLE cluster (view-level cluster safety, M2 rule, unchanged):
-    QCOMPARE(clickAt((famStart + famEnd) / 2.0).col, 1);
+    // And the caret placed at the cluster start by a click then Right moves
+    // ONE WHOLE cluster over (view-level cluster safety, M2 rule, unchanged
+    // by W1 — motion rides the finder, not the cells):
+    QCOMPARE(clickAt(famStart + cw / 2.0).col, 1);
     QTest::keyClick(editor, Qt::Key_Right); // one whole cluster over the family
     QCOMPARE(editor->position().col, 9);
 }
@@ -842,6 +867,126 @@ void TestCodeEditor::caretPixelTracksLayoutNotGrid()
     // Anti-drift tripwire: the old grid would have put the caret far right
     // (emoji advance << 8 code-unit cells); the render must NOT be there.
     QVERIFY(qAbs(layoutX - qRound(gridX)) > 20);
+}
+
+void TestCodeEditor::w1WideClusterOwnsTwoCells()
+{
+    // GATE 6 W1 (owner-frozen 2027-01-01): a WIDE cluster (EAW W/F) owns 2
+    // CELLS, and the cell axis — not the engine advance — is the geometry
+    // truth for caret/clicks/wrap/anchors. '漢' is ONE unit but 2 cells.
+    editor->setPlainText(QString::fromUtf8("a漢b"));
+    const double cw = editor->cellWidth();
+    const int cl = editor->contentLeft();
+    // units: a(0) 漢(1) b(2). Cells: a@0, 漢@1..3, b@3.
+    QVERIFY(qAbs(editor->xForCol(0, 1) - (cl + 1.0 * cw)) < 1e-9);
+    QVERIFY(qAbs(editor->xForCol(0, 2) - (cl + 3.0 * cw)) < 1e-9); // 2 cells later
+    QVERIFY(qAbs(editor->xForCol(0, 3) - (cl + 4.0 * cw)) < 1e-9);
+    // The engine advance of 漢 on the shipped font is ~1.66 cells — the grid
+    // answer is EXACTLY 2 (the ink/ink-gap divergence is the accepted cost).
+    QFontMetricsF fm(editor->font());
+    QVERIFY(fm.horizontalAdvance(QStringLiteral("漢")) > 1.2 * cw);
+    QVERIFY(fm.horizontalAdvance(QStringLiteral("漢")) < 1.9 * cw);
+
+    // Clicks land on the cluster EDGES: first cell -> before, second cell
+    // -> after (there is no caret inside a cluster).
+    const int y = editor->padding() + editor->lineHeight() / 2;
+    auto click = [&](double lineX) {
+        QTest::mousePress(editor, Qt::LeftButton, Qt::NoModifier,
+                          QPoint(qRound(cl + lineX), y));
+        return editor->position().col;
+    };
+    QCOMPARE(click(0.4 * cw), 0); // inside 'a'
+    QCOMPARE(click(1.5 * cw), 1); // wide cluster's first cell: before it
+    QCOMPARE(click(2.6 * cw), 2); // its second cell: after it
+    QCOMPARE(click(3.5 * cw), 2); // 'b' center = a tie -> LEFT (the v1 face:
+                                  // the cluster's edge, before 'b')
+    // Two Han in a row: 4 cells, never one merged atom (wide CJK is not
+    // emoji-sequence material).
+    editor->setPlainText(QString::fromUtf8("漢漢"));
+    QVERIFY(qAbs(editor->xForCol(0, 1) - (cl + 2.0 * cw)) < 1e-9);
+    QVERIFY(qAbs(editor->xForCol(0, 2) - (cl + 4.0 * cw)) < 1e-9);
+}
+
+void TestCodeEditor::w1CombiningMarkOwnsNoCell()
+{
+    // GATE 6 W1: a combining mark owns NO cell of its own — it rides its
+    // base's atom (the W0 cluster law read off the cell axis).
+    editor->setPlainText(QStringLiteral("e\u0301") + QStringLiteral("x"));
+    const double cw = editor->cellWidth();
+    const int cl = editor->contentLeft();
+    // units: e(0) U+0301(1) x(2). Cells: e+mark = 1, x = 1.
+    QVERIFY(qAbs(editor->xForCol(0, 2) - (cl + 1.0 * cw)) < 1e-9); // x before it
+    QVERIFY(qAbs(editor->xForCol(0, 3) - (cl + 2.0 * cw)) < 1e-9); // EOL
+    // A caret between base and mark (programmatic, mid-cluster) answers the
+    // atom's left edge — no partial cell exists.
+    QVERIFY(qAbs(editor->xForCol(0, 1) - cl) < 1e-9);
+    // Wide base + mark: the mark rides the 2-cell atom, nothing shifts.
+    editor->setPlainText(QStringLiteral("漢\u0301x")); // 漢 + U+0301 + x
+    QVERIFY(qAbs(editor->xForCol(0, 2) - (cl + 2.0 * cw)) < 1e-9); // x before it
+    QVERIFY(qAbs(editor->xForCol(0, 3) - (cl + 3.0 * cw)) < 1e-9); // EOL
+}
+
+void TestCodeEditor::w1WideEmojiAtomPaintsAndCountsAsOne()
+{
+    // GATE 6 W1 (the owner's emoji answer, 2027-01-01): wide emoji own 2
+    // cells, and a ZWJ/RI/VS16 run stays ONE atom — 2 cells TOTAL, not a
+    // cell per component. Text-presentation EPI (❤ without VS16) stays 1.
+    const double cw = editor->cellWidth();
+    const int cl = editor->contentLeft();
+
+    // RI flag pair: 4 units (two surrogate pairs) = ONE atom = 2 cells.
+    editor->setPlainText(QString::fromUtf8("\U0001F1E6\U0001F1E7")
+                         + QStringLiteral("z"));
+    QVERIFY(qAbs(editor->xForCol(0, 4) - (cl + 2.0 * cw)) < 1e-9); // flag end
+    QVERIFY(qAbs(editor->xForCol(0, 5) - (cl + 3.0 * cw)) < 1e-9); // after z
+
+    // ZWJ family: ONE atom = 2 cells (the flip pair above pins the same
+    // fact for caret x; this leg pins the atom arithmetic holding for a
+    // SECOND family on the line — and that a plain wide ideograph does
+    // NOT join the emoji atom before it).
+    editor->setPlainText(QString::fromUtf8(
+        "\U0001F468\u200D\U0001F469漢\U0001F469\u200D\U0001F467"));
+    // units: family1 = 5 (cols 0..5), 漢 = 1 (col 5), family2 = 5 (6..11).
+    QVERIFY(qAbs(editor->xForCol(0, 5) - (cl + 2.0 * cw)) < 1e-9);   // family 1 end
+    QVERIFY(qAbs(editor->xForCol(0, 6) - (cl + 4.0 * cw)) < 1e-9);   // 漢 end
+    QVERIFY(qAbs(editor->xForCol(0, 11) - (cl + 6.0 * cw)) < 1e-9);  // family 2 end
+
+    // VS16 forces the wide reading; VS15 keeps the narrow one.
+    editor->setPlainText(QString::fromUtf8("❤️x漢")); // VS16 forces 2 cells
+    QVERIFY(qAbs(editor->xForCol(0, 2) - (cl + 2.0 * cw)) < 1e-9); // x before it
+    editor->setPlainText(QString::fromUtf8("❤x漢")); // ❤ alone (ambiguous, text):
+    QVERIFY(qAbs(editor->xForCol(0, 1) - (cl + 1.0 * cw)) < 1e-9); // 1 cell (the
+                                                                   // 漢 forces
+                                                                   // the grid)
+}
+
+void TestCodeEditor::w1TabStopsAmbiguousAndNarrowRangesRideTheGrid()
+{
+    // The non-wide legs of the table on a grid line: the tab keeps its M14
+    // stop grid (cell-exact), AMBIGUOUS (owner-frozen) and halfwidth stay
+    // 1 cell, and the phantom/EOL clamp face is unchanged.
+    const double cw = editor->cellWidth();
+    const int cl = editor->contentLeft();
+    // 漢 (2 cells) then TAB: the stop at tabStopWidth_ = 4 lands the next
+    // cell at 4 — the SAME grid the soft-typed spaces land on (M14, now
+    // cell-exact under W1; the engine's stop distance is tabStopWidth_ * cw,
+    // so both readings agree).
+    const int stop = 4; // the shipped default (tabStopWidthOption_ = 4)
+    editor->setPlainText(QString::fromUtf8("漢\tz"));
+    QVERIFY(qAbs(editor->xForCol(0, 1) - (cl + 2.0 * cw)) < 1e-9); // tab position
+    QVERIFY(qAbs(editor->xForCol(0, 2) - (cl + double(stop) * cw)) < 1e-9); // after the tab
+    QVERIFY(qAbs(editor->xForCol(0, 3) - (cl + double(stop + 1) * cw)) < 1e-9); // after z
+    QCOMPARE(editor->xForCol(0, 99), editor->xForCol(0, 3)); // EOL clamp rides
+
+    // EAW Ambiguous (① U+2460) and halfwidth katakana (ｱ U+FF71): 1 cell —
+    // pinned INSIDE a grid line (a plain narrow line keeps the engine as
+    // ground truth, and the engine's advance for ① is not cell-exact —
+    // that divergence predates W1 and is outside its axis).
+    editor->setPlainText(QString::fromUtf8("漢①ｱx"));
+    QVERIFY(qAbs(editor->xForCol(0, 1) - (cl + 2.0 * cw)) < 1e-9);
+    QVERIFY(qAbs(editor->xForCol(0, 2) - (cl + 3.0 * cw)) < 1e-9);
+    QVERIFY(qAbs(editor->xForCol(0, 3) - (cl + 4.0 * cw)) < 1e-9);
+    QVERIFY(qAbs(editor->xForCol(0, 4) - (cl + 5.0 * cw)) < 1e-9);
 }
 
 void TestCodeEditor::emptyLineGeometry()
@@ -11916,6 +12061,38 @@ void TestCodeEditor::softWrapSlotSumIdentityAndRoundTrip()
     QCOMPARE(editor->visibleLineTotal(), 4);
     for (int l = 0; l < 4; ++l)
         QCOMPARE(editor->visibleIndexOfModelLine(l), l);
+}
+
+void TestCodeEditor::w1CjkParagraphWrapsPerCluster()
+{
+    // GATE 6 W1's wrap axis: without a CJK break face, a Han run is ONE
+    // unbreakable token and a CJK paragraph overflows as a monster row.
+    // The break walk now rides the public QTextBoundaryFinder::Word (the
+    // W0 lesson: trust the public ICU face) — every ideograph is its own
+    // break unit, while the Latin legs of the wrap law ride UNCHANGED
+    // (the v1 pins above are the before witness, byte-identical).
+    editor->setPlainText(QStringLiteral("d"));
+    const WrapWindow w = wrapWindow(editor);
+    QVERIFY(w.k >= 12 && w.wpr >= 2);
+    const int cap = w.k / 2; // 2-cell clusters per row: floor(win / 2cw)
+    QVERIFY(cap >= 4);
+    const QString cjk(4 * cap + 1, QChar(0x6F22)); // 漢 × (4·cap+1)
+    editor->setPlainText(cjk);
+    editor->options()->setSoftWrapEnabled(true);
+    measureAllLines(editor);
+    QCOMPARE(editor->visibleLineTotal(), 5); // ceil((4cap+1)/cap) rows
+    for (int s = 0; s < 5; ++s)
+        QCOMPARE(editor->modelLineForVisibleIndex(s), 0);
+    // Segment starts are CLUSTER edges (one unit per Han here): row k
+    // starts at unit k·cap. Row 2's left edge clicks into that cluster.
+    const int y2 = editor->padding() + 2 * editor->lineHeight()
+                   + editor->lineHeight() / 2;
+    QTest::mousePress(editor, Qt::LeftButton, Qt::NoModifier,
+                      QPoint(editor->contentLeft() + int(0.4 * w.cw), y2));
+    QCOMPARE(editor->position().col, 2 * cap); // row 2, first cell of its
+                                               // first cluster
+    editor->options()->setSoftWrapEnabled(false);
+    QCOMPARE(editor->visibleLineTotal(), 1); // the knob-off restore rides
 }
 
 void TestCodeEditor::softWrapFoldHidesWholeWrappedLines()

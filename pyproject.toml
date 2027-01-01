@@ -17,7 +17,7 @@ requires = [
 
 [project]
 name = "qmn-native"
-version = "1.22.0" # THE SECOND of the package's exactly two version literals
+version = "1.23.0" # THE SECOND of the package's exactly two version literals
                    # (the first is `project(... VERSION)` in CMakeLists.txt); the
                    # 1.9.0 close found them drifted, so a close bumps BOTH in one
                    # commit, and the wheel's version IS this one (AGENTS.md).

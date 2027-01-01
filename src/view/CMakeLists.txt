@@ -1,6 +1,9 @@
 add_library(qmn_view STATIC
     CodeEditor.hpp
     CodeEditor.cpp
+    # GATE 6 W1: cell widths (CharWidth.hpp is INTERNAL — not installed, not bound)
+    CharWidth.hpp
+    CharWidth.cpp
     CodeDocument.hpp
     CodeDocument.cpp
     CodeEditorOptions.hpp
