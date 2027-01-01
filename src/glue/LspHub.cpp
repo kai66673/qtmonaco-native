@@ -552,7 +552,15 @@ QJsonObject LspHub::buildInitializeParams(const ServerSpec& spec) const
         QJsonObject{
             {QStringLiteral("workspace"),
              QJsonObject{{QStringLiteral("applyEdit"), true},
-                         {QStringLiteral("workspaceFolders"), true}}},
+                         {QStringLiteral("workspaceFolders"), true},
+                         // GATE 7 car S: the workspace/symbol claim. The
+                         // presence shape {} is the honest one: the IDE's
+                         // quick-open rows paint name + container + file:line
+                         // and NOTHING keyed by symbol kind or by a resolved
+                         // item, so no symbolKind valueSet and no
+                         // resolveSupport are claimed (the car-C law: claim
+                         // what the face can actually show).
+                         {QStringLiteral("symbol"), QJsonObject{}}}},
             {QStringLiteral("textDocument"),
              QJsonObject{{QStringLiteral("synchronization"),
                           QJsonObject{{QStringLiteral("dynamicRegistration"),
@@ -1775,6 +1783,28 @@ qint64 LspHub::requestDocumentSymbol(qmn::view::CodeEditor* editor,
         QJsonObject{{QStringLiteral("textDocument"),
                      QJsonObject{{QStringLiteral("uri"), t.syncer->uri()}}}},
         onReply);
+}
+
+qint64 LspHub::requestWorkspaceSymbol(qmn::view::CodeEditor* editor,
+                                      const QString& query,
+                                      const FeatureHandler& onReply)
+{
+    // The eleventh sibling (GATE 7 car S): the query is workspace-wide, but
+    // the ANSWER OWNER is a server, and the hub's honest resolver for "which
+    // server" has always been the live registration — the focused tab's, via
+    // the same featureGate. A document no spec claims therefore refuses with
+    // the machine's own face (no server serves it), and an un-offering
+    // provider refuses LOCAL (-32601-class, the wire stays silent — the
+    // reqlog far side proves it). The gate's syncer FLUSH rides untouched:
+    // this query does not address one document's text, and a door that
+    // skipped the flush would be the one sibling with a stale-text window.
+    FeatureTarget t;
+    if (!featureGate(editor, QStringLiteral("workspaceSymbolProvider"),
+                     onReply, &t))
+        return 0;
+    return t.client->request(QStringLiteral("workspace/symbol"),
+                             QJsonObject{{QStringLiteral("query"), query}},
+                             onReply);
 }
 
 // ------------------------------------------------- popup triggering (M8 sliver)

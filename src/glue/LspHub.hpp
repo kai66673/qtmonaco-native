@@ -265,6 +265,25 @@ public:
     // (car D), flushes the syncer first, never lazy-spawns a server.
     qint64 requestDocumentSymbol(qmn::view::CodeEditor* editor,
                                  const FeatureHandler& onReply);
+    // GATE 7 car S (the eleventh sibling): workspace/symbol — the project's
+    // NAME query behind the IDE's quick-open '@' face. Resolution rides the
+    // SAME featureGate as the ten document siblings: the server serving the
+    // FOCUSED tab answers the workspace query, its `workspaceSymbolProvider`
+    // capability gates the door, and the refusals fire the handler with the
+    // machine reason (the door returns 0, the wire saw nothing). NO flush
+    // matters here (the query is about the server's INDEX, not about one
+    // document's current text — the syncer flush the siblings need is a
+    // no-op the gate still runs, honest and cheap); the client declares
+    // `workspace.symbol {}` in initialize — the honest presence claim: the
+    // IDE shows name + container + location and NOTHING keyed by kind or
+    // resolve, so no symbolKind valueSet and no resolveSupport are claimed
+    // (the car-C claim-honesty law). Like every feature door this DROPS
+    // from the wheel by type absence (std::function handler) — the
+    // ELEVENTH honest C++-only absence, the three binding copies and the
+    // shelf literal untouched (the I3 counter-case, restated).
+    qint64 requestWorkspaceSymbol(qmn::view::CodeEditor* editor,
+                                  const QString& query,
+                                  const FeatureHandler& onReply);
 
     // --- popup TRIGGERING (the M8 close-train sliver, PLAN: "All triggering
     //     is glue-side (cursorMoved/editApplied)") ---------------------------

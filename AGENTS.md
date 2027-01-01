@@ -26,7 +26,12 @@ more, and it cost him the sense of control. RULE, binding from 2027-01-01:
 - `PLAN.md` / `PLAN-archive.md` / `AGENTS.md` stay the agent's memory —
   the house style is fine THERE and nowhere else.
 
-## Current state (v1.23.0 — **GATE 4 CLOSED 2026-11-29 at `v1.20.0`; GATE 5 —
+## Current state (v1.24.0 — **GATE 7 OPEN 2027-01-01 (the owner's seeded
+list): CAR S CLOSED at 1.24.0 — the ELEVENTH feature door
+`LspHub::requestWorkspaceSymbol` (C++-only, the shelf literal STAYS 1.2.0) +
+the quick-open `@` face (PLAN's CAR S record carries the close + the mv/
+mtime restoration law); CAR P — per-producer gutter marks — IS THE OPEN CAR,
+CAR M (the demo mirror, lifting GATE 3's S2/Py deferral) follows; GATE 4 CLOSED 2026-11-29 at `v1.20.0`; GATE 5 —
 the USE train — CLOSED 2027-01-01 AT v1.22.0 by owner decision**: U0 CLOSED at
 1.21.0, U1 DEFERRED at its opening, U2 CLOSED at 1.22.0 (all four machines;
 LEDGER catch #6 CLOSED with the car; its line-ending finding stays a NAMED

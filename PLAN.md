@@ -5348,6 +5348,65 @@ above already froze the big three.
 
 ---
 
+## CAR S CLOSED 2027-01-01 at 1.24.0 — symbol quick-open (the '@' face)
+
+The ELEVENTH feature door `LspHub::requestWorkspaceSymbol(editor, query,
+handler)` rides the I3 shape exactly: featureGate resolves the focused tab's
+server (the workspace query addresses the server's INDEX, not one document's
+text, and the gate's flush still rides — a sibling with a stale-text window
+would be the odd one out), the `workspaceSymbolProvider` capability gate,
+LOCAL refusals fire the handler synchronously and the door returns 0. The
+client declares `workspace.symbol {}` in initialize — presence-only honesty
+(the rows show name + container + location, NOTHING keyed by kind or
+resolve; the car-C claim law), and the fake EXIT-2s if a provider is asked
+while the client declared nothing (the conversation-nobody-had tripwire,
+carried to the workspace half). It DROPS from the wheel by type absence
+(std::function handler) — the ELEVENTH honest C++-only absence: the three
+binding copies untouched, the shelf literal STAYS 1.2.0, codegen unchanged.
+THE UI (the opening's answer): the quick-open box's `@` prefix switches the
+pool — NO new chord, the popup's own text; laws ride the file pool's and the
+outline's: ONE rank entry point bumps the generation (a superseded '@' answer
+never paints over ANY pool), the still-starting face re-posts bounded at the
+outline's cap reading the popup's CURRENT text, the cap
+`kQuickOpenSymbolMaxRows = 50` COUNTS AND SHOWS its excess, the SERVER's
+order is kept (a local re-rank would fight it — v1), a refusal is LOUD in
+the popup's summary in the outline's vocabulary, and activation spends
+openFile + I1's public `setSelection` — ZERO new view API. THE DECODE IS AT
+THE CLICK: rows keep WIRE units and decode against the mirror that EXISTS
+NOW (the syncer's, else the document's) — an answer outlives nothing it is
+not honest about. Far side (tst_lsp, 104→106): the pinned fixture arrives
+WHOLE (containerName + the non-spec `xtra` member — the door CARRIES, it
+does not filter), the fake's FILTER is the witness that the query param
+travels (mixed case), empty is a TRUTH (empty array, not an error), reqlog
+says exactly the asks made (no auto-feed was born — the refresh policy is
+the popup's, in the app), and the two LOCAL refusals keep the wire silent
+(exit-2 far side + reqlog 0). Window face (tst_ide, 102→104): the prefix
+switches pools, rows label `name (container) · file:line+1`, activation
+lands the caret at the decoded position, the cap fires over the fake's
+`many<N>` GENERATED fixture (the cap can FIRE without the fixture lying),
+the key-DOWN face is the outline's idle words, and a late in-flight answer
+dies at the guard while the file rows stand. TWO CONTROLS RAN, both with
+teeth: C-S1 (client claim removed → the fake exits 2 and the drills die —
+the claim round trip is load-bearing), C-S2 (fake filter made
+case-sensitive → the mixed-case pin shouts) — AND THE RESTORATION TRAP
+THEY TAUGHT, RECORDED BECAUSE IT BIT: restoring a mutated file by `mv`
+puts back its PRE-mutation mtime, ninja reads the mutated objects as
+"up to date" and the NEXT green-looking run was still running the mutant
+(three false reds, then the face named itself — "attempt 1" with a READY
+server was the fake dead at its claim tripwire). THE LAW: after reverting
+a mutation, assert the mutated TEXT absent, `touch` the file (or patch in
+place), and confirm the build ACTUALLY rebuilt before believing any run.
+The reqlog oracle grew `workspace/*` (the hub's first workspace-level
+request). ctest STAYS TEN at 10/10 (136.81 s at the close tree, wall-clock,
+never a budget); the three version literals went 1.23.0 → 1.24.0 together
+and the wheel rebuilt at 1.24.0 (pydemo's fourth literal re-pointed).
+NAMED ABSENCES: the '@' face needs an OPEN tab (the answer owner is a
+server, and a hub without one has no resolver — the outline's limit,
+restated); no symbolKind faces (the claim says so); no palette row for
+symbols (one lever — the popup — was the opening's answer).
+
+---
+
 ## Top risks
 
 > NOTE (2026-11-30): this is the ORIGINAL pre-Gate-1 risk list, kept verbatim as

@@ -410,6 +410,27 @@ public:
                                      // the status bar)
     QString quickOpenSummary() const;
 
+    // GATE 7 car S — the quick-open box's SECOND pool: a query starting
+    // with '@' searches the FOCUSED tab's LSP server for workspace symbols
+    // (VS Code's prefix; NO new chord — the popup's own text, the frozen
+    // view table never sees it). The laws ride the file pool's: a refusal
+    // LOUD (the outline's wordings, one vocabulary for one truth), the row
+    // cap NAMED with the excess COUNTED AND SHOWN, a SUPERSEDED answer
+    // never paints (generation counter — the outline's law), the server's
+    // OWN ranking is kept (local re-rank would fight it, v1), and
+    // activation spends openFile + the I1 public setSelection door + the
+    // view's own reveal — ZERO new view API. The wire position is decoded
+    // at ACTIVATION against the TARGET document's CURRENT text (the file
+    // may have been closed at ANSWER time — the mirror in hand then is
+    // the text the decode is honest about).
+    static constexpr int kQuickOpenSymbolMaxRows = 50;
+    bool quickOpenSymbolMode() const;    // the CURRENT rank is the '@' face
+    bool quickOpenSymbolBusy() const;    // an ask is IN FLIGHT (the test's
+                                         // wait face — never a magic sleep)
+    int quickOpenSymbolRowCount() const;
+    QString quickOpenSymbolLabelAt(int row) const; // what the row SHOWS
+    QString quickOpenSymbolPathAt(int row) const;  // the ABSOLUTE path
+
     // The window's OWN command registry (the palette's backend — the
     // built-ins land in the ctor). Rows are the FILTERED view: fuzzy
     // over labels, score DESC, ties by REGISTRY ORDER (the tie law).
@@ -1001,6 +1022,13 @@ private:
     void onPoolFinished(int scanned, int matched, int total, int skipped,
                         const QString& stopReason);
     void rankQuickOpen(const QString& needle);
+    void rankQuickOpenSymbols(const QString& query); // GATE 7 car S: the
+                                                     // '@' pool's branch
+    void onSymbolAnswer(int generation, const QJsonValue& result,
+                        bool isError, int code, const QString& message);
+    bool activateQuickOpenSymbol(int row); // the '@' row's reveal (openFile
+                                           // + setSelection, no new view
+                                           // API)
     void rankPalette(const QString& needle);
     void showOverlay(QWidget* popup, QLineEdit* edit);
     QWidget* makeOverlay(QLineEdit*& editOut, QListWidget*& listOut,
@@ -1489,6 +1517,26 @@ private:
     bool poolWalking_ = false;
     QString poolPendingRoot_; // a restart requested mid-walk (openProject
                               // during a running walk)
+
+    // GATE 7 car S — the quick-open box's '@' face (the SYMBOL pool). The
+    // rows are the server's answer in WIRE units; the decode to model
+    // positions happens at ACTIVATION, against the target document's then
+    // current mirror (the file may have been closed at answer time, and a
+    // decode against a mirror that no longer exists would pose stale
+    // geometry as current — the outline's honesty law, spent at the click).
+    struct SymbolRow {
+        QString uri;      // the answer's location uri (file:// — the fake
+                          // and the hub both speak file paths as uris)
+        QString name;     // the symbol name (the server's OWN order rides)
+        QString container;// containerName when the answer carried one
+        int wireLine = 0; // location.range.start, WIRE units — decoded
+        int wireChar = 0; // at activation, never at answer time
+    };
+    bool quickOpenSymbolMode_ = false; // the CURRENT rank is the '@' face
+    bool symbolBusy_ = false;          // an ask is on the wire
+    QVector<SymbolRow> symbolRows_;    // list-row-aligned, server order
+    int symbolGeneration_ = 0;         // retires SUPERSEDED '@' asks
+    int symbolRetry_ = 0;              // the bounded still-starting wait
 
     std::unique_ptr<qmn::glue::ProjectSession> session_;
     std::unique_ptr<qmn::glue::LspHub> hub_;

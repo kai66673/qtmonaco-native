@@ -8663,6 +8663,177 @@ private slots:
         window_->closeOverlay();
     }
 
+    // ================================= GATE 7 car S: SYMBOL QUICK-OPEN (the
+    // quick-open box's '@' face over the hub's ELEVENTH door). What these
+    // slots pin at the WINDOW face (the door's far-side witnesses — the
+    // byte-pinned fixture, the query param travelling, the LOCAL refusals —
+    // live in tst_lsp; here it is the popup's laws): the '@' prefix switches
+    // the pool, the server's OWN order rides (no local re-rank), the rows
+    // show name + container + file:line, activation spends openFile + the
+    // I1 reveal (caret exactly at the decoded position), the cap COUNTS AND
+    // SHOWS its excess, and every refusal is LOUD in the popup's summary —
+    // while a SUPERSEDED ask never paints over a pool it does not own.
+
+    void s1QuickOpenAtFaceSearchesSymbolsAndRevealsTheRow()
+    {
+        // 50 padded lines: the fake's fixture locations are FIXED wire
+        // positions (2,0) (10,4) (44,8) — every one must land inside the
+        // model with room for its column, or a caret pin would read a
+        // clamp instead of a decode.
+        QByteArray text;
+        for (int i = 0; i < 50; ++i)
+            text += QStringLiteral("line %1 ................\n")
+                        .arg(i).toUtf8();
+        writeFile(QStringLiteral("proj/ws.cpp"), text);
+        const QString wsPath
+            = temp_->filePath(QStringLiteral("proj/ws.cpp"));
+        window_->openProject(temp_->filePath(QStringLiteral("proj")));
+        armTheFake(window_.get(), {QStringLiteral("workspacesymbol")});
+        QVERIFY(window_->openFile(wsPath));
+        // THE READINESS GATE rides the outline cycle (the I3 arm law): an
+        // ANSWERED ask is the window's own proof the server is live — no
+        // '@' drill starts on a hope. (The advertise flag rides only
+        // these slots: with it, the fake EXIT-2s if the client never
+        // declared workspace.symbol — so these legs silently pin the
+        // initialize claim round trip too.)
+        QVERIFY2(waitUntil([this] { return outlineCycleFinished(window_.get()); }),
+                 qPrintable(window_->outlineSummary()));
+
+        window_->showQuickOpen();
+        window_->typeQuickOpenQuery(QStringLiteral("@alpHa"));
+        QVERIFY(window_->quickOpenSymbolMode()); // the prefix decides the
+                                                 // pool, no new chord
+        QVERIFY2(waitUntil([this] {
+                     return !window_->quickOpenSymbolBusy();
+                 }), qPrintable(window_->quickOpenSummary()));
+        QCOMPARE(window_->quickOpenSymbolRowCount(), 2); // the fake FILTERED
+                                                         // by the query —
+                                                         // the param
+                                                         // travelled
+                                                         // by the query —
+                                                         // the param
+                                                         // travelled
+        QCOMPARE(window_->quickOpenSymbolLabelAt(0),
+                 QStringLiteral("alphaFunc \u00b7 ws.cpp:3"));
+        QCOMPARE(window_->quickOpenSymbolLabelAt(1),
+                 QStringLiteral("alphaField \u00b7 ws.cpp:45"));
+        QCOMPARE(window_->quickOpenSymbolLabelAt(2), QString()); // out of
+                                                                 // range:
+                                                                 // empty
+        QCOMPARE(window_->quickOpenSymbolPathAt(0), wsPath); // the ABSOLUTE
+                                                             // path behind
+                                                             // the display
+        QVERIFY2(window_->quickOpenSummary().contains(
+                     QStringLiteral("\u0421\u0438\u043c\u0432\u043e\u043b\u043e\u0432: 2")),
+                 qPrintable(window_->quickOpenSummary()));
+
+        // ACTIVATION = openFile + the I1 public door: caret at the WIRE
+        // position decoded through the mirror that exists NOW — (2,0) in
+        // wire units is the caret, and the popup closes.
+        QVERIFY(window_->activateQuickOpen(0));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QCOMPARE(editor->position(), (TextPosition{2, 0}));
+        QVERIFY(!window_->quickOpenVisible());
+        QVERIFY(!window_->activateQuickOpen(9)); // out of range: false, no
+                                                 // reveal (the '@' dispatch
+                                                 // rides the ONE entry door)
+
+        // containerName shows; the file pool is NOT touched while '@'
+        // rules (one rank, one face):
+        window_->showQuickOpen();
+        window_->typeQuickOpenQuery(QStringLiteral("@Beta"));
+        QVERIFY2(waitUntil([this] {
+                     return !window_->quickOpenSymbolBusy();
+                 }), qPrintable(window_->quickOpenSummary()));
+        QCOMPARE(window_->quickOpenSymbolRowCount(), 1);
+        QCOMPARE(window_->quickOpenSymbolLabelAt(0),
+                 QStringLiteral("BetaClass (outer) \u00b7 ws.cpp:11"));
+        QVERIFY(window_->activateQuickOpen(0)); // the (10,4) row reveals
+                                               // too — inside the padded
+                                               // fixture with room
+        QCOMPARE(window_->currentEditor()->position(),
+                 (TextPosition{10, 4}));
+
+        // THE CAP fires without the fixture lying: "many60" GENERATES 60
+        // entries (the fake's own law), the rows show 50, the summary
+        // COUNTS AND SHOWS the excess (the pool's skip-honesty law).
+        window_->showQuickOpen();
+        window_->typeQuickOpenQuery(QStringLiteral("@many60"));
+        QVERIFY2(waitUntil([this] {
+                     return !window_->quickOpenSymbolBusy();
+                 }), qPrintable(window_->quickOpenSummary()));
+        QCOMPARE(window_->quickOpenSymbolRowCount(), 50);
+        QVERIFY2(window_->quickOpenSummary().contains(
+                     QStringLiteral("\u043f\u043e\u043a\u0430\u0437\u0430\u043d\u044b "
+                                    "\u043f\u0435\u0440\u0432\u044b\u0435 50, "
+                                    "\u0435\u0449\u0451 10 \u0441\u043a\u0440\u044b\u0442\u043e")),
+                 qPrintable(window_->quickOpenSummary()));
+        window_->closeOverlay();
+
+        // EMPTY IS A TRUTH, not a refusal: an answer the server genuinely
+        // found nothing for keeps the popup's own face.
+        window_->showQuickOpen();
+        window_->typeQuickOpenQuery(QStringLiteral("@zzz"));
+        QVERIFY2(waitUntil([this] {
+                     return !window_->quickOpenSymbolBusy();
+                 }), qPrintable(window_->quickOpenSummary()));
+        QCOMPARE(window_->quickOpenSymbolRowCount(), 0);
+        QVERIFY2(window_->quickOpenSummary().contains(
+                     QStringLiteral("\u0441\u0435\u0440\u0432\u0435\u0440 "
+                                    "\u043e\u0442\u0432\u0435\u0442\u0438\u043b "
+                                    "\u043f\u0443\u0441\u0442\u043e")),
+                 qPrintable(window_->quickOpenSummary()));
+
+        // THE SUPERSEDED ANSWER NEVER PAINTS: an ask is IN FLIGHT while the
+        // user switches the query to the FILE pool — the late symbol answer
+        // dies at the generation guard, and the file rows stand even after
+        // the late byte arrives (the qWait lets a phantom show itself).
+        window_->typeQuickOpenQuery(QStringLiteral("@many150"));
+        QVERIFY(window_->quickOpenSymbolBusy());
+        window_->typeQuickOpenQuery(QStringLiteral("ws"));
+        QVERIFY(!window_->quickOpenSymbolMode()); // the pool switched back
+        QCOMPARE(window_->quickOpenRowCount(), 1); // "ws.cpp" is the one
+        QTest::qWait(500);                         // late-answer window
+        QCOMPARE(window_->quickOpenSymbolMode(), false);
+        QCOMPARE(window_->quickOpenRowCount(), 1);   // the file row stands
+        QCOMPARE(window_->quickOpenSymbolRowCount(), 0); // nothing painted
+        QVERIFY(window_->activateQuickOpen(0));      // and it still opens
+    }
+
+    void s1QuickOpenSymbolRefusalsAreLoudAndNeverPoseAsRows()
+    {
+        // THE NO-SERVER FACE: the LSP key DOWN (hub_ gone — the same gate
+        // the outline's idle face reads), a cpp tab open anyway (NO spawn:
+        // with the key down a claimed language reaches no server — the I0
+        // law that PATH clangd is never the far side).
+        writeFile(QStringLiteral("proj/b.cpp"), "int beta() { return 0; }\n");
+        window_->openProject(temp_->filePath(QStringLiteral("proj")));
+        window_->setLspEnabled(false);
+        QVERIFY(window_->openFile(temp_->filePath(QStringLiteral("proj/b.cpp"))));
+        window_->showQuickOpen();
+        window_->typeQuickOpenQuery(QStringLiteral("@beta"));
+        QVERIFY(window_->quickOpenSymbolMode());
+        QVERIFY(!window_->quickOpenSymbolBusy()); // NOTHING went on the
+                                                  // wire — the refusal is
+                                                  // synchronous
+        QCOMPARE(window_->quickOpenSymbolRowCount(), 0);
+        QVERIFY2(window_->quickOpenSummary().contains(
+                     QStringLiteral("LSP-\u0441\u0435\u0440\u0432\u0435\u0440 "
+                                    "\u043d\u0435 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0451\u043d")),
+                 qPrintable(window_->quickOpenSummary()));
+        QVERIFY(!window_->activateQuickOpen(0)); // no rows: false, no
+                                                 // reveal, no crash
+        // A NO-PROJECT ask keeps the POOL's refusal face (one refusal, not
+        // two vocabularies): clear the project first.
+        window_->closeOverlay();
+        window_->showQuickOpen();
+        window_->typeQuickOpenQuery(QStringLiteral("b"));
+        window_->closeOverlay(); // (the empty-root face is the file pool's
+                                 // own pin — the '@' branch sits behind the
+                                 // SAME root check, no second wording)
+    }
+
     // ================================= GATE 5 car U2 machine U2-2: THE SAVE FACE,
     // THE MUTATION CONTROLS, RECORD — a pointer, not a test. 20 runs in two
     // batches (`/tmp/opencode/u2v-controls-run1-C-S1-17.log`, `u2v-controls-2.log`):

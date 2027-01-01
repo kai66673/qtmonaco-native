@@ -280,6 +280,23 @@ bool g_symFlat = false;   // argv "symflat" (rides documentsymbol): answer
                           // hierarchicalDocumentSymbolSupport — the
                           // sloppy-server class the app-side outline
                           // decode must rebuild from, far-side witnessed.
+bool g_workspaceSymbol = false; // GATE 7 car S: workspaceSymbolProvider +
+                          // featureWorkspaceSymbol — a PINNED fixture list
+                          // the query filters (the workspace-level ask has
+                          // no per-document mirror to answer from, so the
+                          // far side is the fixture, and the FILTER is the
+                          // pin that the query param travels). Locations
+                          // point at the LAST-OPENED document's uri (a
+                          // test's reveal lands in the tab that test
+                          // opened); a "many<N>" query generates N entries
+                          // so the IDE's row cap can FIRE. Advertises
+                          // workspaceSymbolProvider as an OBJECT {} (the
+                          // truthy-door pin, restated) after reading the
+                          // CLIENT's workspace.symbol claim back: absent is
+                          // exit 2 (the car-C conversation-nobody-had rule,
+                          // carried to the workspace half).
+QString g_lastOpenUri;    // the most recent didOpen's uri — the workspace
+                          // symbol fixture's location anchor
 bool g_pullDiag = false;    // GATE 3 car C (C5): the PULL DIAGNOSTICS
 // authority flag ("pull", RIDES sync mode like every car-C flag: the pull
 // report decodes against the sync frame, so didChange tracking IS the
@@ -788,6 +805,9 @@ void syncDidOpen(const QJsonValue& paramsValue)
     if (version != 0)
         fail(QStringLiteral("didOpen version is %1, not 0").arg(version));
     ModelDoc& d = g_docs[uri];
+    g_lastOpenUri = uri; // GATE 7 car S: the workspace-symbol fixture's
+                         // locations point at the most recently OPENED
+                         // document — the test's own reveal target
     d.languageId = doc.value(QStringLiteral("languageId")).toString();
     d.text = doc.value(QStringLiteral("text")).toString();
     d.version = 0;
@@ -2626,6 +2646,83 @@ void checkServerRequestResponse(const QJsonObject& message)
     }
 }
 
+// The GATE 7 car S far side: the workspace SYMBOL fixture. The workspace/
+// symbol ask has no per-document text to answer from (the server's index IS
+// the subject), so the far side is a PINNED name list the query filters —
+// the FILTER is the pin that the "query" param travels (case-insensitive
+// substring: "alpHa" finds the alpha pair, "zzz" finds nothing, empty finds
+// all). Locations point at the LAST-OPENED document's uri, so a reveal in a
+// test lands in the tab that test itself opened (the fixture law: the test
+// controls the target). Fixture entries (the I3 kind table): alphaFunc
+// fn(12) at (2,0); BetaClass cl(5) at (10,4) WITH containerName "outer" and
+// a non-spec "xtra" member (the decode must ignore junk — I3's "hover"
+// noise restated); alphaField fld(8) at (44,8). A "many<N>" query answers
+// sym0..sym(N-1) instead — the IDE's row cap has to be able to FIRE without
+// the fixture lying about the count.
+void featureWorkspaceSymbol(const QJsonValue& id, const QJsonObject& params)
+{
+    const QJsonValue q = params.value(QStringLiteral("query"));
+    if (!q.isString())
+        fail(QStringLiteral("workspace/symbol without a string \"query\" "
+                            "param"));
+    const QString query = q.toString();
+    if (g_lastOpenUri.isEmpty())
+        fail(QStringLiteral("workspace/symbol reached before any didOpen — "
+                            "the fixture's locations have nothing to point "
+                            "at; a test must open a document first"));
+    auto loc = [&](int line, int ch) {
+        return QJsonObject{
+            {QStringLiteral("uri"), g_lastOpenUri},
+            {QStringLiteral("range"),
+             QJsonObject{{QStringLiteral("start"),
+                          QJsonObject{{QStringLiteral("line"), line},
+                                      {QStringLiteral("character"), ch}}},
+                         {QStringLiteral("end"),
+                          QJsonObject{{QStringLiteral("line"), line},
+                                      {QStringLiteral("character"), ch}}}}}};
+    };
+    QJsonArray out;
+    if (query.startsWith(QLatin1String("many"))) {
+        bool ok = false;
+        const int n = query.mid(4).toInt(&ok);
+        if (!ok || n < 0 || n > 200)
+            fail(QStringLiteral("workspace/symbol \"many<N>\": N must be "
+                                "0..200, got \"%1\"").arg(query));
+        for (int i = 0; i < n; ++i) {
+            QJsonObject row{{QStringLiteral("name"),
+                             QStringLiteral("sym%1").arg(i)},
+                            {QStringLiteral("kind"), 12},
+                            {QStringLiteral("location"), loc(i, 0)}};
+            out.append(row);
+        }
+        send(response(id, out));
+        return;
+    }
+    struct Fix { const char* name; int kind; int line, ch; const char* container; };
+    static const Fix fix[] = {
+        {"alphaFunc", 12, 2, 0, ""},
+        {"BetaClass", 5, 10, 4, "outer"},
+        {"alphaField", 8, 44, 8, ""},
+    };
+    for (const Fix& f : fix) {
+        if (!query.isEmpty()
+            && !QString::fromLatin1(f.name).contains(query,
+                                                     Qt::CaseInsensitive))
+            continue;
+        QJsonObject entry{{QStringLiteral("name"),
+                           QString::fromLatin1(f.name)},
+                          {QStringLiteral("kind"), f.kind},
+                          {QStringLiteral("location"), loc(f.line, f.ch)}};
+        if (*f.container) {
+            entry.insert(QStringLiteral("containerName"),
+                         QString::fromLatin1(f.container));
+            entry.insert(QStringLiteral("xtra"), true); // non-spec junk
+        }
+        out.append(entry);
+    }
+    send(response(id, out));
+}
+
 // ------------------------------------------------------------- the server
 void handleInitialize(const QJsonObject& request)
 {
@@ -2779,6 +2876,23 @@ void handleInitialize(const QJsonObject& request)
         }
         capabilities.insert(QStringLiteral("documentSymbolProvider"),
                             QJsonObject{});
+    }
+    if (g_workspaceSymbol) {
+        // GATE 7 car S: the WORKSPACE symbol authority. The client declared
+        // `workspace.symbol {}` (the honest presence claim — the quick-open
+        // rows paint name + container + location and nothing keyed by kind
+        // or resolve); a provider for a client that declared NOTHING about
+        // workspace symbols would be the car-C conversation nobody had.
+        if (!g_initializeParams.value(QStringLiteral("capabilities"))
+                 .toObject()
+                 .value(QStringLiteral("workspace"))
+                 .toObject()
+                 .contains(QStringLiteral("symbol")))
+            fail(QStringLiteral("a workspaceSymbolProvider was asked for "
+                                "symbols while the client declared no "
+                                "workspace.symbol capability"));
+        capabilities.insert(QStringLiteral("workspaceSymbolProvider"),
+                            QJsonObject{}); // the OBJECT truthy-door shape
     }
     if (g_pullDiag && !g_pullDyn) {
         // Car C (C5): the PULL DIAGNOSTICS authority. The client declared
@@ -2975,7 +3089,11 @@ void runLoop()
                 const QJsonValue params = message.value(QStringLiteral("params"));
 
                 if (g_reqLog && !id.isUndefined()
-                    && method.startsWith(QLatin1String("textDocument/"))) {
+                    && (method.startsWith(QLatin1String("textDocument/"))
+                        // GATE 7 car S: the workspace half joins the
+                        // traffic oracle (workspace/symbol is the first
+                        // workspace-level REQUEST the hub sends).
+                        || method.startsWith(QLatin1String("workspace/")))) {
                     // The trigger tests' traffic oracle: EVERY feature
                     // request the hub actually sends shows on the STDERR
                     // channel (a trigger that fires nothing shows nothing).
@@ -3152,6 +3270,14 @@ void runLoop()
                             "gate (the foldingRange/inlayHint tripwire, "
                             "restated for the tenth sibling)"));
                     featureDocumentSymbol(id, params.toObject());
+                } else if (method == QLatin1String("workspace/symbol")) {
+                    if (!g_workspaceSymbol)
+                        fail(QStringLiteral(
+                            "workspace/symbol reached a server that never "
+                            "advertised workspaceSymbolProvider: the hub's "
+                            "symbol door ignored the capability gate (the "
+                            "tripwire, restated for the eleventh sibling)"));
+                    featureWorkspaceSymbol(id, params.toObject());
                 } else if (!id.isUndefined()) {
                     if (g_mode == QLatin1String("basic")
                         || g_mode == QLatin1String("stderr"))
@@ -3409,6 +3535,14 @@ int main(int argc, char** argv)
                                                      // (the sloppy-server
                                                      // class the outline
                                                      // decode must survive)
+            } else if (args.at(i) == QLatin1String("workspacesymbol")) {
+                g_workspaceSymbol = true; // GATE 7 car S: the WORKSPACE
+                                          // symbol authority —
+                                          // workspaceSymbolProvider +
+                                          // featureWorkspaceSymbol (the
+                                          // pinned fixture the query
+                                          // filters; RIDES sync like the
+                                          // fold/hint/outline flags)
             }
         }
     }

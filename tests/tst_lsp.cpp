@@ -7216,6 +7216,165 @@ private slots:
         }
     }
 
+    // ---- GATE 7 car S: the ELEVENTH feature door (workspace/symbol) ------
+    // What these slots pin FAR SIDE (the IDE window face is tst_ide's,
+    // riding the same owner-granted fakeserver spawn): the PINNED fixture
+    // arrives WHOLE through the door — containerName included and the
+    // non-spec "xtra" member riding along (the door CARRIES, it does not
+    // filter the wire to please anyone — I3's law restated); THE QUERY
+    // TRAVELS, and the fake's filter is the witness ("alpHa" answers the
+    // alpha pair, "zzz" answers an EMPTY ARRAY — emptiness is a truth, not
+    // an error, and the door keeps it a truth); and the reqlog oracle says
+    // exactly the asks the test made (NO auto-feed was born with this door
+    // either — the refresh policy is the popup's, in the app, where it
+    // belongs). The refusals are LOCAL like every sibling's: the handler
+    // fires synchronously with the machine reason, the door returns 0, and
+    // the wire saw NOTHING (the exit-2 tripwire proves the far-side
+    // silence too).
+
+    void hubWorkspaceSymbolDoorAnswersThePinnedFixtureFarSide()
+    {
+        HubHarness h(QStringList{QStringLiteral("sync"),
+                                 QStringLiteral("utf-16"),
+                                 QStringLiteral("workspacesymbol"),
+                                 QStringLiteral("reqlog")});
+        h.installSpec(QStringLiteral("csrv"), {QStringLiteral("cpp")});
+        qmn::view::CodeEditor editor;
+        editor.setLanguage(QStringLiteral("cpp"));
+        editor.setPlainText(QStringLiteral("int x();"));
+        QVERIFY(h.hub.openDocument(
+            &editor, QStringLiteral("file:///ws-sym-s7.cpp"),
+            QStringLiteral("cpp")));
+        auto* client = h.hub.clientForSpec(QStringLiteral("csrv"));
+        QVERIFY(client);
+        QVERIFY(waitReady(client));
+        QSignalSpy stderrSpy(client, &qmn::lsp::LspClient::serverStderr);
+
+        // THE FULL FIXTURE (empty query = everything), byte-pinned with the
+        // containerName AND the junk member — a door that quietly filtered
+        // unknown keys dies HERE, not at some app-side guess.
+        FeatureProbe ask1;
+        QVERIFY(h.hub.requestWorkspaceSymbol(&editor, QString(),
+                                             ask1.handler()) > 0);
+        QVERIFY2(waitUntil([&] { return ask1.arrived; }),
+                 qPrintable(stderrDump(stderrSpy)));
+        QVERIFY2(!ask1.reply.isError, qPrintable(ask1.reply.message));
+        pinWitnessJson(ask1.reply,
+                       QStringLiteral(
+                     "[{\"kind\":12,"
+                     "\"location\":{\"range\":{\"end\":{\"character\":0,"
+                     "\"line\":2},\"start\":{\"character\":0,\"line\":2}},"
+                     "\"uri\":\"file:///ws-sym-s7.cpp\"},"
+                     "\"name\":\"alphaFunc\"},"
+                     "{\"containerName\":\"outer\",\"kind\":5,"
+                     "\"location\":{\"range\":{\"end\":{\"character\":4,"
+                     "\"line\":10},\"start\":{\"character\":4,\"line\":10}},"
+                     "\"uri\":\"file:///ws-sym-s7.cpp\"},"
+                     "\"name\":\"BetaClass\",\"xtra\":true},"
+                     "{\"kind\":8,"
+                     "\"location\":{\"range\":{\"end\":{\"character\":8,"
+                     "\"line\":44},\"start\":{\"character\":8,\"line\":44}},"
+                     "\"uri\":\"file:///ws-sym-s7.cpp\"},"
+                     "\"name\":\"alphaField\"}]"),
+                       "workspace/symbol fixture (the pinned list)");
+
+        // THE QUERY TRAVELS: the fake FILTERS by the param, so a witness
+        // that survived without the param being read cannot exist. Mixed
+        // case pins the fake's case-insensitive law (the IDE's needle is
+        // the user's typing, not a lookup key).
+        FeatureProbe ask2;
+        QVERIFY(h.hub.requestWorkspaceSymbol(&editor, QStringLiteral("alpHa"),
+                                             ask2.handler()) > 0);
+        QVERIFY2(waitUntil([&] { return ask2.arrived; }),
+                 qPrintable(stderrDump(stderrSpy)));
+        QVERIFY2(!ask2.reply.isError, qPrintable(ask2.reply.message));
+        pinWitnessJson(ask2.reply,
+                       QStringLiteral(
+                     "[{\"kind\":12,"
+                     "\"location\":{\"range\":{\"end\":{\"character\":0,"
+                     "\"line\":2},\"start\":{\"character\":0,\"line\":2}},"
+                     "\"uri\":\"file:///ws-sym-s7.cpp\"},"
+                     "\"name\":\"alphaFunc\"},"
+                     "{\"kind\":8,"
+                     "\"location\":{\"range\":{\"end\":{\"character\":8,"
+                     "\"line\":44},\"start\":{\"character\":8,\"line\":44}},"
+                     "\"uri\":\"file:///ws-sym-s7.cpp\"},"
+                     "\"name\":\"alphaField\"}]"),
+                       "the alpha pair (the query param, mixed case)");
+
+        // EMPTY IS A TRUTH: "zzz" answers an EMPTY ARRAY, the door fires
+        // the handler with it, isError stays FALSE — the popup's "server
+        // answered empty" face is a fact, not a failure.
+        FeatureProbe ask3;
+        QVERIFY(h.hub.requestWorkspaceSymbol(&editor, QStringLiteral("zzz"),
+                                             ask3.handler()) > 0);
+        QVERIFY2(waitUntil([&] { return ask3.arrived; }),
+                 qPrintable(stderrDump(stderrSpy)));
+        QVERIFY2(!ask3.reply.isError, qPrintable(ask3.reply.message));
+        QVERIFY(ask3.reply.result.isArray());
+        QCOMPARE(ask3.reply.result.toArray().size(), 0);
+
+        waitUntil([&] {
+            return reqCount(stderrSpy, QStringLiteral("workspace/symbol"))
+                >= 3;
+        });
+        QCOMPARE(reqCount(stderrSpy, QStringLiteral("workspace/symbol")), 3);
+    }
+
+    void hubWorkspaceSymbolLocalRefusalsKeepTheWireSilent()
+    {
+        { // an UNCLAIMED document: no syncer, the machine's own face,
+          // SYNCHRONOUS like every sibling (the I3 shape, restated)
+            HubHarness h(QStringList{QStringLiteral("sync"),
+                                     QStringLiteral("utf-16"),
+                                     QStringLiteral("workspacesymbol")});
+            h.installSpec(QStringLiteral("pysrv"), {QStringLiteral("python")});
+            qmn::view::CodeEditor editor;
+            QVERIFY(h.hub.syncerFor(&editor) == nullptr);
+            FeatureProbe probe;
+            QCOMPARE(h.hub.requestWorkspaceSymbol(&editor,
+                                                  QStringLiteral("x"),
+                                                  probe.handler()),
+                     qint64(0));
+            QVERIFY(probe.arrived);
+            QVERIFY(probe.reply.isError);
+            QCOMPARE(probe.reply.code,
+                     int(qmn::lsp::LspClient::kWireServerNotInitialized));
+        }
+        { // a server WITHOUT the provider: LOCAL refusal (-32601) naming
+          // the capability, and the reqlog far side says the wire saw
+          // NOTHING — a workspace/symbol that reached the provider-less
+          // fake would exit 2 below and the clean shutdown would fail too
+            HubHarness h(QStringList{QStringLiteral("sync"),
+                                     QStringLiteral("utf-16"),
+                                     QStringLiteral("reqlog")});
+            h.installSpec(QStringLiteral("csrv"), {QStringLiteral("cpp")});
+            qmn::view::CodeEditor editor;
+            editor.setLanguage(QStringLiteral("cpp"));
+            editor.setPlainText(QStringLiteral("int x();"));
+            QVERIFY(h.hub.openDocument(
+                &editor, QStringLiteral("file:///ws-sym-off.cpp"),
+                QStringLiteral("cpp")));
+            auto* client = h.hub.clientForSpec(QStringLiteral("csrv"));
+            QVERIFY(client);
+            QVERIFY(waitReady(client));
+            QSignalSpy stderrSpy(client, &qmn::lsp::LspClient::serverStderr);
+            FeatureProbe probe;
+            QCOMPARE(h.hub.requestWorkspaceSymbol(&editor,
+                                                  QStringLiteral("x"),
+                                                  probe.handler()),
+                     qint64(0));
+            QVERIFY(probe.arrived);
+            QVERIFY(probe.reply.isError);
+            QCOMPARE(probe.reply.code, -32601);
+            QVERIFY(probe.reply.message.contains(
+                QStringLiteral("workspaceSymbolProvider")));
+            QTest::qWait(400); // let any phantom byte make itself seen
+            QCOMPARE(reqCount(stderrSpy, QStringLiteral("workspace/symbol")),
+                     0);
+        }
+    }
+
 };
 
 QTEST_MAIN(TstLsp) // NOT guiless any more: machine 4's hub slots drive a real

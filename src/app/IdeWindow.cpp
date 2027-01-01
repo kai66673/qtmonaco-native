@@ -1824,6 +1824,15 @@ void IdeWindow::rankQuickOpen(const QString& needle)
 {
     quickOpenRows_.clear();
     quickOpenList_->clear();
+    // GATE 7 car S: ANY rank retires an in-flight '@' answer (the
+    // generation law lives at the ONE entry point — a late answer for a
+    // query the user already replaced can never paint over ANY pool), and
+    // the symbol rows rebuild with every rank, never stale across a mode
+    // switch.
+    ++symbolGeneration_;
+    symbolBusy_ = false;
+    symbolRows_.clear();
+    quickOpenSymbolMode_ = needle.startsWith(QLatin1Char('@'));
 
     if (projectRoot_.isEmpty()) {
         // The loud refusal (the search panel's law, sibling face): an
@@ -1832,6 +1841,11 @@ void IdeWindow::rankQuickOpen(const QString& needle)
             "\u0411\u044b\u0441\u0442\u0440\u043e\u0435 \u043e\u0442\u043a\u0440\u044b\u0442\u0438\u0435: \u0441\u043d\u0430\u0447\u0430\u043b\u0430 \u043e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u043f\u0440\u043e\u0435\u043a\u0442");
         return;
     }
+
+    if (quickOpenSymbolMode_) { // GATE 7 car S: the '@' face is a SECOND
+        rankQuickOpenSymbols(needle); // pool with its OWN ask policy; the
+        return;                       // file pool is NOT re-ranked under
+    }                                // a symbol query (one rank, one face)
 
     const int total = poolDisplay_.size();
     struct Row { int poolIndex; int score; };
@@ -1899,6 +1913,11 @@ QString IdeWindow::quickOpenPathAt(int row) const
 
 bool IdeWindow::activateQuickOpen(int row)
 {
+    if (quickOpenSymbolMode_) // GATE 7 car S: Enter/click on the '@' face
+        return activateQuickOpenSymbol(row); // spends the SYMBOL row, not
+                                             // a pool index (ONE entry
+                                             // point — the popup never
+                                             // knows which pool it shows)
     if (row < 0 || row >= quickOpenRows_.size())
         return false;
     const QString path = poolFiles_.at(quickOpenRows_.at(row));
@@ -1913,6 +1932,235 @@ bool IdeWindow::activateQuickOpen(int row)
 QString IdeWindow::quickOpenSummary() const
 {
     return quickOpenSummary_;
+}
+
+// ---------------------------------------------------------------------
+// GATE 7 car S — the quick-open box's '@' face: WORKSPACE SYMBOLS over the
+// focused tab's server. The laws ride the FILE pool's and the outline's:
+// the ask is the hub's eleventh door (never a local index — the SERVER
+// answers, the server RANKS, and a local re-rank would fight it, v1); the
+// refresh policy lives HERE (no auto-feed was born with the door); a
+// SUPERSEDED answer never paints (the generation counter is bumped at the
+// ONE rank entry point); the row cap is a NAMED constant with the excess
+// COUNTED AND SHOWN; every refusal is LOUD in the popup's own summary, in
+// the outline's vocabulary ("символы" is one truth with one word set); and
+// activation spends openFile + the I1 public setSelection reveal — ZERO
+// new view API. The rows keep WIRE units and decode at ACTIVATION against
+// the target's then-current mirror: the answer outlives nothing it is not
+// honest about.
+constexpr int kQuickOpenSymbolMaxRetries = 10; // the still-starting wait,
+                                               // the outline's cap, one
+                                               // sibling's number spent
+                                               // by the sibling that asks
+
+namespace { // the outline's wire readers, defined further down — the
+            // '@' rows decode the SAME shapes (all anonymous namespaces
+            // of one TU are ONE namespace, so these are declarations of
+            // the same functions, not a second copy; no default args
+            // here — the definition carries them, re-declaring a
+            // default is a compile error)
+QString wireStr(const QJsonObject& obj, const QString& key);
+QJsonObject wireObj(const QJsonObject& obj, const QString& key);
+QPair<QPoint, QPoint> wireRange(const QJsonObject& holder, const QString& key);
+}
+
+void IdeWindow::rankQuickOpenSymbols(const QString& needle)
+{
+    const QString query = needle.mid(1); // everything after '@' — the
+                                         // server's own matching is the
+                                         // server's business (the query
+                                         // param travels, unparsed)
+    CodeEditor* editor = currentEditor();
+    if (!hub_ || !editor) {
+        // Same face words as the outline's idle state (one vocabulary):
+        // the '@' pool has no local fallback — no server, no symbols.
+        quickOpenSummary_ = QStringLiteral(
+            "\u0421\u0438\u043c\u0432\u043e\u043b\u044b: LSP-\u0441\u0435\u0440\u0432\u0435\u0440 \u043d\u0435 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0451\u043d");
+        return;
+    }
+    const int generation = symbolGeneration_;
+    const qint64 tag = hub_->requestWorkspaceSymbol(
+        editor, query,
+        [this, generation](const qmn::protocol::RpcClient::Reply& r) {
+            onSymbolAnswer(generation, r.result, r.isError, r.code,
+                           r.message);
+        });
+    if (tag == 0)
+        return; // the refusal fired the handler SYNCHRONOUSLY inside the
+                // call above — either the bounded still-starting wait
+                // re-posted, or the LOUD refusal face is already set
+    symbolRetry_ = 0; // an ask that MADE IT onto the wire resets the wait
+    symbolBusy_ = true;
+    quickOpenSummary_ = QStringLiteral(
+        "\u0421\u0438\u043c\u0432\u043e\u043b\u044b: \u0437\u0430\u043f\u0440\u043e\u0448\u0435\u043d\u044b\u2026");
+}
+
+void IdeWindow::onSymbolAnswer(int generation, const QJsonValue& result,
+                               bool isError, int code, const QString& message)
+{
+    if (generation != symbolGeneration_)
+        return; // SUPERSEDED: the query moved or the popup moved on while
+                // the wire was in flight — painting this would pose an old
+                // answer as the current one
+    symbolBusy_ = false;
+    // THE STILL-STARTING FACE, the outline's policy spent here: a CLAIMED
+    // document whose server has not finished its handshake wears the same
+    // -32002 face as a dead spawn at the hub's door, so the wait is
+    // BOUNDED and the face SAYS which attempt this is. The re-post reads
+    // the popup's OWN current text — a query typed while waiting asks
+    // THAT query, never the old one.
+    if (code == int(qmn::lsp::LspClient::kWireServerNotInitialized)
+        && hub_ && currentEditor() && hub_->syncerFor(currentEditor())
+        && symbolRetry_ < kQuickOpenSymbolMaxRetries) {
+        ++symbolRetry_;
+        quickOpenSummary_ = QStringLiteral(
+            "\u0421\u0438\u043c\u0432\u043e\u043b\u044b: \u0441\u0435\u0440\u0432\u0435\u0440 \u0435\u0449\u0451 \u043f\u043e\u0434\u043d\u0438\u043c\u0430\u0435\u0442\u0441\u044f \u00b7 \u043f\u043e\u043f\u044b\u0442\u043a\u0430 %1")
+                                .arg(symbolRetry_);
+        QTimer::singleShot(outlineDebounce_->interval(), this,
+                           [this, generation] {
+                               if (generation != symbolGeneration_
+                                   || !quickOpenSymbolMode_
+                                   || !quickOpenVisible())
+                                   return; // retired while waiting
+                               rankQuickOpenSymbols(
+                                   quickOpenEdit_->text());
+                           });
+        return;
+    }
+    if (isError) {
+        symbolRows_.clear();
+        quickOpenList_->clear();
+        quickOpenSummary_ = QStringLiteral(
+            "\u0421\u0438\u043c\u0432\u043e\u043b\u044b \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u044b: \u043a\u043e\u0434 %1 \u00b7 %2")
+                                .arg(code).arg(message);
+        return;
+    }
+    if (!result.isArray()) {
+        symbolRows_.clear();
+        quickOpenList_->clear();
+        quickOpenSummary_ = result.isNull()
+            ? QStringLiteral(
+                  "\u0421\u0438\u043c\u0432\u043e\u043b\u044b: \u0441\u0435\u0440\u0432\u0435\u0440 \u043e\u0442\u0432\u0435\u0442\u0438\u043b \u043f\u0443\u0441\u0442\u043e") // null = the spec's
+                                                                            // "no results" face
+            : QStringLiteral(
+                  "\u0421\u0438\u043c\u0432\u043e\u043b\u044b: \u043d\u0435\u043e\u0436\u0438\u0434\u0430\u043d\u043d\u044b\u0439 \u043e\u0442\u0432\u0435\u0442 \u2014 \u043d\u0435 \u0441\u043f\u0438\u0441\u043e\u043a");
+        return;
+    }
+    symbolRows_.clear();
+    quickOpenList_->clear();
+    const QJsonArray items = result.toArray();
+    if (items.isEmpty()) {
+        quickOpenSummary_ = QStringLiteral(
+            "\u0421\u0438\u043c\u0432\u043e\u043b\u044b: \u0441\u0435\u0440\u0432\u0435\u0440 \u043e\u0442\u0432\u0435\u0442\u0438\u043b \u043f\u0443\u0441\u0442\u043e");
+        return;
+    }
+    for (const QJsonValue& v : items) {
+        if (!v.isObject())
+            continue; // non-object entries carry no row face (the door
+                      // carried them, the row has nothing to show)
+        const QJsonObject obj = v.toObject();
+        SymbolRow row;
+        row.name = wireStr(obj, QStringLiteral("name"));
+        row.container = wireStr(obj, QStringLiteral("containerName"));
+        const QJsonObject loc = wireObj(obj, QStringLiteral("location"));
+        row.uri = loc.value(QStringLiteral("uri")).toString();
+        const QPair<QPoint, QPoint> r = wireRange(loc, QStringLiteral("range"));
+        row.wireLine = r.first.y();
+        row.wireChar = r.first.x();
+        if (row.name.isEmpty() || row.uri.isEmpty())
+            continue; // no name or no location = no row, no reveal face
+        symbolRows_.append(row);
+    }
+    // The cap (the pool's law, restated): rows are LIST-ALIGNED, so the
+    // excess TRIMS the record too and the summary COUNTS AND SHOWS it.
+    const int total = symbolRows_.size();
+    if (total > kQuickOpenSymbolMaxRows)
+        symbolRows_.resize(kQuickOpenSymbolMaxRows);
+    for (const SymbolRow& row : symbolRows_) {
+        QString path = QUrl(row.uri).toLocalFile();
+        if (!path.isEmpty() && path.startsWith(projectRoot_ + '/'))
+            path = path.mid(projectRoot_.size() + 1); // project-relative
+                                                      // display (the pool
+                                                      // face)
+        const QString label = QStringLiteral("%1%2 \u00b7 %3:%4")
+                                  .arg(row.name,
+                                       row.container.isEmpty()
+                                           ? QString()
+                                           : QStringLiteral(" (%1)")
+                                                 .arg(row.container),
+                                       path.isEmpty() ? row.uri : path,
+                                       QString::number(row.wireLine + 1));
+        quickOpenList_->addItem(label);
+    }
+    quickOpenSummary_ = total > kQuickOpenSymbolMaxRows
+        ? QStringLiteral(
+              "\u0421\u0438\u043c\u0432\u043e\u043b\u043e\u0432: %1 \u00b7 \u043f\u043e\u043a\u0430\u0437\u0430\u043d\u044b \u043f\u0435\u0440\u0432\u044b\u0435 %2, \u0435\u0449\u0451 %3 \u0441\u043a\u0440\u044b\u0442\u043e")
+              .arg(total).arg(kQuickOpenSymbolMaxRows)
+              .arg(total - kQuickOpenSymbolMaxRows)
+        : QStringLiteral("\u0421\u0438\u043c\u0432\u043e\u043b\u043e\u0432: %1").arg(total);
+}
+
+bool IdeWindow::activateQuickOpenSymbol(int row)
+{
+    if (row < 0 || row >= symbolRows_.size())
+        return false; // out of range: NOTHING happened (the pool's face)
+    const SymbolRow r = symbolRows_.at(row);
+    const QString path = QUrl(r.uri).toLocalFile();
+    if (path.isEmpty() || !openFile(path))
+        return false; // the popup STAYS open; openFile's own refusal face
+                      // is the answer (a vanished file is a NAME, not a
+                      // silent false)
+    CodeEditor* editor = currentEditor();
+    if (!editor)
+        return false;
+    // THE DECODE IS AT THE CLICK, against the mirror that EXISTS NOW (the
+    // honesty the answer time cannot offer): the syncer's mirror when a
+    // server serves this document, the document's own text otherwise.
+    qmn::lsp::DocumentSyncer* syncer =
+        hub_ ? hub_->syncerFor(editor) : nullptr;
+    const QString frame =
+        syncer ? syncer->mirrorText() : editor->document()->toPlainText();
+    qmn::lsp::LspClient* client =
+        hub_ ? hub_->clientForUri(session_->uriForEditor(editor)) : nullptr;
+    const auto enc = qmn::lsp::PositionConverter::fromWire(
+        client ? client->positionEncoding() : QString());
+    const qmn::lsp::ModelPosition m = qmn::lsp::PositionConverter::
+        toModelPosition(frame, r.wireLine, r.wireChar, enc);
+    editor->setSelection(TextPosition(m.line, m.col),
+                         TextPosition(m.line, m.col)); // I1's public door
+                                                       // — and its own
+                                                       // reveal rides
+    closeOverlay();
+    return true;
+}
+
+bool IdeWindow::quickOpenSymbolMode() const
+{
+    return quickOpenSymbolMode_;
+}
+
+bool IdeWindow::quickOpenSymbolBusy() const
+{
+    return symbolBusy_;
+}
+
+int IdeWindow::quickOpenSymbolRowCount() const
+{
+    return symbolRows_.size();
+}
+
+QString IdeWindow::quickOpenSymbolLabelAt(int row) const
+{
+    if (row < 0 || row >= quickOpenList_->count())
+        return {}; // the out-of-range honesty face (the pool rows' law)
+    return quickOpenList_->item(row)->text();
+}
+
+QString IdeWindow::quickOpenSymbolPathAt(int row) const
+{
+    if (row < 0 || row >= symbolRows_.size())
+        return {};
+    return QUrl(symbolRows_.at(row).uri).toLocalFile();
 }
 
 void IdeWindow::rankPalette(const QString& needle)
