@@ -135,6 +135,34 @@ def patch_port_cmake(copy_dir: Path, from_series: str, to_pin: str) -> None:
     text = replace_exactly(
         text, "-I${QMN_SITE_PACKAGE}/PySide6/include/PySide6",
         "-I${QMN_SITE_PACKAGE}/PySide6/include", 1, "PySide6 -I extra option")
+    # THE SIXTH FINDING (CAR WIN run 19155ee, 2027-01-02): the wheel
+    # build runs the SAME shiboken AGAIN as a custom step INSIDE the
+    # build, and that SECOND parse carried no era shadow - it died on
+    # MSVC 14.44's <variant>/<tuple> N4971 asserts while every library
+    # layer had compiled clean. The era rides both parses: the Windows
+    # driver hands the path through CMAKE_ARGS -DQMN_ERA_STL_INC=...,
+    # and the block below feeds it into the generator's -I list. The
+    # option is unset on Linux (libstdc++ carries no such asserts),
+    # where the if() is inert and the codegen command is unchanged.
+    text = replace_exactly(
+        text,
+        'endforeach()\n\nshiboken_generator_create_binding(',
+        'endforeach()\n\n'
+        '# [port profile] the in-build generator parse needs the era-matched\n'
+        '# STL set too, or it dies on the newer MSVC STL conformance asserts\n'
+        '# (CAR WIN 19155ee). Set by the Windows driver via CMAKE_ARGS;\n'
+        '# unset means no era shadow is needed on this platform.\n'
+        'set(QMN_ERA_STL_INC "" CACHE PATH\n'
+        '    "era-matched STL include dir for the in-build generator parse")\n'
+        'if(QMN_ERA_STL_INC)\n'
+        '    if(NOT EXISTS "${QMN_ERA_STL_INC}")\n'
+        '        message(FATAL_ERROR "QMN_ERA_STL_INC is set but does not "\n'
+        '            "exist: ${QMN_ERA_STL_INC}")\n'
+        '    endif()\n'
+        '    list(APPEND _qmn_qt_incs "-I${QMN_ERA_STL_INC}")\n'
+        'endif()\n\n'
+        'shiboken_generator_create_binding(',
+        1, "in-build era shadow wiring")
     path.write_text(text)
     print(f"portcmake: {copied} config files synthesized under portcmake/cmake/, "
           "CMAKE_PREFIX_PATH + include-layout sites patched in the copy")

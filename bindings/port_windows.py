@@ -143,9 +143,23 @@ def main() -> None:
     # the wall). User -I dirs precede every auto-detected MSVC/SDK
     # system dir, so <variant>/<tuple>/<optional>/<type_traits> all
     # resolve to the era set; vcruntime/ucrt stay the runner's own.
+    #
+    # THE SIXTH FINDING (run 19155ee, 2027-01-02): THIS pre-pass is NOT
+    # the only generator run - bindings/CMakeLists.txt runs the SAME
+    # shiboken again INSIDE the wheel build (the custom "Generating
+    # bindings for _qmn" step), and that second parse carried NO era
+    # shadow, so it died on MSVC 14.44's <variant>/<tuple> N4971
+    # asserts while every library layer compiled clean. The era must
+    # ride BOTH parses: the pre-pass gets -I here, the in-build run
+    # gets it via CMAKE_ARGS -DQMN_ERA_STL_INC=... (port_pins.py's
+    # patch_port_cmake wires that option into the copy's SHIBOKEN
+    # include list). Linux leaves the option unset - the if() there is
+    # a no-op and the Linux parse was always fine (libstdc++).
     era_includes = []
+    era_inc = None
     if os.name == "nt":
-        era_includes = [f"-I{stl_era_inc(repo)}"]
+        era_inc = stl_era_inc(repo)
+        era_includes = [f"-I{era_inc}"]
     # THE BUILTIN-HEADER WARNING STAYS, LOUD AND NAMED - UNTOUCHED ON
     # PURPOSE. Try #1 (d49fbad, 2027-01-02) pointed it at the image's
     # LLVM and THAT WAS ITS OWN WALL: the image ships LLVM 20, and its
@@ -204,6 +218,16 @@ def main() -> None:
     if env.get("CMAKE_PREFIX_PATH"):
         prefix += os.pathsep + env["CMAKE_PREFIX_PATH"]
     env["CMAKE_PREFIX_PATH"] = prefix
+    if era_inc is not None:
+        # the SECOND parse (see the era block above): scikit-build-core
+        # passes CMAKE_ARGS through to the configure step - measured at
+        # the installed 1.2.1 source: the env var is shlex-split (SPACE-
+        # separated, and a backslash path would be mangled by shlex -
+        # hence as_posix()), and only CMAKE_BUILD_TYPE/CMAKE_INSTALL_PREFIX
+        # defines are filtered out; an arbitrary -D passes through.
+        extra = f"-DQMN_ERA_STL_INC={era_inc.as_posix()}"
+        prior = os.environ.get("CMAKE_ARGS", "").strip()
+        env["CMAKE_ARGS"] = f"{extra} {prior}" if prior else extra
     dist = repo / "dist" / args.tag
     dist.mkdir(parents=True, exist_ok=True)
     for old in glob.glob(str(dist / "*.whl")):

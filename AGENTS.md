@@ -97,7 +97,20 @@ strictness, NOT a 6.7 bug, and the record says so because the next
 MSVC finding invites that wrong guess). Fixed in the SHARED source
 (cast before qMax; a line length always fits in int), and the whole
 src/ tree was scanned for the class (-Wnarrowing, exactly ONE site,
-scanner teeth pinned by a positive-control fixture). THE GREEN WINDOWS
+scanner teeth pinned by a positive-control fixture). THE SIXTH FINDING
+(run 19155ee): THE GENERATOR RUNS TWICE - the driver's pre-pass AND
+the shipped codegen-in-build step in bindings/CMakeLists.txt - and
+only the pre-pass carried the era shadow, so the in-build parse died
+on the 14.44 N4971 asserts AFTER every library layer compiled clean
+under MSVC. The era path now rides BOTH: CMAKE_ARGS
+-DQMN_ERA_STL_INC (channel facts READ at the installed scikit-build-
+core source: shlex-split spaces, backslashes eaten, only
+CMAKE_BUILD_TYPE/CMAKE_INSTALL_PREFIX filtered) into a cache option
+that port_pins inserts into the copy - refuses by name when
+set-but-missing, inert when unset (Linux). Controls C-W8 (bogus path
+refuses at configure) + C-W9 (MSVC-headers dir MUST break the
+in-build parse - the teeth of the fix) + C-W7 (Linux pipeline
+unchanged-green). THE GREEN WINDOWS
 WHEEL RUN IS STILL THE OPEN WITNESS (a named absence until a run goes
 green end-to-end); the OWNER-ACT PREREQUISITE: GitHub CI sees only
 pushed state and main is ahead locally — the push is the owner's; the

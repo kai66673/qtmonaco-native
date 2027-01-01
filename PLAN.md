@@ -6042,6 +6042,35 @@ LOOKS LIKE A 6.7 BUG AND IS NOT: the SAME source compiles green
 against 6.12 here — the divergence is the COMPILER's strictness, not
 the Qt series; the record says so because the next MSVC finding will
 invite the same wrong guess.
+THE SIXTH FINDING (run 19155ee): THE GENERATOR RUNS TWICE, AND ONLY
+ONE RUN HAD THE ERA SHADOW. The narrowing fix worked — every library
+layer compiled clean under MSVC — and the build then died at its OWN
+custom step "Generating bindings for _qmn": `bindings/CMakeLists.txt`
+runs shiboken AGAIN inside the wheel build (the shipped pipeline has
+always done this codegen-in-build), and while the driver's PRE-PASS
+carried `-I_stl67`, that in-build parse did NOT, so it met MSVC
+14.44's `<variant>/<tuple>` N4971 asserts head-on (the log's `cmd[26]`
+line IS that second invocation - no era `-I` in it). THE FIX: the era
+path now rides BOTH parses — the pre-pass by `-I` as before, the
+in-build run through `CMAKE_ARGS -DQMN_ERA_STL_INC=<era inc>`;
+`patch_port_cmake` inserts into the COPY a cache option that refuses
+by NAME when set-but-missing and appends the `-I` to the macro's
+include list, and the option is UNSET on Linux (libstdc++ carries no
+such asserts, the if() is inert, the Linux codegen command unchanged).
+THE CHANNEL ITSELF WAS READ AT THE INSTALLED scikit-build-core 1.2.1
+SOURCE, not guessed: `CMAKE_ARGS` is shlex-split (SPACE-separated,
+backslashes get eaten - hence `as_posix()` on the path) and only
+CMAKE_BUILD_TYPE/CMAKE_INSTALL_PREFIX defines are filtered out, so an
+arbitrary `-D` passes through. THREE CONTROLS: C-W8 a bogus era path
+dies at the configure named `QMN_ERA_STL_INC is set but does not
+exist` (proves the env channel reaches the patched CMakeLists AND the
+guard has teeth); C-W9 points the era dir at the MSVC 17.14 `stl/inc`
+(62 markers) - the in-build PARSE must break, because if that wheel
+build still succeeds the `-I` never reached the parse and the fix is
+vacuous (the teeth control for the fix itself); C-W7 the standard
+port67 pipeline with the option unset stays green end-to-end. (Same
+run re-confirms the pre-pass era face live: 543 classes, 31/31 TUs,
+and the whole C++ side now compiles under real MSVC.)
 A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines
