@@ -5242,6 +5242,54 @@ bound surface grew by NOTHING, so no copy of the three needed an edit.
 recorded that W2-A (inline preedit, buffer-clean, dotted underline) is
 ALREADY the shipped shape, so W2 opens to VERIFY, not to build.
 
+**W2 CLOSED 2027-01-01 AS AN AUDIT — the pre-audit held: the owner's frozen
+answer is the shipped shape, ZERO code changed, NO version literal moved
+(the audit ships nothing; W1's 1.23.0 is the shipped state), ctest stayed
+TEN at 10/10 (the full clean-build run at the W1 close re-witnesses the IME
+slots whole).** WHAT THE OPENING VERIFIED, leg by leg, at the CURRENT sites
+(the pre-audit's line numbers went stale at W1 — corrected at the site, the
+U1-record shape): `inputMethodEvent` (CodeEditor.cpp:10091) routes a
+non-empty commit through `insertTextAtCaret` — ONE recorded op, surrogate-
+safe and UNDO-BRACKETED, i.e. commit is one ordinary insertion in one undo
+group exactly as W2-A froze — and assigns the preedit AFTER the insert on
+purpose (the insert's own setCaret ends the old composition); the preedit
+NEVER reaches the model (`imePreeditStaysOutOfBufferUntilCommit` pins the
+buffer and caret untouched across preedit, partial-commit and cancel).
+THE OVERLAY paints AT THE CARET with Qt's own dotted underline (:7656-
+7670), wrap- and fold-aware (it rides the caret's OWN slot, same M13/M25
+law as the caret itself), and `ensureCaretVisible` runs after every IM
+event because the preedit can overflow the viewport. THE QUERIES (:10105):
+`ImEnabled` TRUE (a StrongFocus widget always composes), `ImCursorRectangle`
+trails the PREEDIT, not the buffer caret (`imeQueriesTrackCaretAndPreedit`
+pins it, and the stale-preedit leg of the sibling slot pins the anchor
+against `xForCol` — under W1 that expectation is GRID truth, so the IME
+anchor rode W1 for free, pinned, not assumed), `ImCurrentSelection` answers
+the selection; the rest delegates to QWidget. STALE COMPOSITION ENDS at
+every deliberate face: caret move (setCaret :1208, motion keys :1246),
+programmatic replace (:686), undo/redo mark application (:1875), typing
+(the insert's setCaret). THE PINS: three IME slots (commit + CJK backspace
+cluster leg, buffer-clean + cancel + stale-anchor leg, query leg) — the
+pre-audit's "~:1384+" is now :1523-1620. THE GAPS THE OPENING WAS PROMISED
+TO FIND, ANSWERED HONESTLY: THE CANDIDATE WINDOW is the IM SERVER's — the
+view's whole job is the anchor, pinned; owning a popup here would fight
+fcitx/ibus, not fill a hole. PER-IME BEHAVIORS: ctest NEVER runs a live IM
+— there is no fcitx/ibus CI guarantee, the same class as no-clangd and
+no-path-compiler — the pins SYNTHESIZE `QInputMethodEvent` (the fakeserver/
+faketask class of far side); a live-ritual face exists only as the owner's
+desktop act. THE `QInputMethodEvent` replacement start/length are UNUSED —
+they address attribute ranges INSIDE the preedit, and v1 renders the whole
+preedit unstyled; the reason is at the site, an honest absence, not a
+gap. PREEDIT-INTERNAL OFFSETS ride the engine advance — W1's named absence,
+carried, not re-litigated. THE STALE LINE NUMBERS themselves are the one
+defect this audit fixed by RECORD, not code.
+
+**THE GATE 6 QUESTION IS THE OWNER'S, ASKED AT W2's CLOSE: the ordered
+train W0 → W1 → W2 is COMPLETE as ordered (W0 closed as an audit, W1
+shipped at 1.23.0, W2 closed as an audit) — does GATE 6 CLOSE, or grow
+another car?** No car was ordered beyond W2 at the opening; the carried
+seeds (U3/U4, symbol quick-open, per-producer diagnostics, blame, GATE 3's
+deferred S2/Py) stay seeds until named.
+
 **THE CEREMONY FOR THIS TRAIN (owner decision, repeated here where cars will
 read it):** a car closes on a clean build + green full ctest. Pins ride (the
 layer's tests still pin faces — that is what green MEANS), but mutation-
