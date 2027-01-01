@@ -5965,14 +5965,30 @@ into `<variant>` makes the guard SHOUT. THE ERA LAW ITSELF SURVIVES,
 now sharper: `windows-2022` stays useful for the COMPILE, but an image
 name never pinned this wall — clang PROBES the newest installed
 toolset regardless of the image — the pin had to move to the header
-set the parse reads. THE LOG'S FIRST LINE, ITS OWN FINDING: `Unable to
-locate Clang's built-in include directory … This may lead to parse
-errors` — structural on Windows: the generator wheel's `include/` was
-audited to carry ONLY shiboken's own headers (no clang resource
-headers; the Linux port log carries ZERO such warnings), and
-windows-2022 images DO ship LLVM (toolset json), so the driver now
-points `LLVM_INSTALL_DIR`/`CLANG_INSTALL_DIR` at `C:\Program
-Files\LLVM`, with a loud NOTE where LLVM is absent — no fake silence. A SIDE FINDING THE
+set the parse reads. THE LOG'S FIRST LINE, ITS OWN FINDING, TRY #1
+FAILED AND IS RECORDED: `Unable to locate Clang's built-in include
+directory … This may lead to parse errors` is structural (the generator
+wheel's `include/` was audited to carry ONLY shiboken's own headers -
+and the Linux audit of the SAME 6.7.3 wheel shows it carries no clang
+resource headers either: site-packages has none; the Linux log's
+silence is the image's system `llvm-config` answering, era-matched,
+not the wheel). Pointing the Windows parse at the image's LLVM
+(`CLANG_INSTALL_DIR`) was WRONG - the fifth run proved it: the image
+ships LLVM 20, and its builtin headers reference `__builtin_ia32_*`
+identifiers the 2023 libclang inside the 6.7.3 generator does not
+have; the parse died at the error limit on CLANG'S OWN headers
+(`uintrintrin.h`, `raointintrin.h`, `mmintrin.h`). THE ERA CUTS BOTH
+WAYS. The pin is GONE, and leaving the warning alone is the PROVEN
+face: run d495c18 (no builtins dir at all) parsed the very chain that
+now failed (`cwchar -> wchar.h -> <intrin.h>`) by resolving
+`<intrin.h>` to MSVC's OWN set from VC 14.44, and its only errors were
+the STL asserts - the intrin chain was silent there. If the warning
+ever turns load-bearing, the era-matched answer is a clang-16-era
+builtins set fetched by the driver, NOT the image's LLVM - record
+before writing. MEANWHILE THE ERA SHADOW ITSELF IS WITNESSED LIVE: in
+that fifth run the assert wall was GONE - the include chains read
+`_stl67/STL-vs-2022-17.6/stl/inc\variant` and NOTHING of 14.44's
+conformance wording fired. A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines
 were reading a path that never existed and printing `0` (the silent-zero

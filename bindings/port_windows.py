@@ -146,22 +146,24 @@ def main() -> None:
     era_includes = []
     if os.name == "nt":
         era_includes = [f"-I{stl_era_inc(repo)}"]
-    # THE BUILTIN-HEADER WARNING, named at the site (runner log line 1,
-    # 2027-01-02): "Unable to locate Clang's built-in include directory"
-    # - structural on Windows: the generator wheel's include/ carries
-    # ONLY shiboken's own headers (audited), and the Linux log has zero
-    # such warnings. The windows-2022 images ship LLVM (toolset json),
-    # so point the generator at it; where LLVM is absent this stays a
-    # loud NOTE, not a fake silence.
-    gen_env = dict(os.environ)
-    llvm = Path(r"C:\Program Files\LLVM")
-    if os.name == "nt":
-        if llvm.exists():
-            gen_env["LLVM_INSTALL_DIR"] = str(llvm)
-            gen_env["CLANG_INSTALL_DIR"] = str(llvm)
-        else:
-            print("NOTE: no LLVM at C:/Program Files/LLVM - the clang "
-                  "builtin-include warning will stand; watch it in the log")
+    # THE BUILTIN-HEADER WARNING STAYS, LOUD AND NAMED - UNTOUCHED ON
+    # PURPOSE. Try #1 (d49fbad, 2027-01-02) pointed it at the image's
+    # LLVM and THAT WAS ITS OWN WALL: the image ships LLVM 20, and its
+    # builtin headers (uintrintrin.h, raointintrin.h, mmintrin.h ...)
+    # reference `__builtin_ia32_*` identifiers the 2023 libclang inside
+    # the 6.7.3 generator does not have - the parse died at the error
+    # limit ON CLANG'S OWN HEADERS. THE ERA CUTS BOTH WAYS: too-new
+    # STL headers broke the parse (fixed by the shadow above), too-new
+    # BUILTIN headers break it exactly as hard - and the Linux pipeline
+    # gets its builtins from the image's era-matched system LLVM, which
+    # is why the warning never appears there. WHY LEAVING IT IS THE
+    # PROVEN FACE: run d495c18 (no builtins dir) parsed the SAME chain
+    # cwchar -> wchar.h -> <intrin.h> - resolving to MSVC's OWN intrin
+    # set from VC 14.44 - and its only errors were the STL asserts; the
+    # intrin chain was silent. (Linux audit 2027-01-02: the 6.7.3
+    # shiboken wheel carries NO clang resource headers either -
+    # site-packages holds none - the Linux silence is the system
+    # llvm-config answering, not the wheel.)
     sh([exe,
         "--generator-set=shiboken",
         "--enable-parent-ctor-heuristic",
@@ -177,7 +179,7 @@ def main() -> None:
         f"-T{sp / 'PySide6/typesystems'}",
         f"--output-directory={gen}",
         *[repo / h for h in headers],
-        repo / "bindings/typesystem_qmn.xml"], env=gen_env)
+        repo / "bindings/typesystem_qmn.xml"])
     # WHERE THE REJECTED LOG ACTUALLY LANDS (measured on the real 6.7
     # generator): shiboken writes mjb_rejected_functions.log into the
     # CURRENT DIRECTORY, not the --output-directory - the first probe

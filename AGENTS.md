@@ -66,10 +66,12 @@ self-checking era guard (two controls, C-W1 clean fetch + C-W2 planted
 marker SHOUTS; the `windows-2022` image-pinning stays for the COMPILE
 but is named in PLAN as never able to pin a PARSE, clang probes the
 newest toolset regardless), and the runner log's line-1 warning
-"Unable to locate Clang's built-in include directory" is structural
-(the Windows generator wheel carries no clang resource headers, audited;
-Linux log zero such warnings) so the driver pins `LLVM_INSTALL_DIR`/
-`CLANG_INSTALL_DIR` to the image's LLVM; and both pipelines'
+"Unable to locate Clang's built-in include directory" — my fix for it
+(pointing the parse at the image's LLVM) was ITSELF a wall, recorded:
+the image's LLVM 20 builtin headers need clang-20 builtins the 2023
+libclang lacks, so the pin is GONE and the warning stands as the
+proven-harmless face (run d495c18 parsed the same intrin chain via
+MSVC's own headers, silent); and both pipelines'
 rejected-log path reading a never-existing file and printing 0
 (silent-zero, fixed to search the real places). THE GREEN WINDOWS
 WHEEL RUN IS STILL THE OPEN WITNESS (a named absence until a run goes
