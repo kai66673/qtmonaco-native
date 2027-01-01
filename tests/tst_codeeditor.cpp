@@ -2143,6 +2143,12 @@ QByteArray moveMarkerFor(const CodeEditor* e, int startOff, int endOff)
 bool sendDropAt(CodeEditor* e, const QPoint& at, Qt::DropAction action, const QMimeData& md,
                 Qt::KeyboardModifiers modifiers = Qt::NoModifier)
 {
+    // The QPoint ctors are the ONE spelling every CI/port Qt has: the
+    // QPointF overloads exist only on 6.12+ (the 6.7.3 port mirror and
+    // Ubuntu 24.04's 6.4.2/25.10's 6.9.2 images carry ONLY the QPoint
+    // form; measured at the CI-leg repairs 2027-01-01). On 6.12 this
+    // reads as deprecated - the warning is the accepted cost, the
+    // alternative is a test tree that does not build elsewhere.
     QDragEnterEvent de(at, action, &md, Qt::LeftButton, modifiers);
     QTEST_ASSERT(QApplication::sendEvent(e, &de));
     const bool entered = de.isAccepted();
@@ -3426,7 +3432,7 @@ void TestCodeEditor::dragMoveAutoscrolls()
     // sets (and a Drop clears). So synthetic drag-moves MUST be preceded
     // by a DragEnter send, or notify discards them before the widget ever
     // sees them (measured with Qt 6.12).
-    QDragEnterEvent enter(QPointF(editor->width() - 1.0, editor->height() + 5.0),
+    QDragEnterEvent enter(QPoint(editor->width() - 1, editor->height() + 5),
                           Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
     QVERIFY(QApplication::sendEvent(editor, &enter));
     QVERIFY(enter.isAccepted());
@@ -3434,14 +3440,14 @@ void TestCodeEditor::dragMoveAutoscrolls()
     // Past the bottom edge: one line of scroll per drag-move event, and the
     // payload stays accepted — dragMoveEvent rides the same edge logic the
     // selection drag uses (edgeAutoScroll).
-    QDragMoveEvent down(QPointF(editor->width() - 1.0, editor->height() + 5.0),
+    QDragMoveEvent down(QPoint(editor->width() - 1, editor->height() + 5),
                         Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
     QVERIFY(QApplication::sendEvent(editor, &down));
     QVERIFY(down.isAccepted());
     QCOMPARE(editor->verticalScrollOffset(), lh);
 
     // Past the top edge: it scrolls back out.
-    QDragMoveEvent up(QPointF(10, -5), Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
+    QDragMoveEvent up(QPoint(10, -5), Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
     QVERIFY(QApplication::sendEvent(editor, &up));
     QVERIFY(up.isAccepted());
     QCOMPARE(editor->verticalScrollOffset(), 0);
@@ -3449,7 +3455,7 @@ void TestCodeEditor::dragMoveAutoscrolls()
     // A non-text payload is refused even at the move stage (dragEnter parity).
     QMimeData bin;
     bin.setData(QStringLiteral("application/x-qmn-binary"), QByteArray("1"));
-    QDragMoveEvent noText(QPointF(10, 10), Qt::CopyAction, &bin, Qt::LeftButton, Qt::NoModifier);
+    QDragMoveEvent noText(QPoint(10, 10), Qt::CopyAction, &bin, Qt::LeftButton, Qt::NoModifier);
     QVERIFY(QApplication::sendEvent(editor, &noText));
     QVERIFY(!noText.isAccepted());
 
@@ -3493,7 +3499,7 @@ void TestCodeEditor::dropCaretTracksDragTarget()
 
     // DragEnter already shows the mark: full-height bar at the positionAt
     // clamp of the drag point (empty line -> col 0 -> contentLeft).
-    const QPointF at1(caretPixel(editor, 1, 0));
+    const QPoint at1(caretPixel(editor, 1, 0));
     QDragEnterEvent enter(at1, Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
     QVERIFY(QApplication::sendEvent(editor, &enter));
     QVERIFY(enter.isAccepted());
@@ -3501,7 +3507,7 @@ void TestCodeEditor::dropCaretTracksDragTarget()
     QCOMPARE(inkInBand(1).second, scanL);
 
     // A drag-move RELOCATES it (never doubles it): old band clean again.
-    const QPointF at2(caretPixel(editor, 2, 0));
+    const QPoint at2(caretPixel(editor, 2, 0));
     QDragMoveEvent move(at2, Qt::CopyAction, &md, Qt::LeftButton, Qt::NoModifier);
     QVERIFY(QApplication::sendEvent(editor, &move));
     QVERIFY(move.isAccepted());

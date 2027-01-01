@@ -14,7 +14,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: |
-          pacman -Syu --noconfirm cmake ninja git gcc qt6-base
+          pacman -Syu --noconfirm --needed cmake ninja git gcc qt6-base \
+            fontconfig ttf-dejavu noto-fonts noto-fonts-cjk
+          # Fonts are LOAD-BEARING, not cosmetics: the codeeditor leg is
+          # pixel-numeric, and a font-less archlinux container resolves
+          # "monospace"/CJK to nothing and fails 14 ink/cell tests (the
+          # same law the wheel image carries as dejavu-sans-mono-fonts).
+          # Found by reproducing the leg in archlinux:latest 2027-01-01.
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
@@ -43,14 +49,26 @@ jobs:
           ./build-consumer/qmn-consumer-diff-smoke
 
   ubuntu:
-    runs-on: ubuntu-24.04
+    # ubuntu-26.04, NOT 24.04 - confirmed by reproduction 2027-01-01:
+    # ubuntu-24.04's apt ships Qt 6.4.2 while the project floor is
+    # find_package(Qt6 6.6 REQUIRED), so Configure refused LEGALLY (the
+    # leg had been failing since the image aged). 26.04 ships Qt 6.10.2
+    # (apt candidate, measured). The runner-images repo lists 22.04 and
+    # 26.04 as the live Ubuntu lines; if this name ever refuses to
+    # schedule, the live-name table at actions/runner-images is the
+    # witness to re-read, not a guess to re-make.
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake ninja-build libgl1-mesa-dev libxkbcommon0 qt6-base-dev
+            cmake ninja-build libgl1-mesa-dev libxkbcommon0 qt6-base-dev \
+            fontconfig fonts-dejavu-core fonts-dejavu-mono fonts-noto-cjk
+          # Same law as the arch leg and the wheel image: the pixel-numeric
+          # tests need a real monospace + CJK fonts; bare runner images
+          # may not carry them.
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build

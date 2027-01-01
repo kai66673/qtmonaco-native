@@ -5793,7 +5793,22 @@ offers; 6.7.3's header gives those two classes QPoint only (its
 against 6.7.3. A wheel ships no test binaries, so the COPY's `tests/`
 subdir is dropped from the port build (port_pins does it, assert-hit),
 and the Qt-6.12-only test ctor is recorded as a NAMED ABSENCE a future
-test-portability car can fix. CONTROLS, NAMED: C-L1 the exact-count
+test-portability car can fix. **CORRECTED AND FIXED 2027-01-01 at the
+CI-leg repairs (no car needed - the CI itself asked):** the ctor
+reading was HALF TRUE. Measured against the Qt headers of every floor
+this project names: the QPointF ctors of THOSE TWO classes exist ONLY
+in 6.12+; 6.4.2, 6.7.3 and 6.9.2 carry ONLY the QPoint form (the
+`QDropEvent` base's QPointF ctors are a different, wider story - which
+is why the sentence above read "only the two classes"). The OLD test
+sites had always used the QPoint ctors; the NEWER ones grew QPointF
+spelling that compiles only at home. The fix is the portable spelling:
+ALL drag-event constructions in `tst_codeeditor.cpp` now use the QPoint
+ctors (6 sites; positions there are integer pixels by construction, so
+NOTHING numeric moves), and the 6.12 deprecation warning is the named,
+accepted cost. Verified: host (Qt 6.12) `tst_codeeditor` 323 passed /
+0 failed / 2 skipped, full ctest 10/10; the port build still ships
+without `tests/` (unchanged), but the absence is now a COST choice,
+not an incompatibility. CONTROLS, NAMED: C-L1 the exact-count
 harness bit on its first contact (the SONAME string lives twice in
 pyproject — found-2 vs expected-1 died LOUD, then the expectation was
 corrected to the measured 2); C-L2 the regen-list fixture claiming
