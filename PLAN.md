@@ -5821,6 +5821,56 @@ index). **CAR WIN IS THE NEXT CAR** — its owner question was answered
 at this car's run (prebuilt wheel), its opening record still must be
 written before any Windows code.
 
+**CAR WIN — OPENING RECORD, written 2027-01-01 before any Windows code.**
+The owner's question was already ANSWERED at CAR L67's run: the
+deliverable is a PREBUILT wheel; we build it. PROBE FACTS READ AT THIS
+OPENING: the Yandex mirror's Windows 6.7.3 layout is
+`.../windows_x86/desktop/qt6_673/qt.qt6.673.win64_msvc2019_64/` (per-
+compiler module dirs — msvc2019_64, mingw, llvm_mingw, arm64), same
+revision string `6.7.3-0-202409200836`, base archive
+`qtbase-Windows-Windows_10_22H2-MSVC2019-Windows-Windows_10_22H2-X86_64.7z`;
+THIS module dir carries NO icu package (the Windows Qt does not ship an
+ICU subtree — the Linux image's ICU step has no Windows twin); PySide6-
+Essentials AND shiboken6_generator 6.7.3 both ship win_amd64 wheels
+(the GATE 8 opening probe). THE BUILDING FACTS the Linux run taught,
+read across: (1) the 6.7.x wheels ship NO CMake package files on ANY
+platform — `bindings/portcmake/` is the same answer on Windows, and the
+macro inside it is a byte-copy of the 6.12 one, version-agnostic by
+construction; (2) the CI checkout IS the disposable copy the mutation
+law asks for — `port_pins.py` runs against it unchanged (a GH runner
+working dir is not a tree carrying the car's uncommitted work); (3)
+there is NO auditwheel on Windows and NO vendored DLLs to repair: the
+wheel is `win_amd64` native, and Windows carries NO versioned SONAMEs
+to exclude — the runtime pairing with PySide6 6.7.x is held ONLY by the
+`~=6.7.0` pin, honestly recorded as WEAKER than the Linux SONAME law.
+RISKS READ BEFORE CODE: (1) MSVC compiles `src/` for the FIRST time —
+everything ever built here is g++/clang; C++20 defaulted comparisons
+(the diff records' `operator==`) are supported since VS2019 16.8, and
+any MSVC surprise is a FINDING recorded at the site; (2) the vendored
+tree-sitter amalgamation under MSVC (plain C11 — expected clean, a
+finding if not); (3) the shiboken6 win_amd64 generator over our headers
+— the generated-TU set is again READ from the generator's own output
+(port_pins' regen assert), never assumed; (4) the headless leg: the Qt
+`offscreen` platform plugin exists on Windows, but BOTH existing smoke
+scripts read `/proc/self/maps` for the one-Qt law — Windows has no
+`/proc`, so the maps leg needs an explicit platform branch (a KNOWN
+adaptation named before code, not a surprise found at the run — the
+Windows branch reads the loaded-module list instead).
+MACHINES: **WIN-1** — a `windows-latest` job in `.github/workflows/
+ci.yml`: VS Build Tools are preinstalled on the image, Python via
+setup-python (<=3.12), Qt via the mirror archive above unpacked by
+py7zr, then port_pins + `pip wheel` and the artifact
+`qmn_native-1.26.0+qt67-cp310-abi3-win_amd64.whl`; **WIN-2** — the
+witnesses on the runner: install the built wheel into a clean venv
+carrying ONLY PySide6(=Essentials)==6.7.3 and run smoke + parity +
+`bindings/tests/consumer_port_check.py` green; the car closes on that
+green (plus the fleet's usual full ctest on the Linux half — this car
+must not break the Linux line either).
+THE OWNER-ACT PREREQUISITE, recorded plainly: `main` is 13 commits
+AHEAD of `origin/main` locally, and GitHub CI only sees PUSHED state —
+the push stays the owner's act as with everything since 1.23.0, so
+WIN-1 cannot go green before it.
+
 **LAWS THAT RIDE:** one CAR = one close = one version move (the `+qt67`
 local segment is an IDENTITY tag, not a package bump — the two package
 literals do NOT move for this car); opening records before code; owner

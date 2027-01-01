@@ -42,8 +42,12 @@ lives at `dist/qt67/repaired/`, the consumer ritual is
 `bindings/tests/consumer_port_check.py`); CAR WIN (the Windows line) IS
 THE NEXT CAR — its owner question was ANSWERED EARLY (the owner took
 the PREBUILT wheel: we build it, GitHub CI's Windows runners proposed
-as the machine) but its opening record still rides before any Windows
-code; the gate adds NO public C++/wheel
+as the machine); its OPENING RECORD IS WRITTEN (2027-01-01, PLAN's CAR WIN section:
+the Windows 6.7.3 mirror facts, the no-auditwheel/no-SONAME pairing
+weakness named, the /proc-absent maps-leg adaptation named, machines
+WIN-1 the ci.yml windows job + WIN-2 the clean-venv witnesses); the
+OWNER-ACT PREREQUISITE: GitHub CI sees only pushed state and main is
+ahead locally — the push is the owner's; the gate adds NO public C++/wheel
 surface — its deliverable is WHEELS, the feature half is already shipped.
 BEFORE IT: GATE 7 CLOSED 2027-01-01 AT v1.26.0 BY
 OWNER DECISION (asked at CAR M's close, answered the same day — no fourth
