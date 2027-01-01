@@ -26,7 +26,7 @@ more, and it cost him the sense of control. RULE, binding from 2027-01-01:
 - `PLAN.md` / `PLAN-archive.md` / `AGENTS.md` stay the agent's memory —
   the house style is fine THERE and nowhere else.
 
-## Current state (v1.25.0 — **GATE 7 OPEN 2027-01-01 (the owner's seeded
+## Current state (v1.26.0 — **GATE 7 OPEN 2027-01-01 (the owner's seeded
 list): CAR S CLOSED at 1.24.0 — the ELEVENTH feature door
 `LspHub::requestWorkspaceSymbol` (C++-only, the shelf literal STAYS 1.2.0) +
 the quick-open `@` face (PLAN's CAR S record carries the close + the mv/
@@ -34,7 +34,15 @@ mtime restoration law); CAR P — per-producer problem marks + the owner's
 gutter layout Y + the aggregated gutter tooltip — CLOSED at 1.25.0 (PLAN's
 CAR P record carries BOTH machines, the flip pair for the I5 stripe law,
 the pair-composition control lesson and the copy-restore harness law);
-CAR M (the demo mirror, lifting GATE 3's S2/Py deferral) IS THE OPEN CAR; GATE 4 CLOSED 2026-11-29 at `v1.20.0`; GATE 5 —
+CAR M (the demo mirror, lifting GATE 3's S2/Py deferral) CLOSED
+2027-01-01 AT 1.26.0 — pydemo mirrors qmn-demo DOOR-FOR-DOOR (the same
+CLI flags, byte-copied Russian status strings, the LSP/DAP rides, the
+`--tour` mirror; under identical scoping the two drivers' 14-row tables
+are BYTE-IDENTICAL, and on live faces both agree leg-for-leg — PLAN's
+CAR M record carries the close, the three NAMED CLI-audit findings, and
+the Cyrillic-prefix bug the car owns); ALL THREE SEEDED GATE 7 CARS
+(S, P, M) ARE CLOSED and THE GATE-7 CLOSE QUESTION IS THE OWNER'S;
+M-4 (the PyPI publish) STAYS DEFERRED by the owner's А answer; GATE 4 CLOSED 2026-11-29 at `v1.20.0`; GATE 5 —
 the USE train — CLOSED 2027-01-01 AT v1.22.0 by owner decision**: U0 CLOSED at
 1.21.0, U1 DEFERRED at its opening, U2 CLOSED at 1.22.0 (all four machines;
 LEDGER catch #6 CLOSED with the car; its line-ending finding stays a NAMED

@@ -5552,6 +5552,110 @@ and the live QToolTip widget is never pinned in ctest.
 
 ---
 
+## CAR M — the demo mirror (OPENED 2027-01-01; lifts GATE 3's S2 deferral; the Py half is an OWNER QUESTION at this opening)
+
+The owner's GATE 7 seed named this car; naming the work LIFTS the S2
+DEFERRAL (the revisit rule in `PLAN-archive.md`'s S2 section: "if a real
+Python consumer shows up, S2 un-defers as pre-booked, unchanged" — the
+owner's pick IS that showing-up). The pre-booked contract stands: pydemo
+mirrors qmn-demo DOOR-FOR-DOOR — the same CLI flags, the same Russian UX,
+the same status-bar routes, tour legs mirroring S1's pin list.
+
+**THE OPENING AUDIT (measured at this opening, before any code).** THE
+GAP: pydemo today carries `files` + `--exit-after-ms` + the J3 headless
+`--diff-hunks` walk + tabs/settings/status bar. qmn-demo carries, on top:
+`--diff A B` (the DIFF TRIO UI), `--lsp` (built-in clangd spec +
+`.qmn/lsp.json` fold + popup triggers), `--dap <adapter>` + `--dap-arg` +
+`--dap-program` (the debug-step doors), repeatable `--grammar` +
+`--grammar-id/-symbol/-lang/-lang-for-suffix`, `--tour` (the 14-row
+scripted pin table over the frozen built-in corpus), and the
+Файл->«Загрузить грамматику…» menu row.
+
+**THE WHEEL AUDIT — every door the mirror needs ALREADY CROSSES (read
+off the CAR P codegen log, ZERO new wheel surface expected):** the diff
+trio rides `qmn.Monaco.open_diffs` (shipped at M10) — and the F7/
+Shift+F7 hunk chords live IN THE VIEW's frozen key table
+(CodeEditor.cpp:9802), so Python inherits them for free; the grammar
+doors (`registerGrammar`/`loadGrammar`/`grammarAddress`/
+`unregisterGrammar`/`setCaptureRole`) are qintptr-type-erased on the
+bound class and carry ZERO rejected lines; `ProjectSession`/`LspHub`/
+`DapHub` + the four S1 control doors + the answer doors crossed at G3/
+E2/S1; the auto-popup rides and the diagnostics paint are GLUE-side, no
+`std::function` crosses at the demo's route. THE ATTACH-CTOR lifetime
+question (S1-4) is NOT needed here: the trio is ONE editor in diff mode
+per tab (`open_diffs`), not multi-view — that question stays open,
+unchanged, for whoever wants Python multi-view.
+
+**MACHINES:** M-1 the CLI + the diff trio + the grammar doors (argparse
+grows the same flags; Python loads a grammar `.so` via ctypes and hands
+the ADDRESS through the bound door — the tour's bogus-grammar leg needs
+it); M-2 the `--lsp` + `--dap` rides from the wheel (the built-in clangd
+spec + the `.qmn/lsp.json` fold read in Python; the DAP ride legs);
+M-3 the `--tour` mirror (S1's pin list re-pinned through the wheel's
+doors, honest SKIPs, exit NONZERO at the first failed pin — a LIVE
+ritual, NEVER a ctest entry, the S1 law rides). M-4 (the Py half,
+test.pypi.org publish) is NOT started — the owner's answer at this
+opening decides.
+
+**LAWS THAT RIDE UNCHANGED:** pydemo is a uv project, never built by
+CMake; the headless `--exit-after-ms` green run stays the close ritual;
+the FOURTH literal + the uv hash trap; tour/dapfake/clangd legs SKIP
+honestly and are never ctest; the same Russian UX strings, byte-copied
+from MainWindow.cpp where the C++ demo names an action.
+
+**CAR M CLOSED 2027-01-01 at v1.26.0 (the single-car close; machines
+M-1/M-2/M-3 landed together, M-4 stays DEFERRED by the owner's А answer
+at this opening — the PyPI publish remains a NAMED ABSENCE).** THE
+MIRROR IS DOOR-FOR-DOOR AND THE AUDIT PROVES IT: the two `--help` faces
+were DIFFED as data — the three findings are NAMED, not smoothed:
+`--diff` sits outside argparse in BOTH drivers (a pre-scan token, so
+pydemo's usage line missed it — the C++ description sentence was mirrored
+into the argparse description; the refusal wording + exit 1 already rode
+verbatim from S1-1), `--help-all` is the Qt parser's OWN option
+(argparse has no sibling — an honest absence), and `--diff-hunks` is
+pydemo's own J3 door with NO C++ CLI face. M-1: the trio (3 tabs, `B ⇄ A`
+title, session uris stay 2 — the duplicate uri IS the C++ shape), the
+grammar doors (ctypes loads the `.so`, the ADDRESS rides the qintptr
+door; the id derivation mirrors the view loader: strip `lib`, non-
+alnum→`_`, lower), and pydemo's LOCAL `language_for_suffix` copy DIED —
+the session's seeded table is the ONE source. M-2: `--lsp`/`--dap` rides
+through the shelf; the DAP session auto-starts at the first tab with the
+fixed {2,6} pair BEFORE `startDebugging`, ride actions queue on session
+events at a 300 ms beat, `closeEvent` disarms both hubs. THE PREFIX BUG
+THE CAR OWNS: the first mirror spelled the status prefixes CYRILLIC
+("ЛСП:/ДАП:") — the C++ demo speaks LATIN "LSP:"/"DAP:"; fifteen strings
+went byte-correct. THE BYTE-COPY LAW BITES ON LATIN TOO. M-3: pydemo
+grew `tour.py` — S1's 14-row pin table re-spoken through the wheel's
+doors, the same spin law (processEvents + 20 ms + deadline), raw QKeyEvents,
+the table on stderr, exit NONZERO at the first failed pin, NEVER a ctest
+entry. THE MIRROR WITNESS IS A DIFF, NOT A CLAIM: under identical
+scoping (`QMN_TOUR_NO_LIVE_DAP=1`) the two drivers print TABLES THAT ARE
+BYTE-IDENTICAL (`diff` clean, 13 PASS + 1 SKIP, both exit 0), and on the
+FULL live faces both drivers agree leg-for-leg — clangd PASSes with the
+same decoration count, and the dap-lldb-dap leg FAILS with the SAME
+recorded face on both sides (the tour launches tour.py itself,
+unlaunchable without a shebang — S1-4's honest weak point rides into the
+mirror UNCHANGED, and QMN_TOUR_NO_LIVE_DAP=1 prints it as a skip). THE
+FIXTURE FACT M-2's probe earned: dapfake needs its MODE argument —
+a bare spawn answers `initialize failed: process exited with code 2`;
+the C++ tour's {steps2, tourPy, 3, 6, 4} list is what the mirror hands.
+THREE MUTATION CONTROLS WITH TEETH on the tour pins (caret {2,5}→{2,6},
+F7-walk first expectation 1→2, hint {2,1}→{2,2} — each shouted at its
+OWN leg: FAIL 11/5/11), reverted clean and re-greened. THE CLOSE:
+CAR M touched ZERO C++/binding files (the git-status witness) — the
+codegen face is byte-identical BY CONSTRUCTION — and the close moved the
+TWO package literals + pydemo's FOURTH, 1.25.0 → 1.26.0, rebuilt the
+wheel green (smoke + parity, Qt delta EMPTY), re-ran the pydemo headless
+smoke (exit 0) and the tour (exit 0) ON THE FINAL WHEEL, `uv lock
+--upgrade-package qmn-native` (the hash trap, hit and known), and full
+ctest read 10/10 (one `diff` slot failed the batch and passed standalone
+twice — Release confirmed at the site first, the U2-3 law; a timing
+class, never a budget). **THE GATE 7 QUESTION IS THE OWNER'S, ASKED AT
+THE CLOSE: CAR S, CAR P and CAR M — the three seeded cars — are all
+closed. Does GATE 7 close, or grow another car?**
+
+---
+
 ## Top risks
 
 > NOTE (2026-11-30): this is the ORIGINAL pre-Gate-1 risk list, kept verbatim as
