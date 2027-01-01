@@ -5407,6 +5407,50 @@ symbols (one lever — the popup — was the opening's answer).
 
 ---
 
+## CAR P — per-producer problem marks (OPENED 2027-01-01; machines P-1 storage, P-2 layout+tooltip)
+
+The I4 coexistence limit is the seed; the owner grew it into a face (his
+answers, 2027-01-01, asked in his language with worked examples):
+(1) EVERY LINE carries the FULL list of its problem marks (per-producer
+buckets in the view); the gutter icon is only the FACE, the list is the
+truth. (2) The TOOLTIP aggregates ALL marks of the line EXCEPT the git
+stripes — so no ordering is needed there. (3) The icon rule for the shared
+problems column is RULE A: the SOURCE outranks severity (build > debugger >
+LSP/unknown), severity orders INSIDE one source; the owner chose A over B
+knowing the one diverging cell (LSP error + build warning reads YELLOW —
+the compiler trusted over the server; the tooltip says the rest).
+(4) Layout = the owner's variant Y: a THIN git gutter of its own (the
+stripes LEAVE the fold zone), the line-number gutter DECORATED with the
+breakpoint dot at its left edge (bookmarks reserved, NOT built — the
+feature does not exist), one shared problems column right of the numbers
+(LSP + build + debugger diagnostics), the fold zone unchanged. This FLIPS
+I5's byte-identical-geometry law as a NAMED pair (the W1 precedent — the
+stripe column is a new chrome zone, `contentLeft`/`foldZoneLeft` shift,
+the diff-mode frame is re-derived).
+(5) The silent assumptions stand: P-1 (nobody evicts anybody + the
+per-line list) lands first, P-2 (layout + tooltip + Rule-A paint) follows;
+one CAR, one close, one version bump.
+
+P-1 design (view): buckets keyed by `Diagnostic.source` (the label carried
+opaquely since 1.8.0 — the hook always existed); new doors
+`setDiagnosticsForSource(source, list)` / `diagnosticsAtLine(line)` /
+`setDiagnosticSourcePriority(order)`; the legacy `setDiagnostics(list)`
+keeps its wheel contract and replaces the ANONYMOUS bucket only; the paint
+comparator becomes (source-rank, severity) and with an EMPTY priority list
+it is the old severity-only comparator — old pins byte-identical. All new
+doors are plain-Qt on an already-bound class (m7: no three-copies edit;
+they CROSS the wheel additively — the wheel-face freeze allows additive).
+LspHub replaces ONLY the labels its own publish named (a vanished label
+clears — per-registration label memory); DapHub feeds bucket `"dap"`; the
+IDE feeds bucket `"qmn-tasks"` and arms the priority list (tasks first,
+`"dap"` second, everything else last = Rule A in app vocabulary). The I4
+"merge over foreign / restore exactly" app-side pins FLIP to bucket doors
+as a named pair, and the recorded coexistence limit (an LspHub whole-list
+publish evicting task rows) becomes a PINNED PASS — the reason this car
+exists.
+
+---
+
 ## Top risks
 
 > NOTE (2026-11-30): this is the ORIGINAL pre-Gate-1 risk list, kept verbatim as

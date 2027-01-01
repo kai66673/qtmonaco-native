@@ -528,6 +528,12 @@ private:
         // a close never clears published marks stays.
         QVector<qmn::view::CodeEditor::Diagnostic> published;
         bool hasPublished = false;
+        // GATE 7 car P: the SOURCE labels this registration's last report
+        // actually fed into the views. A publish replaces ONLY those
+        // buckets (a vanished label clears) — another producer's marks on
+        // the same tab (the IDE's task feed, the debugger's) are nobody
+        // else's to evict.
+        QStringList publishedLabels;
     };
 
     void buildBuiltins();

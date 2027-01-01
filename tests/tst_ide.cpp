@@ -2005,9 +2005,13 @@ private slots:
         for (const CodeEditor::Diagnostic& diag : editor->diagnostics())
             QVERIFY(diag.message.startsWith(QStringLiteral("[gcc] ")));
 
-        // A FOREIGN producer writes its own table (ours kept, one row added) —
-        // exactly what a hub-served document carries:
-        QVector<CodeEditor::Diagnostic> withForeign = editor->diagnostics();
+        // A FOREIGN producer writes its own table (ours kept, one row added).
+        // GATE 7 car P FLIP PAIR (named, not silent): the old shape wrote the
+        // WHOLE merged list through `setDiagnostics` — possible only because
+        // the view stored ONE shared list. The view now keeps a bucket per
+        // producer, so a foreign producer writes its OWN bucket, which is
+        // exactly what the hub and the debugger do. The law the pin speaks
+        // did not change: another producer's rows are nobody else's to touch.
         CodeEditor::Diagnostic foreign;
         foreign.startLine = 0;
         foreign.startCol = 0;
@@ -2016,8 +2020,8 @@ private slots:
         foreign.severity = CodeEditor::Severity::Hint;
         foreign.message = QStringLiteral("someone else's mark");
         foreign.source = QStringLiteral("hand-made");
-        withForeign.append(foreign);
-        editor->setDiagnostics(withForeign);
+        editor->setDiagnosticsForSource(QStringLiteral("hand-made"),
+                                        {foreign});
         QCOMPARE(editor->diagnostics().size(), 4);
 
         // A NEW run replaces OUR feed and NOTHING else:
@@ -2062,6 +2066,63 @@ private slots:
         QCOMPARE(window_->resultsProducer(), QStringLiteral("search")); // ...and
         QCOMPARE(window_->searchResultRowCount(), searchRows);          // stole
         QCOMPARE(window_->problemCount(), -1);                          // nothing
+    }
+
+    // GATE 7 CAR P — THE RECORDED I4 COEXISTENCE LIMIT BECOMES A PINNED PASS.
+    // A whole-list LspHub `published` paint used to EVICT the task feed's
+    // rows on the same document (PLAN's I4 record named it an accepted
+    // limit). With per-producer buckets the server's marks and the build's
+    // marks stand together, and the owner's RULE A picks the face: on a
+    // line BOTH producers mark, the build's row wins even when the
+    // server's severity is harsher.
+    void p1ServerPublishKeepsTaskRowsOnTheSameTab()
+    {
+        i4WriteTasksHere(QStringLiteral(R"({"tasks":[
+            {"label":"gcc","command":"@FAKE@","args":["gcc"]}]})"));
+        window_->openProject(temp_->path());
+        armTheFake(window_.get(), {QStringLiteral("diags"),
+                                   QStringLiteral("diagsource")});
+        QVERIFY(window_->runTask(QStringLiteral("gcc")));
+        QVERIFY2(i4RunFinished(), "the gcc run never finished");
+        QVERIFY(window_->openFile(i4Clean(window_->projectRoot()
+                                          + QStringLiteral("/fake_src.cpp"))));
+        CodeEditor* editor = window_->currentEditor();
+        QVERIFY(editor);
+        QCOMPARE(editor->diagnostics().size(), 3); // the task catch-up alone:
+                                                   // the fake's didOpen
+                                                   // publish finds no marker
+                                                   // words in fake_src.cpp
+        // Land the fake's marker word "bug" ON the line the build marked as
+        // a warning (line 5): didChange -> the fake PUSHES one Error-severity
+        // record labeled "fakesrv" (the diagsource flag).
+        QCOMPARE(editor->applyTextEdits({CodeEditor::TextEdit{
+                     5, 0, 5, 0, QStringLiteral("bug ")}}),
+                 1);
+        QVERIFY2(waitUntil([editor] {
+                     for (const CodeEditor::Diagnostic& d : editor->diagnostics())
+                         if (d.source == QLatin1String("fakesrv"))
+                             return true;
+                     return false;
+                 }),
+                 "the fake server's publish never landed");
+        int mine = 0, theirs = 0;
+        for (const CodeEditor::Diagnostic& d : editor->diagnostics()) {
+            if (d.source == QLatin1String("qmn-tasks"))
+                ++mine;
+            else if (d.source == QLatin1String("fakesrv"))
+                ++theirs;
+        }
+        QCOMPARE(mine, 3);   // THE FLIP: the pre-car whole-list paint wiped
+        QCOMPARE(theirs, 1); // these rows; the limit ends as a passed pin
+        // RULE A at the app's own face: the tab door arms the rank list
+        // {qmn-tasks, dap}, so line 5's gutter face is the build's WARNING,
+        // not the server's Error (severity orders only INSIDE one bucket).
+        const auto line5 = editor->diagnosticsAtLine(5);
+        QVERIFY(line5.size() >= 2);
+        QCOMPARE(line5.at(0).source, QStringLiteral("qmn-tasks"));
+        QCOMPARE(line5.at(0).severity, CodeEditor::Severity::Warning);
+        QCOMPARE(line5.last().source, QStringLiteral("fakesrv"));
+        QCOMPARE(line5.last().severity, CodeEditor::Severity::Error);
     }
 
     void i4SecondMatcherDecodesMsvcAndRefusesTheGccShape()

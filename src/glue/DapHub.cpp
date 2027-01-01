@@ -659,18 +659,11 @@ void DapHub::feedDecorations(const QString& uri)
     for (CodeEditor* editor : views) {
         editor->setBreakpointLines(verifiedLines); // M5 door (1)
 
-        // The diagnostic merge: dap REPLACES ONLY its own rows (source
-        // "dap") and never stomps another producer's (clangd's list on
-        // the same tab is LspHub's full-replace feed — the two producers
-        // coexist here).
-        QVector<CodeEditor::Diagnostic> merged;
-        const QVector<CodeEditor::Diagnostic> current = editor->diagnostics();
-        merged.reserve(current.size() + dapDiags.size());
-        for (const CodeEditor::Diagnostic& diag : current)
-            if (diag.source != QLatin1String("dap"))
-                merged.append(diag);
-        merged.append(dapDiags);
-        editor->setDiagnostics(merged); // M5 door (3)
+        // The diagnostic merge (GATE 7 car P): dap REPLACES ONLY its own
+        // bucket (source "dap") — the per-source door in the view carries
+        // the coexistence; clangd's list on the same tab is LspHub's
+        // business and stands untouched.
+        editor->setDiagnosticsForSource(QStringLiteral("dap"), dapDiags);
     }
 }
 
@@ -948,13 +941,9 @@ void DapHub::clearAllFeeds()
         // left to clear.
         for (CodeEditor* editor : liveViews(*bound, uri)) {
             editor->setBreakpointLines({});
-            QVector<CodeEditor::Diagnostic> kept;
-            const QVector<CodeEditor::Diagnostic> current
-                = editor->diagnostics();
-            for (const CodeEditor::Diagnostic& diag : current)
-                if (diag.source != QLatin1String("dap"))
-                    kept.append(diag);
-            editor->setDiagnostics(kept);
+            editor->setDiagnosticsForSource(QStringLiteral("dap"), {});
+            // GATE 7 car P: retiring the dap bucket touches no other
+            // producer's marks (was: read-keep-replace over the whole list)
         }
     }
     sourceRefPaths_.clear();

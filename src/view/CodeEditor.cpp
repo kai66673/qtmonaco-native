@@ -7005,6 +7005,26 @@ void drawWavyUnderline(QPainter& p, qreal x0, qreal x1, qreal yWave, QRgb ink)
 
 } // namespace
 
+// The face comparator (GATE 7 car P, the owner's RULE A): the SOURCE rank
+// outranks severity, severity orders inside one source. An unlisted label
+// shares one last rank with every other unlisted label; an EMPTY priority
+// list ranks every source equal, which leaves the pre-car severity-only
+// comparator byte-identical.
+namespace {
+bool diagFaceLess(const QStringList& prio,
+                  const CodeEditor::Diagnostic& a,
+                  const CodeEditor::Diagnostic& b)
+{
+    const int ra = prio.indexOf(a.source);
+    const int rb = prio.indexOf(b.source);
+    const int rankA = ra < 0 ? prio.size() : ra;
+    const int rankB = rb < 0 ? prio.size() : rb;
+    if (rankA != rankB)
+        return rankA < rankB;
+    return int(a.severity) < int(b.severity); // Severity: Error sorts first
+}
+} // namespace
+
 void CodeEditor::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
@@ -7492,12 +7512,17 @@ void CodeEditor::paintEvent(QPaintEvent*)
             }
             while (dit != diagnostics_.end() && dit->startLine < line)
                 ++dit;
-            int worst = int(CodeEditor::Severity::Hint) + 1; // Error sorts first
+            // GATE 7 car P (P-1): the dot is the HEAD of the line's mark
+            // list under the face rule (source-rank, then severity). With
+            // an empty priority list the rule is severity-only — the pre-car
+            // `worst` walk, byte-identical (pins unchanged).
+            const Diagnostic* face = nullptr;
             for (auto j = dit; j != diagnostics_.end() && j->startLine == line; ++j)
-                worst = std::min(worst, int(j->severity));
-            if (worst <= int(CodeEditor::Severity::Hint)) {
+                if (!face || diagFaceLess(diagSourcePriority_, *j, *face))
+                    face = &*j;
+            if (face) {
                 p.setPen(Qt::NoPen);
-                p.setBrush(QColor::fromRgb(theme_->severityInk(CodeEditor::Severity(worst))));
+                p.setBrush(QColor::fromRgb(theme_->severityInk(face->severity)));
                 p.drawEllipse(QPointF(qreal(iconCx), yTop + lh / 2.0), 2.5, 2.5);
             }
         }
@@ -8153,7 +8178,16 @@ void CodeEditor::setBreakpointLines(const QVector<int>& lines)
     update(); // the reserved slot may appear/disappear + the dots
 }
 
+// GATE 7 car P (P-1): the legacy door is the ANONYMOUS bucket — the old
+// single-list caller keeps the exact old behavior (that bucket alone IS its
+// whole list), and the wheel-facing contract of setDiagnostics stays.
 void CodeEditor::setDiagnostics(const QVector<Diagnostic>& diagnostics)
+{
+    setDiagnosticsForSource(QString(), diagnostics);
+}
+
+void CodeEditor::setDiagnosticsForSource(const QString& source,
+                                         const QVector<Diagnostic>& diagnostics)
 {
     auto v = diagnostics;
     std::sort(v.begin(), v.end(), [](const Diagnostic& a, const Diagnostic& b) {
@@ -8165,7 +8199,52 @@ void CodeEditor::setDiagnostics(const QVector<Diagnostic>& diagnostics)
             return a.endLine < b.endLine;
         return a.endCol < b.endCol;
     });
-    diagnostics_ = std::move(v);
+    if (v.isEmpty())
+        diagBuckets_.remove(source); // an EMPTY feed retires the bucket
+    else
+        diagBuckets_.insert(source, v);
+    // The merged table stays POSITION-sorted (startLine first): the paint
+    // pass and the hover reads walk it with the pre-car binary-search law,
+    // so the merge re-sorts by position and never by face order.
+    diagnostics_.clear();
+    for (const QVector<Diagnostic>& bucket : std::as_const(diagBuckets_))
+        diagnostics_.append(bucket);
+    std::sort(diagnostics_.begin(), diagnostics_.end(),
+              [](const Diagnostic& a, const Diagnostic& b) {
+                  if (a.startLine != b.startLine)
+                      return a.startLine < b.startLine;
+                  if (a.startCol != b.startCol)
+                      return a.startCol < b.startCol;
+                  if (a.endLine != b.endLine)
+                      return a.endLine < b.endLine;
+                  return a.endCol < b.endCol;
+              });
+    update();
+}
+
+QVector<CodeEditor::Diagnostic> CodeEditor::diagnosticsAtLine(int line) const
+{
+    QVector<Diagnostic> at;
+    // diagnostics_ is position-sorted: walk the line's run, then order by
+    // the FACE rule. The list is the truth; the gutter dot is only its head.
+    for (const Diagnostic& d : diagnostics_) {
+        if (d.startLine > line)
+            break;
+        if (d.startLine == line)
+            at.append(d);
+    }
+    std::stable_sort(at.begin(), at.end(),
+                     [this](const Diagnostic& a, const Diagnostic& b) {
+                         return diagFaceLess(diagSourcePriority_, a, b);
+                     });
+    return at;
+}
+
+void CodeEditor::setDiagnosticSourcePriority(const QStringList& order)
+{
+    if (order == diagSourcePriority_)
+        return;
+    diagSourcePriority_ = order;
     update();
 }
 

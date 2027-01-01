@@ -335,6 +335,8 @@ private slots:
     void gutterWidthGrowsAtLineCountCrossover();
     void gutterLineNumbersModeMath();
     void decorationsRoundTripUpdateRemove();
+    void diagnosticBucketsReplaceOnlyTheirOwn();
+    void diagnosticsAtLineRanksSourceFirstThenSeverity();
     void gutterShiftsTextGeometryAndHitTest();
     void diagnosticUnderlinePaintsSeverityInk();
 
@@ -6554,6 +6556,98 @@ void TestCodeEditor::decorationsRoundTripUpdateRemove()
     editor->setDiagnostics({d0, d1});
     editor->setLineNumbersMode(CodeEditor::LineNumbersMode::Relative);
     QVERIFY(!editor->grab().toImage().isNull());
+}
+
+// --- GATE 7 car P: per-producer diagnostic buckets ------------------------
+// The view stores ONE BUCKET per producer label; a replacement touches only
+// its own bucket. `setDiagnostics` owns the ANONYMOUS bucket and keeps the
+// old whole-list behavior for a lone caller. `diagnosticsAtLine` is the
+// FULL face list of one line, ordered by (source-rank, severity) — the
+// owner's RULE A; with no priority set the order is severity-only, the
+// pre-car face.
+
+void TestCodeEditor::diagnosticBucketsReplaceOnlyTheirOwn()
+{
+    CodeEditor editor;
+    editor.setPlainText(QStringLiteral("line one\nline two\nline three"));
+    using Diag = CodeEditor::Diagnostic;
+    const Diag a0{0, 0, 0, 4, CodeEditor::Severity::Error,
+                  QStringLiteral("a0"), QStringLiteral("alpha")};
+    const Diag a2{2, 0, 2, 4, CodeEditor::Severity::Warning,
+                  QStringLiteral("a2"), QStringLiteral("alpha")};
+    const Diag b0{0, 5, 0, 9, CodeEditor::Severity::Hint,
+                  QStringLiteral("b0"), QStringLiteral("beta")};
+    editor.setDiagnosticsForSource(QStringLiteral("alpha"), {a0, a2});
+    editor.setDiagnosticsForSource(QStringLiteral("beta"), {b0});
+    QCOMPARE(editor.diagnostics().size(), 3);
+
+    // Replace ONE producer: the other's rows stand untouched.
+    editor.setDiagnosticsForSource(QStringLiteral("alpha"), {a2});
+    QCOMPARE(editor.diagnostics().size(), 2);
+    for (const Diag& d : editor.diagnostics())
+        QVERIFY(d.source != QStringLiteral("alpha")
+                || d.message == QStringLiteral("a2"));
+    // An empty feed RETIRES the bucket entirely.
+    editor.setDiagnosticsForSource(QStringLiteral("beta"), {});
+    QCOMPARE(editor.diagnostics().size(), 1);
+    QCOMPARE(editor.diagnostics().first().source, QStringLiteral("alpha"));
+
+    // The legacy door is the ANONYMOUS bucket: a lone old-style caller
+    // keeps its whole-list semantics, and it never touches a named bucket.
+    const Diag x{1, 0, 1, 4, CodeEditor::Severity::Information,
+                 QStringLiteral("x"), QString()};
+    editor.setDiagnostics({x});
+    QCOMPARE(editor.diagnostics().size(), 2); // anon + alpha
+    editor.setDiagnostics({});
+    QCOMPARE(editor.diagnostics().size(), 1);
+    QCOMPARE(editor.diagnostics().first().source, QStringLiteral("alpha"));
+}
+
+void TestCodeEditor::diagnosticsAtLineRanksSourceFirstThenSeverity()
+{
+    CodeEditor editor;
+    editor.setPlainText(QStringLiteral("one\ntwo\nthree"));
+    using Diag = CodeEditor::Diagnostic;
+    const Diag bWarn{1, 0, 1, 3, CodeEditor::Severity::Warning,
+                     QStringLiteral("build says"),
+                     QStringLiteral("qmn-tasks")};
+    const Diag aErr{1, 4, 1, 7, CodeEditor::Severity::Error,
+                    QStringLiteral("server says"), QStringLiteral("clangd")};
+    const Diag bNote{1, 8, 1, 9, CodeEditor::Severity::Information,
+                     QStringLiteral("build note"),
+                     QStringLiteral("qmn-tasks")};
+    editor.setDiagnosticsForSource(QStringLiteral("qmn-tasks"),
+                                   {bWarn, bNote});
+    editor.setDiagnosticsForSource(QStringLiteral("clangd"), {aErr});
+
+    // RULE A (the owner's choice): the SOURCE rank outranks severity — a
+    // build WARNING is the face above a server ERROR; inside the bucket the
+    // severity orders.
+    editor.setDiagnosticSourcePriority(
+        {QStringLiteral("qmn-tasks"), QStringLiteral("dap")});
+    const auto ranked = editor.diagnosticsAtLine(1);
+    QCOMPARE(ranked.size(), 3);
+    QCOMPARE(ranked.at(0).message, QStringLiteral("build says"));
+    QCOMPARE(ranked.at(1).message, QStringLiteral("build note"));
+    QCOMPARE(ranked.at(2).message, QStringLiteral("server says"));
+    QVERIFY(editor.diagnosticSourcePriority()
+            == (QStringList{QStringLiteral("qmn-tasks"),
+                             QStringLiteral("dap")}));
+
+    // NO priority set: every source shares one rank, so the order is
+    // severity-first — the pre-car face, byte-identical.
+    editor.setDiagnosticSourcePriority({});
+    const auto severityFirst = editor.diagnosticsAtLine(1);
+    QCOMPARE(severityFirst.at(0).message, QStringLiteral("server says")); // Error first
+    QCOMPARE(severityFirst.size(), 3);
+
+    // Unlisted labels share the one LAST rank (an unknown producer never
+    // outranks a listed one; the honest default).
+    editor.setDiagnosticSourcePriority({QStringLiteral("clangd")});
+    const auto unknownLast = editor.diagnosticsAtLine(1);
+    QCOMPARE(unknownLast.at(0).message, QStringLiteral("server says"));
+    QCOMPARE(unknownLast.at(1).message, QStringLiteral("build says")); // ties keep the
+    QCOMPARE(unknownLast.at(2).message, QStringLiteral("build note")); // merged position order
 }
 
 // --- GATE 4 car I5: base-vs-buffer change marks (the git gutter) ----------

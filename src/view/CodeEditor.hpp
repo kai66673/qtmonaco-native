@@ -3,6 +3,7 @@
 #include <QElapsedTimer>
 #include <QFont>
 #include <QHash>
+#include <QMap>
 #include <QMetaType>
 #include <QPoint>
 #include <QScrollBar>
@@ -419,8 +420,26 @@ public:
 
         bool operator==(const Diagnostic&) const = default; // test round-trips
     };
+    // GATE 7 car P (P-1): diagnostics arrive PER PRODUCER. The view keeps
+    // one BUCKET per producer label (`Diagnostic.source` — the wire label
+    // carried since 1.8.0), and a producer's new list replaces ONLY its own
+    // bucket: nobody evicts anybody else's marks. `setDiagnostics` keeps its
+    // frozen wheel contract and owns the ANONYMOUS (empty-label) bucket —
+    // the old single-list caller sees identical behavior.
+    // `setDiagnosticSourcePriority` orders the SOURCE ranks for the gutter
+    // face and for `diagnosticsAtLine` (front = outranks; an unlisted label
+    // gets one shared last rank). With an EMPTY priority list the ordering
+    // is severity-only — the pre-car comparator, byte-identical.
     void setDiagnostics(const QVector<Diagnostic>& diagnostics);
+    void setDiagnosticsForSource(const QString& source,
+                                 const QVector<Diagnostic>& diagnostics);
     QVector<Diagnostic> diagnostics() const { return diagnostics_; }
+    // The FULL list of marks anchored on `line`, in face order
+    // (source-rank, then severity): the gutter paints the head, a tooltip
+    // shows the whole list (the truth is the list, not the dot).
+    QVector<Diagnostic> diagnosticsAtLine(int line) const;
+    void setDiagnosticSourcePriority(const QStringList& order);
+    QStringList diagnosticSourcePriority() const { return diagSourcePriority_; }
 
     // (3) Inlay hints: `text` painted in hint color at (line, col) WITHOUT
     // re-flowing the following text - the caller (e.g. a DAP consumer)
@@ -1783,7 +1802,14 @@ private:
     // --- M5 decoration + gutter state (semantics: public API comments) ---
     LineNumbersMode lineNumbersMode_ = LineNumbersMode::On;
     QVector<int> breakpointLines_; // sorted + deduped (binary_search on paint)
-    QVector<Diagnostic> diagnostics_; // sorted by (startLine, startCol)
+    QVector<Diagnostic> diagnostics_; // merged, sorted by (startLine, startCol)
+    QMap<QString, QVector<Diagnostic>> diagBuckets_; // GATE 7 car P: one
+                                                     // bucket per producer
+                                                     // label (empty label =
+                                                     // the legacy door's)
+    QStringList diagSourcePriority_; // GATE 7 car P: source-rank order for
+                                     // the face (front outranks; unlisted =
+                                     // one shared last rank)
     QVector<InlayHint> inlayHints_; // sorted by (line, col)
     int highlightStart_ = -1; // inclusive whole-line range; -1 = unset
     int highlightEnd_ = -1;

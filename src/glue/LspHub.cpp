@@ -173,6 +173,31 @@ void paintAll(const QList<qmn::view::CodeEditor*>& views,
         std::mem_fn(door)(v, std::forward<CallArgs>(args)...);
 }
 
+// GATE 7 car P: the hub replaces ONLY its own producers' buckets. A report
+// is grouped by source label (the decoder already stamped them), each label
+// becomes a full-set replacement for that bucket, a label this registration
+// fed BEFORE but absent from the new report retires to EMPTY, and
+// `ioLabels` carries the bookkeeping to the next replace. Another
+// producer's bucket — the IDE's task feed, the debugger's — is nobody
+// else's to evict: the I4 coexistence limit ends here, as a pinned face.
+void applyServerDiagnostics(
+    const QList<qmn::view::CodeEditor*>& views,
+    const QVector<qmn::view::CodeEditor::Diagnostic>& list,
+    QStringList& ioLabels)
+{
+    QMap<QString, QVector<qmn::view::CodeEditor::Diagnostic>> byLabel;
+    for (const qmn::view::CodeEditor::Diagnostic& d : list)
+        byLabel[d.source].append(d);
+    for (const QString& old : std::as_const(ioLabels))
+        if (!byLabel.contains(old))
+            paintAll(views, &qmn::view::CodeEditor::setDiagnosticsForSource,
+                     old, QVector<qmn::view::CodeEditor::Diagnostic>{});
+    for (auto it = byLabel.constBegin(); it != byLabel.constEnd(); ++it)
+        for (qmn::view::CodeEditor* v : views)
+            v->setDiagnosticsForSource(it.key(), it.value());
+    ioLabels = byLabel.keys(); // QMap keys are sorted — a deterministic
+}                              // label record, not an arrival order
+
 // The ONE identifier predicate the trigger shares: the completion
 // classifier (an identifier unit completes Invoked) and the fallback hover
 // word bounds walk with it.
@@ -919,8 +944,15 @@ bool LspHub::openDocument(qmn::view::CodeEditor* editor, const QString& uri,
                 // registration keeps the LAST report and replays it here
                 // (D5). The three arms above only (re-)start timers, so the
                 // replay neither races them nor gets cleared by them.
-                if (rv.hasPublished)
-                    editor->setDiagnostics(rv.published);
+                if (rv.hasPublished) {
+                    // GATE 7 car P: the replay replaces only the hub's own
+                    // buckets on the joined view (the view may already wear
+                    // the IDE's task marks — replay evicts none of them).
+                    QStringList labels = rv.publishedLabels;
+                    applyServerDiagnostics(QList<qmn::view::CodeEditor*>{editor},
+                                           rv.published, labels);
+                    registrations_[key].publishedLabels = labels;
+                }
             }
             return true; // idempotent: a view that already carries the
                          // document needs nothing, not even a re-arm
@@ -1190,9 +1222,11 @@ void LspHub::releaseRegistration(const QString& uri, bool editorAlive)
         client->cancel(pull->pendingRequest);
     if (pull && pull->fed && editorAlive && !reg.views.isEmpty()) {
         pull->fed = false;
-        paintAll(reg.views, &qmn::view::CodeEditor::setDiagnostics,
-                 QVector<qmn::view::CodeEditor::Diagnostic>{});
-        // whole-set door: empty clears — in every view (D5)
+        applyServerDiagnostics(reg.views,
+                               QVector<qmn::view::CodeEditor::Diagnostic>{},
+                               reg.publishedLabels); // GATE 7 car P: the
+        // hub clears ONLY its own labels (was: the whole-set door, which could
+        // wipe a task feed's marks — the recorded limit that ended here)
     }
     // D5: closing a DOCUMENT dismisses the LSP popups in every LIVE view —
     // a hover/completion popup speaks the closed document's session (the
@@ -1461,9 +1495,11 @@ void LspHub::onDiagnostics(const QString& specName, const QJsonObject& params)
     reg->hasPublished = true; // (the WHOLE array, empty included: a publish
                               // of [] is "no more problems", and a joined
                               // view deserves that same truth)
-    paintAll(reg->views, &qmn::view::CodeEditor::setDiagnostics,
-             decoded); // M5's decoration door, no new geometry — and D5:
-                       // every view of the document paints the same marks.
+    applyServerDiagnostics(reg->views, decoded,
+                           reg->publishedLabels); // GATE 7 car P: bucket
+                                                  // replacement, per label —
+                                                  // and D5: every view of
+                                                  // the document
                        // The fed bit is NOT turned here: push-published
                        // marks are the SERVER's own trail — the pre-C5
                        // stance that a close never wipes them stands
@@ -2806,8 +2842,8 @@ void LspHub::requestPullDiagsNow(const QString& uri)
                     {QStringLiteral("identifier"), QStringLiteral("qmn")}},
         [this, uri](const qmn::protocol::RpcClient::Reply& reply) {
             auto hit = pulls_.find(uri);
-            auto reg2 = registrations_.constFind(uri);
-            if (hit == pulls_.end() || reg2 == registrations_.constEnd()
+            auto reg2 = registrations_.find(uri); // GATE 7 car P: non-const
+            if (hit == pulls_.end() || reg2 == registrations_.end()
                 || !reg2->editor || !reg2->editor->document())
                 return; // canceled with the registration: nothing to paint
             PullDiagFeed* feedNow = hit->second.get();
@@ -2839,9 +2875,11 @@ void LspHub::requestPullDiagsNow(const QString& uri)
                 feedNow->refused = true;
                 if (feedNow->fed) {
                     feedNow->fed = false;
-                    paintAll(reg2->views,
-                             &qmn::view::CodeEditor::setDiagnostics,
-                             QVector<qmn::view::CodeEditor::Diagnostic>{});
+                    applyServerDiagnostics(
+                        reg2->views,
+                        QVector<qmn::view::CodeEditor::Diagnostic>{},
+                        reg2->publishedLabels); // GATE 7 car P: only the
+                                                // hub's own labels clear
                     // whole-set door: empty clears — every view (D5)
                 }
                 return;
@@ -2876,8 +2914,10 @@ void LspHub::requestPullDiagsNow(const QString& uri)
                 = decodeDiagnosticItems(
                     report.value(QStringLiteral("items")).toArray(),
                     nowSyncer->mirrorText(), nowSyncer->encoding());
-            paintAll(reg2->views, &qmn::view::CodeEditor::setDiagnostics,
-                     decoded); // the SAME door the push route
+            applyServerDiagnostics(reg2->views, decoded,
+                                   reg2->publishedLabels); // the SAME
+                                                          // grouping the
+                                                          // push route
                                // paints — one decoder, one door, and D5:
                                // every view of the document
             feedNow->fed = true; // THE PULL GENERATION IS THE DOOR'S LAST
@@ -2898,16 +2938,18 @@ void LspHub::requestPullDiagsNow(const QString& uri)
 // again the moment the pull authority dies.)
 void LspHub::stopPullFeeds(const QString& specName)
 {
-    for (auto it = registrations_.constBegin();
-         it != registrations_.constEnd(); ++it) {
+    for (auto it = registrations_.begin(); it != registrations_.end(); ++it) {
+        // GATE 7 car P: non-const walk — the label bookkeeping is updated
+        // with the clear (the const walk predates the per-bucket door).
         if (it->specName != specName || !it->editor)
             continue;
         auto pit = pulls_.find(it.key());
         if (pit == pulls_.end() || !pit->second->fed)
             continue;
         pit->second->fed = false;
-        paintAll(it->views, &qmn::view::CodeEditor::setDiagnostics,
-                 QVector<qmn::view::CodeEditor::Diagnostic>{}); // D5: every
+        applyServerDiagnostics(it->views,
+                               QVector<qmn::view::CodeEditor::Diagnostic>{},
+                               it->publishedLabels); // D5: every
                                                                 // view
     }
 }

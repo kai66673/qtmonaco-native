@@ -1125,6 +1125,16 @@ void IdeWindow::addEditorTab(const QString& path, const QString& text)
     // the settings door and at the session door (U2-3/U2-4), never on a timer.
     editor->document()->markSaved();
 
+    // GATE 7 car P (the owner's RULE A in app vocabulary): the gutter face
+    // ranks the SOURCE first — the build's marks outrank the debugger's,
+    // which outrank every language server's (an unlisted label shares one
+    // last rank); severity orders inside one source. The labels are the
+    // buckets' names: "qmn-tasks" is the app's own tag, "dap" is the
+    // shelf's bucket label (DapHub stamps it) — a third producer joins the
+    // rank list here or simply lands last, which is the honest default.
+    editor->setDiagnosticSourcePriority(
+        {QString::fromLatin1(kTaskSourceTag), QStringLiteral("dap")});
+
     CodeEditor* raw = editor.release(); // the tab owns it from here
 
     // GATE 5 car U2 machine U2-3: every new tab rides the window's TEMPLATE, applied
@@ -4224,15 +4234,12 @@ void IdeWindow::mergeTaskDiagnostics(CodeEditor* editor, const QString& path)
         diag.source = QString::fromLatin1(kTaskSourceTag); // the tag IS the
         mine.append(diag);                                 // producer identity
     }
-    QVector<CodeEditor::Diagnostic> merged;
-    const QVector<CodeEditor::Diagnostic> current = editor->diagnostics();
-    merged.reserve(current.size() + mine.size());
-    for (const CodeEditor::Diagnostic& diag : current)
-        if (diag.source != QLatin1String(kTaskSourceTag))
-            merged.append(diag);
-    merged.append(mine);
-    editor->setDiagnostics(merged); // M5 door (3) — the view sorts, the app
-}                                  // never re-sorts behind its back
+    // GATE 7 car P: the task feed REPLACES ITS OWN BUCKET in the view (was:
+    // read-merge-restore over the whole list — the app had to dodge foreign
+    // producers because the view stored one shared list; it no longer does).
+    editor->setDiagnosticsForSource(QString::fromLatin1(kTaskSourceTag),
+                                    mine); // the view sorts, the app
+}                                          // never re-sorts behind its back
 
 void IdeWindow::clearProblemFeed(const QString& why)
 {
@@ -4240,24 +4247,11 @@ void IdeWindow::clearProblemFeed(const QString& why)
         CodeEditor* editor = editorAt(i);
         if (!editor)
             continue;
-        const QVector<CodeEditor::Diagnostic> current = editor->diagnostics();
-        bool tagged = false;
-        for (const CodeEditor::Diagnostic& diag : current) {
-            if (diag.source == QLatin1String(kTaskSourceTag)) {
-                tagged = true;
-                break;
-            }
-        }
-        if (!tagged)
-            continue;
-        // The RESTORE half (the shelf's own posture): taking OUR feed away
-        // puts back exactly what the tag did not own — a stopped or re-run
-        // task never erases another producer's marks.
-        QVector<CodeEditor::Diagnostic> kept;
-        for (const CodeEditor::Diagnostic& diag : current)
-            if (diag.source != QLatin1String(kTaskSourceTag))
-                kept.append(diag);
-        editor->setDiagnostics(kept);
+        // The RESTORE half (GATE 7 car P): retiring OUR bucket touches no other
+        // producer's marks (was: the read-keep-replace walk, which needed the
+        // tag scan to know whether it owned anything).
+        editor->setDiagnosticsForSource(QString::fromLatin1(kTaskSourceTag),
+                                        {});
     }
     problems_.clear();
     problemSkipped_ = 0;
