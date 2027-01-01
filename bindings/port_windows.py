@@ -25,8 +25,61 @@ import shutil
 import subprocess
 import sys
 import sysconfig
+import tarfile
 import tempfile
+import urllib.request
 from pathlib import Path
+
+
+# THE PARSE MUST EAT THE ERA IT SHIPS WITH (CAR WIN third finding,
+# corrected twice against the real runner logs - the full record is
+# PLAN's WIN-1 findings block):
+#   (1) WRONG, corrected 2027-01-02: "the generator's always-on
+#       -fdelayed-template-parsing makes the MSVC-STL static_asserts
+#       fire at parse time". The cancel flag reached the parse command
+#       line (visible in the log's cmd[...] line) and the wall did NOT
+#       change. The flag is gone.
+#   (2) THE WALL, read off the failing lines: the runner's MSVC
+#       (VS 17.14, STL 14.44.35207) added conformance asserts INSIDE
+#       the standard headers - non-dependent static_assert(false)
+#       wordings (N4950 declval / N4971 variant+tuple / N4993
+#       optional). Microsoft's own frontend tolerates them; the 2023
+#       libclang inside the 6.7.3 generator rejects them at parse
+#       time. 6.7.3 wheels were built against headers WITHOUT them:
+#       measured 0 wording hits in microsoft/STL tag vs-2022-17.6,
+#       62 in vs-2022-17.14. Fix: shadow the auto-detected MSVC
+#       include chain with that era's stl/inc (user -I always precede
+#       the system dirs clang probes). The image name never pinned
+#       this - clang probes the newest installed toolset regardless -
+#       so the pin moves to the header set the PARSE reads.
+STL_ERA_TAG = "vs-2022-17.6"
+
+
+def stl_era_inc(repo: Path) -> Path:
+    root = repo / "_stl67"
+    inc = next(iter(root.glob("*/stl/inc")), None) if root.exists() else None
+    if inc is None:
+        url = (f"https://github.com/microsoft/STL/archive/refs/tags/"
+               f"{STL_ERA_TAG}.tar.gz")
+        tar = root.with_suffix(".tar.gz")
+        tar.parent.mkdir(exist_ok=True)
+        urllib.request.urlretrieve(url, tar)
+        with tarfile.open(tar) as tf:
+            tf.extractall(root)
+        inc = next(iter(root.glob("*/stl/inc")), None)
+    if inc is None or not (inc / "variant").exists():
+        raise SystemExit(f"FATAL: STL era headers ({STL_ERA_TAG}) missing "
+                         f"under {root} - the era shadow never landed")
+    # THE ERA GUARD: the pin is only real if the fetched headers lack
+    # the exact wordings that broke the 14.44 parse. A retag to a newer
+    # era SHOUTS here instead of reintroducing the silent wall.
+    for h in ("variant", "tuple", "optional", "type_traits"):
+        text = (inc / h).read_text(encoding="utf-8", errors="replace")
+        if any(w in text for w in ("N4971", "N4950", "N4993")):
+            raise SystemExit(f"FATAL: STL <{h}> of {STL_ERA_TAG} carries "
+                             "the conformance-assert wording - the era "
+                             "pin lost its teeth")
+    return inc
 
 
 def sh(args, cwd=None, env=None):
@@ -84,23 +137,31 @@ def main() -> None:
     gen.mkdir()
     exe = sp / "shiboken6_generator" / ("shiboken6.exe" if os.name == "nt"
                                         else "shiboken6")
-    # THE WINDOWS RUNS' THIRD FINDING, chased to the generator's own
-    # source (pyside-setup 6.7.3, ApiExtractor/clangparser/
-    # compilersupport.cpp): for the MSVC compiler the generator ALWAYS
-    # adds "-fdelayed-template-parsing" to clang - and under delayed
-    # template parsing the NON-dependent static_asserts inside MSVC
-    # STL's <variant>/<tuple> (behind Qt's qglobal.h -> qtypeinfo.h)
-    # fire at PARSE time instead of at instantiation, which is the wall
-    # of "requires T to occur exactly once in Types" errors no header
-    # of ours can cause or dodge. The same source shows the door:
-    # --clang-option=... args are appended AFTER the built-in ones, so
-    # one cancel flag wins (last -f flag wins in clang). Linux never
-    # sees this flag (its compiler branch adds none) - the whole face
-    # is MSVC's, hence the platform gate. Verified on the real 6.7.3
-    # generator: it accepts the option and parses clean under
-    # --compiler=msvc with it present.
-    clang_flags = (["--clang-option=-fno-delayed-template-parsing"]
-                   if os.name == "nt" else [])
+    # THE ERA SHADOW (Windows only - the Linux pipeline reads libstdc++
+    # headers, which carry none of these asserts; the control that
+    # proves it: emulating --compiler=msvc on Linux does NOT reproduce
+    # the wall). User -I dirs precede every auto-detected MSVC/SDK
+    # system dir, so <variant>/<tuple>/<optional>/<type_traits> all
+    # resolve to the era set; vcruntime/ucrt stay the runner's own.
+    era_includes = []
+    if os.name == "nt":
+        era_includes = [f"-I{stl_era_inc(repo)}"]
+    # THE BUILTIN-HEADER WARNING, named at the site (runner log line 1,
+    # 2027-01-02): "Unable to locate Clang's built-in include directory"
+    # - structural on Windows: the generator wheel's include/ carries
+    # ONLY shiboken's own headers (audited), and the Linux log has zero
+    # such warnings. The windows-2022 images ship LLVM (toolset json),
+    # so point the generator at it; where LLVM is absent this stays a
+    # loud NOTE, not a fake silence.
+    gen_env = dict(os.environ)
+    llvm = Path(r"C:\Program Files\LLVM")
+    if os.name == "nt":
+        if llvm.exists():
+            gen_env["LLVM_INSTALL_DIR"] = str(llvm)
+            gen_env["CLANG_INSTALL_DIR"] = str(llvm)
+        else:
+            print("NOTE: no LLVM at C:/Program Files/LLVM - the clang "
+                  "builtin-include warning will stand; watch it in the log")
     sh([exe,
         "--generator-set=shiboken",
         "--enable-parent-ctor-heuristic",
@@ -108,7 +169,7 @@ def main() -> None:
         "--use-isnull-as-nb_nonzero",
         "--avoid-protected-hack",
         "--enable-pyside-extensions",
-        *clang_flags,
+        *era_includes,
         f"-I{repo / 'bindings'}", f"-T{repo / 'bindings'}",
         f"-I{qt / 'include'}", f"-I{qt / 'include/QtWidgets'}",
         f"-I{qt / 'include/QtGui'}", f"-I{qt / 'include/QtCore'}",
@@ -116,7 +177,7 @@ def main() -> None:
         f"-T{sp / 'PySide6/typesystems'}",
         f"--output-directory={gen}",
         *[repo / h for h in headers],
-        repo / "bindings/typesystem_qmn.xml"])
+        repo / "bindings/typesystem_qmn.xml"], env=gen_env)
     # WHERE THE REJECTED LOG ACTUALLY LANDS (measured on the real 6.7
     # generator): shiboken writes mjb_rejected_functions.log into the
     # CURRENT DIRECTORY, not the --output-directory - the first probe

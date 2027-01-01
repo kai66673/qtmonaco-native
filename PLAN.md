@@ -5932,26 +5932,47 @@ right, the GENERATOR ITSELF failed — not in our headers but inside
 `qtypeinfo.h` → `<variant>`). THE READING AT THE TIME — an era mismatch,
 pin `windows-2022` — WAS HALF RIGHT AND IS CORRECTED HERE: the VS-2022
 run (MSVC STL 14.44) WALL-NARROWED but did not clear — the same asserts
-stand in `<variant>`/`<tuple>`. THE REAL MECHANISM, CHASED TO THE
+stand in `<variant>`/`<tuple>`. THE MECHANISM WAS CHASED TO THE
 GENERATOR'S OWN SOURCE (a 6.7.3 sources clone, `ApiExtractor/
-clangparser/compilersupport.cpp` + `apiextractor.cpp` + `clangparser.cpp`):
-for the MSVC compiler the generator ALWAYS adds `-fdelayed-template-parsing`
-(clang's emulation of Microsoft's parse model), and under DELAYED
-template parsing the NON-dependent `static_assert`s inside MSVC STL's
-template functions fire at PARSE time instead of at instantiation —
-which is exactly the "requires T to occur exactly once in Types" wall,
-and no header of ours can cause or dodge it. Linux never adds the flag
-(its compiler branch appends none) AND carries a different STL, which is
-why the same generator parses clean there; a control proved the STL half
-too: emulating `--compiler=msvc` ON LINUX (flag present, libstdc++
-headers) reproduces NOTHING — the wall is MSVC-STL's face, not the
-emulation switch's. THE DOOR IS IN THE SAME SOURCE: `--clang-option=…`
-args are appended AFTER the built-in ones (clang: last flag wins), so
-the Windows driver passes `--clang-option=-fno-delayed-template-parsing`
-(gated to Windows; verified accepted by the real 6.7.3 generator).
-THE ERA LAW STANDS NARROWER THAN FIRST WRITTEN: the machine's compiler
-era matters for the COMPILE, but the generator's parse wall was a FLAG,
-not an era — record the correction, not the guess. A SIDE FINDING THE
+clangparser/compilersupport.cpp`: for MSVC the generator ALWAYS adds
+`-fdelayed-template-parsing`; `--clang-option=…` args append AFTER the
+built-ins) AND THAT CHASE WAS ALSO WRONG — THE FOURTH RUN PROVED IT:
+the cancel flag `--clang-option=-fno-delayed-template-parsing` reached
+the parse command line (visible in the log's `cmd[20]=…` line, after
+the built-in `-fdelayed-template-parsing`) and THE WALL DID NOT CHANGE,
+one assert for one assert. THE FLAG IS GONE from the driver; the
+corrected reading comes from the FAILING HEADERS THEMSELVES (fetched
+from microsoft/STL, and the runner's MSVC line names the exact build
+14.44.35207): STL 14.44 carries the C++23-conformance wordings
+`N4950 [declval]/2` / `N4971 [variant.get]` / `N4993 [optional.swap]`
+as `static_assert(false)`-style constructs INSIDE the standard headers
+(`holds_alternative` puts one in the `else` of an `if constexpr`;
+`declval`'s body IS one), which Microsoft's frontend tolerates but the
+2023-vintage libclang inside the 6.7.3 generator rejects at parse time.
+THE ERA MEASUREMENT, pinned as data: the microsoft/STL tag
+`vs-2022-17.6` (the era 6.7.3 wheels shipped in) greps ZERO of the
+three markers across `variant`/`tuple`/`optional`/`type_traits`;
+`vs-2022-17.14` greps 62. THE FIX IS THE ERA AT THE PARSE LEVEL: the
+Windows driver fetches the tag archive and PREPENDS its `stl/inc` as a
+user `-I` — user `-I` dirs always precede the auto-detected MSVC/SDK
+system dirs, so the standard-header chain resolves to the era set while
+vcruntime/ucrt stay the runner's own (the real `cl.exe` COMPILE never
+sees the shadow). THE PIN IS SELF-CHECKING: `stl_era_inc` refuses any
+fetched set that carries the three markers ("the era pin lost its
+teeth") — TWO CONTROLS measured 2027-01-02: C-W1 the real fetch+guard
+on vs-2022-17.6 lands clean; C-W2 a fixture copy with `N4971` planted
+into `<variant>` makes the guard SHOUT. THE ERA LAW ITSELF SURVIVES,
+now sharper: `windows-2022` stays useful for the COMPILE, but an image
+name never pinned this wall — clang PROBES the newest installed
+toolset regardless of the image — the pin had to move to the header
+set the parse reads. THE LOG'S FIRST LINE, ITS OWN FINDING: `Unable to
+locate Clang's built-in include directory … This may lead to parse
+errors` — structural on Windows: the generator wheel's `include/` was
+audited to carry ONLY shiboken's own headers (no clang resource
+headers; the Linux port log carries ZERO such warnings), and
+windows-2022 images DO ship LLVM (toolset json), so the driver now
+points `LLVM_INSTALL_DIR`/`CLANG_INSTALL_DIR` at `C:\Program
+Files\LLVM`, with a loud NOTE where LLVM is absent — no fake silence. A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines
 were reading a path that never existed and printing `0` (the silent-zero
@@ -5965,12 +5986,37 @@ text, which silently closes the shell quoting — the pipeline died on a
 syntax error, caught by `bash -n` BEFORE any run. Law for this file:
 comments inside these single-quoted run blocks carry NO apostrophes.
 A CONFIRMED FINDING ON THE TWO OLD FAILING LEGS (reproduced, not
-guessed): the `ubuntu` job's image (ubuntu-24.04) ships Qt 6.4.2 through
-apt while the project floor is `find_package(Qt6 6.6 REQUIRED)` — the
-Configure step refuses LEGALLY, a CI-image rot class, fixed by moving
-the leg to an image whose Qt meets the floor. The `arch` leg's shape
-(test failures, exit 8) is being reproduced in an archlinux container to
-name its failures instead of guessing them.
+guessed, 2027-01-01/02): the `ubuntu` job's image (ubuntu-24.04) ships
+Qt 6.4.2 through apt while the project floor is `find_package(Qt6 6.6
+REQUIRED)` — the Configure step refuses LEGALLY, a CI-image rot class;
+the leg moved to ubuntu-26.04 (Qt 6.10.2, candidate measured). The
+`arch` leg's shape was ALSO named by reproduction, in three layers:
+(a) the bare `archlinux:latest` container carries NO FONTS, and the
+codeeditor leg is pixel-numeric — 14 failures; (b) the font SET is a
+contract, not cosmetics: the W1 emoji pins ride the font engine's
+FALLBACK chain, so the job now installs dejavu + noto + noto-cjk +
+NOTO-FONTS-EMOJI (leg-by-leg: 14 → 5 failures, the emoji font closed
+the W1 family pins; the same law the wheel image carries as
+dejavu-sans-mono-fonts); forcing a fontconfig `prefer` alias for
+monospace made arch WORSE (5 → 7) and was NOT taken — the pins ride
+whatever the image resolves, only the font PRESENCE is pinned; (c) one
+`tst_lsp` slot (`lspStderrAndProtocolChannelsStaySeparate`) fails on
+Qt ≥ 6.10 only: Qt prints a four-line "Detected locale C" warning to
+STDERR at startup when the environment is not UTF-8 (measured on
+ubuntu 26.04, Qt 6.10.2; a bare `fakeserver stderr` run prints the
+marker at line 5, proving the warning is the child's own startup
+voice) — and the slot COUNTS stderr lines. The fix rides the I5
+environment law — the test that counts a channel owns the environment
+that channel rides: `tst_lsp.cpp` pins `LC_ALL`/`LANG=C.UTF-8` once
+before QApplication and any spawn (host green, ubuntu 26.04 green).
+WHAT STAYS OPEN AND NAMED: the pixel probes still fail SINGLETONS on
+the two distro legs (arch: 4 with the font set; ubuntu 26.04: 11 —
+they shift with the resolved font AND the Qt version; the host and the
+pinned wheel image run them green). Test-portability across fonts and
+Qt versions is NOT this gate's work — it is a named open item, and the
+`qmn-binding:0-new` image ran 8/10 (codeeditor + ide failing there too,
+a Rocky-9 font face, so "the pinned image" is NOT a drop-in CI answer
+without work).
 
 **LAWS THAT RIDE:** one CAR = one close = one version move (the `+qt67`
 local segment is an IDENTITY tag, not a package bump — the two package

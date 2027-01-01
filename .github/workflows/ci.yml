@@ -15,12 +15,14 @@ jobs:
       - name: Install dependencies
         run: |
           pacman -Syu --noconfirm --needed cmake ninja git gcc qt6-base \
-            fontconfig ttf-dejavu noto-fonts noto-fonts-cjk
-          # Fonts are LOAD-BEARING, not cosmetics: the codeeditor leg is
-          # pixel-numeric, and a font-less archlinux container resolves
-          # "monospace"/CJK to nothing and fails 14 ink/cell tests (the
-          # same law the wheel image carries as dejavu-sans-mono-fonts).
-          # Found by reproducing the leg in archlinux:latest 2027-01-01.
+            fontconfig ttf-dejavu noto-fonts noto-fonts-cjk noto-fonts-emoji
+          # Fonts are LOAD-BEARING, not cosmetics, and the EMOJI font is
+          # part of the contract: the codeeditor leg is pixel-numeric and
+          # the W1 emoji pins (a ZWJ family owns exactly 2 cells) read the
+          # font engine's FALLBACK chain. A font-less archlinux container
+          # failed 14 tests; with dejavu/noto 10; adding noto-fonts-emoji
+          # closed 10 more (measured leg-by-leg 2027-01-01-02). Same law
+          # the wheel image carries as dejavu-sans-mono-fonts.
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
@@ -65,10 +67,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             cmake ninja-build libgl1-mesa-dev libxkbcommon0 qt6-base-dev \
-            fontconfig fonts-dejavu-core fonts-dejavu-mono fonts-noto-cjk
+            fontconfig fonts-dejavu-core fonts-dejavu-mono fonts-noto-cjk \
+            fonts-noto-color-emoji
           # Same law as the arch leg and the wheel image: the pixel-numeric
-          # tests need a real monospace + CJK fonts; bare runner images
-          # may not carry them.
+          # tests ride the font engine's fallback chain, and the W1 emoji
+          # pins need a REAL emoji font (measured on the leg reproductions,
+          # 2027-01-01/02).
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build

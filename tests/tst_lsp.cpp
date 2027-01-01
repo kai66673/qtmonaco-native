@@ -158,6 +158,27 @@ QJsonObject peerResponse(qint64 id, const QJsonValue& result)
 }
 
 // ------------------------------------------------------------ M2 harness
+// THE SPAWN-ENVIRONMENT PIN (measured at the ubuntu-26.04 CI leg, Qt
+// 6.10.2, 2027-01-02): a Qt >= 6.10 program whose environment is not
+// UTF-8 prints a FOUR-line "Detected locale C" warning to STDERR at
+// startup - and every fakeserver spawn inherits this test's environment,
+// so the warning lands on the transport's stderr channel and inflates
+// its line count (lspStderrAndProtocolChannelsStaySeparate counted 5
+// where the protocol says 1). The test that counts a channel owns the
+// environment that channel rides (the I5 environment law): pin the
+// locale to C.UTF-8 once, before QApplication and before any spawn,
+// on EVERY image - glibc on both CI legs carries it, and the host was
+// already UTF-8 so nothing there moves.
+namespace {
+struct PinSpawnLocale {
+    PinSpawnLocale()
+    {
+        qputenv("LC_ALL", "C.UTF-8");
+        qputenv("LANG", "C.UTF-8");
+    }
+} g_pinSpawnLocale;
+} // namespace
+
 // LspClient + the fakeserver factory: the factory counts spawns (the
 // restart-budget oracle) and records each process's exit code at its
 // closed() (the exit code is the fakeserver's wire-side verdict; recording

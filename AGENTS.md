@@ -51,17 +51,32 @@ branches + the psapi twin of the one-Qt legs; the Linux port67 pipeline
 re-ran green after the shared refactor); **THE OWNER PUSHED 2027-01-01
 (main + tags v1.24.0/v1.25.0/v1.26.0) AND THE WINDOWS JOB IS LIVE** —
 THREE findings from the real runs, all fixed at the site: the two-level
-Qt-root nesting; the MSVC-STL parse wall whose REAL mechanism is the
-generator's own always-on `-fdelayed-template-parsing` under MSVC
-(cancelled by `--clang-option=-fno-delayed-template-parsing`, chased to
-the 6.7.3 generator source — the earlier `windows-2022` era-pinning is
-KEPT but named HALF RIGHT in PLAN); and both pipelines' rejected-log
-path reading a never-existing file and printing 0 (silent-zero, fixed
-to search the real places). THE GREEN WINDOWS WHEEL RUN IS STILL THE
-OPEN WITNESS (a named absence until a run goes green end-to-end); the
-OWNER-ACT PREREQUISITE: GitHub CI sees only pushed state and main is
-ahead locally — the push is the owner's; the gate adds NO public C++/wheel
-surface — its deliverable is WHEELS, the feature half is already shipped.
+Qt-root nesting; the MSVC-STL parse wall — its mechanism was chased
+TWICE and the first chase was WRONG (the "always-on
+`-fdelayed-template-parsing`" theory died when the cancel flag reached
+the real parse command line and the wall did not move; the flag is
+gone), the TRUE face is the STL headers themselves: STL **14.44**
+ships `static_assert(false)`-style conformance constructs
+(N4950/N4971/N4993) that the 2023 libclang in the 6.7.3 generator
+rejects at parse time (measured era grep: 0 markers in microsoft/STL
+tag `vs-2022-17.6`, 62 in `vs-2022-17.14`) — the fix is the ERA AT THE
+PARSE LEVEL: the driver fetches the 17.6-era `stl/inc` and prepends it
+as a user `-I` ahead of clang's auto-detected MSVC dirs, behind a
+self-checking era guard (two controls, C-W1 clean fetch + C-W2 planted
+marker SHOUTS; the `windows-2022` image-pinning stays for the COMPILE
+but is named in PLAN as never able to pin a PARSE, clang probes the
+newest toolset regardless), and the runner log's line-1 warning
+"Unable to locate Clang's built-in include directory" is structural
+(the Windows generator wheel carries no clang resource headers, audited;
+Linux log zero such warnings) so the driver pins `LLVM_INSTALL_DIR`/
+`CLANG_INSTALL_DIR` to the image's LLVM; and both pipelines'
+rejected-log path reading a never-existing file and printing 0
+(silent-zero, fixed to search the real places). THE GREEN WINDOWS
+WHEEL RUN IS STILL THE OPEN WITNESS (a named absence until a run goes
+green end-to-end); the OWNER-ACT PREREQUISITE: GitHub CI sees only
+pushed state and main is ahead locally — the push is the owner's; the
+gate adds NO public C++/wheel surface — its deliverable is WHEELS, the
+feature half is already shipped.
 BEFORE IT: GATE 7 CLOSED 2027-01-01 AT v1.26.0 BY
 OWNER DECISION (asked at CAR M's close, answered the same day — no fourth
 car; the CLOSED banner rides the top of `PLAN.md`'s GATE 7 section): CAR S CLOSED at 1.24.0 — the ELEVENTH feature door
