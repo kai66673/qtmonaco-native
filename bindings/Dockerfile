@@ -27,6 +27,20 @@
 # interface, which nothing would satisfy at runtime.
 FROM rockylinux:9
 
+# Port-profile pins (GATE 8 CAR L67): the DEFAULTS below are the shipped
+# 6.12 line and keep it byte-for-byte; a port build passes the 6.7.3
+# values (see build_in_container.sh --wheel-port67). The two layouts
+# differ: 6.12's desktop build is one package dir with a RHEL 9.6 base,
+# 6.7.3's lives under qt6_673/qt.qt6.673.linux_gcc_64 with a RHEL 8.8
+# base (measured 2027-01-01 at the CAR L67 opening). The ICU archive
+# name is IDENTICAL for both lines (icu-linux-Rhel8.6-x86_64) - the
+# probe found the same file, so it stays a literal.
+ARG PYQT_PIN=6.12.0
+ARG QTV=6.12.0
+ARG QT_REV=6.12.0-0-202609280346
+ARG QT_BASE=https://mirror.yandex.ru/mirrors/qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6120/qt6_6120/qt.qt6.6120.linux_gcc_64
+ARG QTBASE_ARCHIVE=qtbase-Linux-RHEL_9_6-GCC-Linux-RHEL_9_6-X86_64
+
 RUN dnf -y install \
         python3.11 python3.11-pip python3.11-devel \
         clang-libs libxslt \
@@ -48,30 +62,46 @@ ENV VIRTUAL_ENV=/opt/venv
 RUN python3.11 -m venv /opt/venv && \
     /opt/venv/bin/pip install --no-cache-dir --upgrade pip && \
     /opt/venv/bin/pip install --no-cache-dir \
-        "PySide6-Essentials==6.12.0" \
-        "shiboken6_generator==6.12.0" \
+        "PySide6-Essentials==${PYQT_PIN}" \
+        "shiboken6_generator==${PYQT_PIN}" \
         py7zr scikit-build-core ninja cmake \
         auditwheel patchelf
 
-# Qt 6.12.0 headers, moc, CMake configs and runtime libs.
+# Qt headers, moc, CMake configs and runtime libs (the Qt matching
+# PYQT_PIN). Unpacked under /opt/Qt/<ver>/gcc_64 and exposed as
+# /opt/Qt/current, so ENV never needs version expansion.
 # mirror.yandex.ru/mirrors/qt.io measured 0.32s from inside the container
 # (ftp.fau.de/qtproject 0.40s also works; download.qt.io times out here).
 RUN set -eux; \
-    mkdir -p /opt/Qt/6.12.0/gcc_64/lib; \
+    mkdir -p /opt/Qt/${QTV}/gcc_64/lib; \
     cd /tmp; \
-    base=https://mirror.yandex.ru/mirrors/qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6120/qt6_6120/qt.qt6.6120.linux_gcc_64; \
-    rev=6.12.0-0-202609280346; \
-    for a in qtbase-Linux-RHEL_9_6-GCC-Linux-RHEL_9_6-X86_64 icu-linux-Rhel8.6-x86_64; do \
-        curl -fL -o "$a.7z" "$base/$rev$a.7z"; \
-        curl -fsSL -o "$a.7z.sha1" "$base/$rev$a.7z.sha1"; \
+    for a in "$QTBASE_ARCHIVE" icu-linux-Rhel8.6-x86_64; do \
+        curl -fL -o "$a.7z" "$QT_BASE/$QT_REV$a.7z"; \
+        curl -fsSL -o "$a.7z.sha1" "$QT_BASE/$QT_REV$a.7z.sha1"; \
         echo "$(cat "$a.7z.sha1")  $a.7z" | sha1sum --check; \
     done; \
-    /opt/venv/bin/python -m py7zr x qtbase-Linux-RHEL_9_6-GCC-Linux-RHEL_9_6-X86_64.7z \
-        /opt/Qt/6.12.0/gcc_64; \
-    /opt/venv/bin/python -m py7zr x icu-linux-Rhel8.6-x86_64.7z /opt/Qt/6.12.0/gcc_64/lib; \
-    rm -f /tmp/*.7z /tmp/*.sha1
+    /opt/venv/bin/python -m py7zr x "$QTBASE_ARCHIVE.7z" /opt/Qt/${QTV}/gcc_64; \
+    # The two profiles' archives extract differently (measured at CAR
+    # L67): 6.12's single-package archive lands FLAT under the target
+    # dir; 6.7.3's qtbase carries its own <ver>/gcc_64 path and ends up
+    # DOUBLE-NESTED. Find the real root, then ICU joins ITS lib.
+    QROOT=/opt/Qt/${QTV}/gcc_64; \
+    if [ -d "/opt/Qt/${QTV}/gcc_64/${QTV}/gcc_64" ]; then \
+        QROOT=/opt/Qt/${QTV}/gcc_64/${QTV}/gcc_64; \
+    fi; \
+    # The ICU archive carries its own layout too (measured at CAR L67:
+    # the 6.7.3 line's icu file nests 6.7.3/gcc_64/lib/ INSIDE the target;
+    # 6.12's extracted flat). Extract to scratch, find the directory that
+    # actually holds libicudata, move the libraries into the Qt lib dir.
+    mkdir -p /tmp/icux; \
+    /opt/venv/bin/python -m py7zr x icu-linux-Rhel8.6-x86_64.7z /tmp/icux; \
+    ICUDIR=$(dirname "$(find /tmp/icux -name 'libicudata.so.*' ! -type l | head -1)"); \
+    test -n "$ICUDIR"; \
+    mv "$ICUDIR"/libicu* "$QROOT/lib/"; \
+    ln -s "$QROOT" /opt/Qt/current; \
+    rm -rf /tmp/*.7z /tmp/*.sha1 /tmp/icux
 
-ENV QTDIR=/opt/Qt/6.12.0/gcc_64
+ENV QTDIR=/opt/Qt/current
 # The wheel's libclang is statically linked but has no built-in resource dir of
 # its own; clang-libs provides /usr/lib/clang/<ver>/include (stddef.h etc.), and
 # CLANG_INSTALL_DIR is the first location the generator checks.

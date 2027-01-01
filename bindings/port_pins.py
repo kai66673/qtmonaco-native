@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""GATE 8 (CAR L67): rewrite the packaging pins of a COPY of the repo for a
+port-profile wheel (e.g. PySide6/Qt 6.7.3), and - with --regen-list -
+rewrite the hand-written `_generated` TU list of bindings/CMakeLists.txt
+from the generator's OWN file list.
+
+Why a copy: the repo's own literals are the shipped 6.12 line (the two
+version pins, the ~= runtime dep, the auditwheel-exclude SONAMEs); a port
+build must not move them (GATE 8's opening law: "the 6.7 wheel is built
+from a COPY, the repo pins stay 6.12" - the mutation-harness law paid
+twice in GATE 6/7: mutate copies, never the tree with the work in it).
+
+Why --regen-list exists: the hand-written TU list is correct for the 6.8+
+generators (smart enums ride inside the owner class's TU - the I5
+record); a 6.7 generator may emit a different set, and a wrong list is
+the 1.7.0 silent-drift class (configures clean, compiles nothing, dies
+at import with an undefined symbol). The generator's own output is the
+truth; the diff against the written list is PRINTED, never swallowed.
+
+Usage:
+  port_pins.py <copy_dir> <from_series> <to_pin> <tag> [--regen-list <gen_dir>]
+e.g.
+  port_pins.py /tmp/port67 6.12 6.7.3 qt67 --regen-list /tmp/gen67
+
+Every replacement asserts its exact hit count - a silent zero is the
+class of nothing this project refuses. Exit nonzero on any miss.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+
+def replace_exactly(text: str, old: str, new: str, count: int, what: str) -> str:
+    found = text.count(old)
+    if found != count:
+        raise SystemExit(f"FATAL: {what}: expected {count} occurrence(s) of "
+                         f"{old!r}, found {found}")
+    return text.replace(old, new)
+
+
+def patch_cmake_floor(copy_dir: Path, from_series: str, to_pin: str) -> None:
+    """bindings/CMakeLists.txt carries find_package(Qt6 6.12 ...) - the
+    floor matching the shipped PySide6's Qt. The root project's floor is
+    6.6 (unchanged); only the bindings copy re-pins to the port series.
+    (Found at the CAR L67 opening audit: the wheel build would die in
+    configure on 6.7.3 headers without this.)"""
+    path = copy_dir / "bindings" / "CMakeLists.txt"
+    text = path.read_text()
+    to_series = ".".join(to_pin.split(".")[:2])
+    text = replace_exactly(
+        text, f"find_package(Qt6 {from_series} REQUIRED",
+        f"find_package(Qt6 {to_series} REQUIRED", 1, "bindings Qt floor")
+    path.write_text(text)
+    print(f"bindings/CMakeLists.txt Qt floor: {from_series} -> {to_series}")
+
+
+def patch_port_cmake(copy_dir: Path, from_series: str, to_pin: str) -> None:
+    """THE 6.7.x FACT THAT DECIDED THIS (measured at CAR L67): the
+    PySide6/shiboken6/shiboken6_generator 6.7.x wheels ship ZERO CMake
+    package files (the 6.12 wheels carry lib/cmake/...) - find_package
+    dies in configure. The repo's bindings/portcmake/ templates are the
+    minimal synthesized configs (targets + the two SHIBOKEN_* variables
+    + PYSIDE_TYPESYSTEMS + the 6.12 macro copied byte-for-byte); copy
+    them into <copy>/portcmake/cmake/<Package>/ with the live venv paths
+    substituted, and make the copy's bindings/CMakeLists.txt find them.
+
+    The 6.7.x include layout also differs: PySide6/include/QtCore, not
+    the include/PySide6/QtCore nesting the shipped CMakeLists uses -
+    rewrite the three sites in the copy (never in the repo)."""
+    import sysconfig
+
+    to_series = ".".join(to_pin.split(".")[:2])
+    site_packages = Path(sysconfig.get_paths()["purelib"])
+    py_include = Path(sysconfig.get_paths()["include"])
+
+    templates = copy_dir / "bindings" / "portcmake"
+    # find_package searches <prefix>/lib*/cmake/<Name>*/ - a bare
+    # <prefix>/cmake/<Name> is NOT on that list (measured: the first
+    # --wheel-port67 configure still missed the synthesized files).
+    dest_root = copy_dir / "portcmake" / "lib" / "cmake"
+    copied = 0
+    for src in templates.rglob("*.cmake"):
+        text = src.read_text()
+        text = text.replace("__SITE_PACKAGES__", str(site_packages))
+        text = text.replace("__PY_INCLUDE__", str(py_include))
+        # The versioned .so names follow the pin series (6.7 -> .so.6.7).
+        text = text.replace(".abi3.so.6.7", f".abi3.so.{to_series}")  # template default
+        dest = dest_root / src.parent.name / src.name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(text)
+        copied += 1
+
+    path = copy_dir / "bindings" / "CMakeLists.txt"
+    text = path.read_text()
+    anchor = ('foreach(_wheel PySide6 shiboken6 shiboken6_generator)\n'
+              '    list(APPEND CMAKE_PREFIX_PATH "${QMN_SITE_PACKAGE}/${_wheel}")\n'
+              'endforeach()')
+    text = replace_exactly(
+        text, anchor,
+        anchor + '\n\n# [port profile] the 6.7.x wheels carry NO CMake configs - use the\n'
+                 '# synthesized ones (bindings/portcmake templates, port_pins.py copied them\n'
+                 '# to portcmake/cmake/).\n'
+                 'list(INSERT CMAKE_PREFIX_PATH 0 "${PROJECT_SOURCE_DIR}/portcmake")',
+        1, "CMAKE_PREFIX_PATH insertion anchor")
+    # Include-layout rewrites (longest sites first, so the -I prefix does
+    # not eat the QtCore/QtGui ones).
+    text = replace_exactly(
+        text, '"${QMN_SITE_PACKAGE}/PySide6/include/PySide6/QtCore"',
+        '"${QMN_SITE_PACKAGE}/PySide6/include/QtCore"', 1, "QtCore include")
+    text = replace_exactly(
+        text, '"${QMN_SITE_PACKAGE}/PySide6/include/PySide6/QtGui"',
+        '"${QMN_SITE_PACKAGE}/PySide6/include/QtGui"', 1, "QtGui include")
+    text = replace_exactly(
+        text, "-I${QMN_SITE_PACKAGE}/PySide6/include/PySide6",
+        "-I${QMN_SITE_PACKAGE}/PySide6/include", 1, "PySide6 -I extra option")
+    path.write_text(text)
+    print(f"portcmake: {copied} config files synthesized under portcmake/cmake/, "
+          "CMAKE_PREFIX_PATH + include-layout sites patched in the copy")
+
+
+def patch_root_cmake(copy_dir: Path) -> None:
+    """THE 6.7.x C++ FACT FROM THE FIRST PORT COMPILE (measured, CAR L67):
+    every LIBRARY TU (core/view/glue/diff/search/fuzzy/protocol/lsp/dap)
+    compiles clean against Qt 6.7.3 - the ONE incompatibility is in TEST
+    code: tst_codeeditor.cpp builds QDragEnterEvent/QDragMoveEvent with
+    the QPointF ctor that the shipped Qt 6.12 offers; 6.7.3's header
+    (read in the image) gives those two classes ONLY the QPoint ctor
+    (its QDropEvent base is already QPointF - the drag subclasses lag).
+    A wheel ships no test binaries and the port's witnesses are smoke +
+    parity, so the COPY's tests/ subdir is dropped from the port build;
+    the repo keeps its tests, and the Qt-6.12-only test ctor is recorded
+    in PLAN as a named absence a future test-portability car can fix."""
+    path = copy_dir / "CMakeLists.txt"
+    text = path.read_text()
+    text = replace_exactly(
+        text, "add_subdirectory(tests)",
+        "# [port profile] tests dropped from the wheel build: no test binary\n"
+        "# ships in a wheel, and tst_codeeditor uses the Qt-6.12-only QPointF\n"
+        "# drag-event ctors (6.7.3 has QPoint only) - see PLAN's CAR L67 record.\n"
+        "# add_subdirectory(tests)",
+        1, "tests subdirectory")
+    path.write_text(text)
+    print("root CMakeLists patched: tests/ dropped from the port build")
+
+
+def patch_pyproject(copy_dir: Path, from_series: str, to_pin: str, tag: str) -> None:
+    path = copy_dir / "pyproject.toml"
+    text = path.read_text()
+    to_series = ".".join(to_pin.split(".")[:2])  # 6.7.3 -> 6.7
+
+    # 1. build-time pins (build-system.requires), one occurrence each.
+    text = replace_exactly(
+        text, f'"PySide6-Essentials=={from_series}.0"',
+        f'"PySide6-Essentials=={to_pin}"', 1, "build pin PySide6")
+    text = replace_exactly(
+        text, f'"shiboken6_generator=={from_series}.0"',
+        f'"shiboken6_generator=={to_pin}"', 1, "build pin generator")
+
+    # 2. runtime dep: the ~= series floor follows the pin's series.
+    text = replace_exactly(
+        text, f'"PySide6-Essentials~={from_series}.0"',
+        f'"PySide6-Essentials~={to_series}.0"', 1, "runtime dep")
+
+    # 3. wheel identity: PEP 440 local version. Two wheels for the same
+    #    version and different PySide6 series IS the 1.8.0/1.9.0 artifact-
+    #    ambiguity class; the local segment names the artifact.
+    m = re.search(r'^version = "([^"]+)"', text, re.M)
+    if not m:
+        raise SystemExit("FATAL: no project version literal in pyproject.toml")
+    base = m.group(1)
+    if "+" in base:
+        raise SystemExit(f"FATAL: version {base!r} already carries a local "
+                         "segment - is this copy already patched?")
+    text = replace_exactly(text, f'version = "{base}"',
+                           f'version = "{base}+{tag}"', 1, "version literal")
+
+    # 4. the auditwheel-exclude pyside/shiboken SONAMEs - the string lives
+    #    in TWO places of pyproject (the DT_NEEDED comment and the
+    #    repair_command mirror list; found-2 was measured at the first
+    #    CAR L67 run). Rewriting both keeps the copy's prose true too.
+    text = replace_exactly(
+        text, f"libpyside6.abi3.so.{from_series}", f"libpyside6.abi3.so.{to_series}",
+        2, "exclude pyside SONAME")
+    text = replace_exactly(
+        text, f"libshiboken6.abi3.so.{from_series}", f"libshiboken6.abi3.so.{to_series}",
+        2, "exclude shiboken SONAME")
+
+    path.write_text(text)
+    print(f"pyproject patched: pins -> {to_pin}, runtime ~= {to_series}.0, "
+          f"version {base}+{tag}, excludes -> .so.{to_series}")
+
+
+def patch_generated_list(copy_dir: Path, gen_dir: Path) -> None:
+    path = copy_dir / "bindings" / "CMakeLists.txt"
+    text = path.read_text()
+    lines = text.splitlines(keepends=True)
+    try:
+        start_i = next(i for i, l in enumerate(lines) if l.startswith("set(_generated"))
+    except StopIteration:
+        raise SystemExit("FATAL: no set(_generated block in bindings/CMakeLists.txt")
+    # The block ends at the entry line whose final `"` is followed by ')'
+    # - a LINE rule, because the block's own COMMENTS carry parentheses
+    # (a balanced-paren scan truncates at the first `)` in a comment -
+    # exactly what the first CAR L67 drill caught).
+    end_i = next(i for i in range(start_i + 1, len(lines))
+                 if lines[i].rstrip().endswith('")'))
+    block = "".join(lines[start_i:end_i + 1])
+
+    # What the generator ACTUALLY emitted (this generator's truth). The
+    # output nests one level under a directory named after the typesystem
+    # package (`_qmn/`) - the same nesting CMake's _gen_dir carries - so
+    # the walk is recursive and the BASE NAMES are the flat names the
+    # build sees. (Measured at CAR L67: the 6.7 generator nests too.)
+    emitted = sorted(p.name for p in gen_dir.rglob("*.cpp"))
+    if not emitted:
+        raise SystemExit(f"FATAL: no generated .cpp under {gen_dir} - "
+                         "the generator step must run before this tool")
+
+    # What the block claims.
+    written = re.findall(r'"\$\{_gen_dir\}/([^"]+\.cpp)"', block)
+
+    only_written = sorted(set(written) - set(emitted))
+    only_emitted = sorted(set(emitted) - set(written))
+    print(f"generated TU list: written {len(written)}, emitted {len(emitted)}")
+    if not only_written and not only_emitted:
+        print("  identical sets (the 6.7 list matches the written one)")
+        return
+    for name in only_written:
+        print(f"  LISTED BUT NOT EMITTED (the 1.7.0 drift class): {name}")
+    for name in only_emitted:
+        print(f"  EMITTED BUT NOT LISTED: {name}")
+
+    new_block = ("set(_generated\n"
+                 "    # REGENERATED by port_pins.py from the generator's own\n"
+                 "    # output for THIS generator version (port profile).\n"
+                 + "".join(f'    "${{_gen_dir}}/{name}"\n' for name in emitted).rstrip("\n")
+                 + ")\n")
+    path.write_text("".join(lines[:start_i]) + new_block
+                    + "".join(lines[end_i + 1:]))
+    print(f"  bindings/CMakeLists.txt _generated list REWRITTEN "
+          f"({len(written)} -> {len(emitted)} entries)")
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    if len(args) < 4:
+        raise SystemExit(__doc__)
+    copy_dir = Path(args[0])
+    from_series, to_pin, tag = args[1:4]
+    gen_dir = None
+    if "--regen-list" in args:
+        gen_dir = Path(args[args.index("--regen-list") + 1])
+    if not copy_dir.is_dir():
+        raise SystemExit(f"FATAL: copy dir {copy_dir} does not exist")
+    patch_pyproject(copy_dir, from_series, to_pin, tag)
+    patch_cmake_floor(copy_dir, from_series, to_pin)
+    patch_port_cmake(copy_dir, from_series, to_pin)
+    patch_root_cmake(copy_dir)
+    if gen_dir is not None:
+        patch_generated_list(copy_dir, gen_dir)
+
+
+if __name__ == "__main__":
+    main()

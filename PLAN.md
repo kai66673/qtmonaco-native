@@ -5742,11 +5742,84 @@ at-runtime rule and its maps-smoke ride the 6.7 line UNCHANGED.
   BEFORE any Windows code, and its opening carries ONE owner question in
   Russian: a PREBUILT wheel (needs a Windows build machine: CI or the
   owner's box) vs a BUILD RECIPE (CMake + the pip pins + the same
-  three-copies law) validated by us only on the Linux half. Facts already
+  three-copies law) validated by us only on the Linux half. THE QUESTION
+  WAS ASKED AND ANSWERED THE SAME DAY (2027-01-01, at CAR L67's run): the
+  owner took «готовый пакет» — WE build the wheel (GitHub CI's Windows
+  runners are the proposed machine — free, already the fleet's source of
+  truth) and hand the consumer the finished file; a build-it-yourself
+  recipe is NOT the deliverable. Facts already
   read: shiboken6_generator 6.7.3 ships win_amd64; the Qt floor rides; the
   missing-monospace-font trap is a Linux-image issue Windows does not
   share; Windows has NO versioned SONAMEs, so there the `~=6.7` pin is
   the LAW holding the pairing — recorded honestly as weaker than Linux.
+
+**CAR L67 CLOSED 2027-01-01 — NO version moved** (the `+qt67` local
+segment is an identity tag; the two package literals STAY 1.26.0 and the
+repo pins STAY 6.12, per the opening law). WHAT SHIPPED: the Dockerfile
+is parameterized by build ARGS (PySide6 pin, Qt version, mirror base,
+revision, qtbase archive name) whose DEFAULTS keep the 6.12 line — the
+control REBUILT the default image from the changed Dockerfile and reads
+PySide6 6.12.0, a `/opt/Qt/6.12.0/gcc_64` root resolved through the new
+`current` symlink, and 12 ICU libs in its `lib/`; `build_in_container.sh` grew the 6.7.3
+profile (image `qmn-binding:qt67`, one image-profile guard that names
+the versions it found) and the `--wheel-port67` mode: the COPY flow the
+opening mandated, the 6.7 GENERATOR runs FIRST, then
+`bindings/port_pins.py` rewrites the copy's pins with EXACT hit counts
+and regenerates the `_generated` TU block from the generator's OWN file
+list (the diff PRINTED, never swallowed); `bindings/portcmake/` carries
+the synthesized CMake package configs. THE MEASURED 6.7.x FACTS a future
+port (CAR WIN included) must know: (1) the 6.7.x PySide6/shiboken
+wheels ship NO CMake package files at all (the 6.12 wheels carry
+`lib/cmake/...`) — hence portcmake: the 6.12 `Shiboken6ToolsMacros.cmake`
+copied byte-for-byte plus three minimal Configs, and they must land
+under a `lib/cmake/<Package>/` layout (a bare `cmake/<Package>` is NOT
+on find_package's search path — measured, first run missed it); (2) the
+6.7.x PySide6 include layout is `include/QtCore`, NOT the
+`include/PySide6/QtCore` nesting the shipped CMakeLists assumes; (3) the
+6.7.3 mirror's qtbase AND icu archives carry their own `<ver>/gcc_64`
+paths (6.12's extract FLAT) — the Dockerfile now finds the real root and
+moves ICU by locating `libicudata`; (4) `bindings/CMakeLists.txt`'s
+Qt floor (6.12) re-pins to the port series in the copy (the root floor
+6.6 rides unchanged). THE GENERATOR RISK READ AT THE OPENING DID NOT
+MATERIALIZE: the 6.7 generator emitted the SAME 31 TU names as the
+hand-written list — but the rejected-function log line count DIFFERS
+across generator versions (2229 on 6.7 vs the 1825 the 6.12 line
+carried), so cross-version wheel identity CANNOT ride log md5: the
+witness is green smoke + parity, which it was. THE ONLY C++
+INCOMPATIBILITY IS IN TEST CODE: `tst_codeeditor.cpp` builds
+`QDragEnterEvent`/`QDragMoveEvent` through the QPointF ctors Qt 6.12
+offers; 6.7.3's header gives those two classes QPoint only (its
+`QDropEvent` base IS already QPointF) — every LIBRARY TU compiles clean
+against 6.7.3. A wheel ships no test binaries, so the COPY's `tests/`
+subdir is dropped from the port build (port_pins does it, assert-hit),
+and the Qt-6.12-only test ctor is recorded as a NAMED ABSENCE a future
+test-portability car can fix. CONTROLS, NAMED: C-L1 the exact-count
+harness bit on its first contact (the SONAME string lives twice in
+pyproject — found-2 vs expected-1 died LOUD, then the expectation was
+corrected to the measured 2); C-L2 the regen-list fixture claiming
+16-of-31 emitted printed all 15 missing names under "LISTED/EMITTED"
+(teeth) and the real run read "identical sets" (the witness); C-L3 the
+block scanner truncated at a comment `)` — pin-repaired to a LINE rule,
+re-verified; C-L4 the image-profile guard: `IMAGE=qmn-binding:0
+--wheel-port67` exits 1 naming 6.12.0-vs-6.7.3 (teeth); C-L5 the
+consumer highlight leg's vacuity control — the same span read with NO
+language answers 0 against 10 spans / 6 kinds with cpp. THE HOST-PYTHON
+FACE: PySide6 6.7.3 needs Python >=3.9,<3.13 — the Arch host's 3.14
+cannot even install it (the consumer's venv must be <=3.12; the ritual
+uses uv's 3.11). CLOSE WITNESSES: the repaired wheel
+`dist/qt67/repaired/qmn_native-1.26.0+qt67-cp310-abi3-manylinux_2_34_x86_64.whl`
+(sha256 `80e8ba40…add06`) smoke + parity GREEN INSIDE the 6.7 container
+(Qt delta empty); the consumer ritual
+`bindings/tests/consumer_port_check.py` (LIVE, never ctest) green in a
+HOST venv carrying ONLY PySide6-Essentials 6.7.3 + the wheel — five
+language legs, numeric highlight, fold toggle, Light/Dark presets,
+one-Qt maps read; ctest STAYS TEN entries at 10/10 (141.43 s — this car
+carries ZERO C++ source changes, the fleet witness rides). THE
+CONSUMER'S INSTALL LINE: `pip install PySide6==6.7.3` plus that wheel
+file (or `qmn-native==1.26.0+qt67` once the dist dir is a package
+index). **CAR WIN IS THE NEXT CAR** — its owner question was answered
+at this car's run (prebuilt wheel), its opening record still must be
+written before any Windows code.
 
 **LAWS THAT RIDE:** one CAR = one close = one version move (the `+qt67`
 local segment is an IDENTITY tag, not a package bump — the two package

@@ -31,8 +31,19 @@ more, and it cost him the sense of control. RULE, binding from 2027-01-01:
 Linux + Windows; the owner's three opening answers + the probe facts are
 PLAN's GATE 8 record): CAR L67 (the Linux wheel built against PySide6/Qt
 6.7.3, `1.26.0+qt67` local identity, built from a COPY — the repo pins
-stay 6.12) IS THE OPEN CAR; CAR WIN (the Windows line) follows with its
-own opening + one owner question; the gate adds NO public C++/wheel
+stay 6.12) IS CLOSED 2027-01-01 with NO version move (PLAN's CAR L67
+record carries the four measured 6.7.x packaging facts — no CMake
+configs in the 6.7 wheels (portcmake synthesizes them), the
+`include/QtCore` layout, the self-nesting mirror archives, the Qt-floor
+re-pin — the 31-TU generator-set agreement, the Qt-6.12-only QPointF
+drag-event ctors NAMED as the tests-only incompatibility with `tests/`
+dropped from the port build, and the five named controls; the wheel
+lives at `dist/qt67/repaired/`, the consumer ritual is
+`bindings/tests/consumer_port_check.py`); CAR WIN (the Windows line) IS
+THE NEXT CAR — its owner question was ANSWERED EARLY (the owner took
+the PREBUILT wheel: we build it, GitHub CI's Windows runners proposed
+as the machine) but its opening record still rides before any Windows
+code; the gate adds NO public C++/wheel
 surface — its deliverable is WHEELS, the feature half is already shipped.
 BEFORE IT: GATE 7 CLOSED 2027-01-01 AT v1.26.0 BY
 OWNER DECISION (asked at CAR M's close, answered the same day — no fourth
