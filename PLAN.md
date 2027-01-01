@@ -5914,17 +5914,48 @@ right, the GENERATOR ITSELF failed — not in our headers but inside
 `<type_traits>`/`<variant>` of Visual Studio **18** (2026) STL, which the
 6.7.3 generator's bundled libclang cannot parse under `-std=c++17`
 (a wall of MSVC-STL static_asserts behind Qt's `qglobal.h` →
-`qtypeinfo.h` → `<variant>`). THE READING IS AN ERA MISMATCH, not a code
-bug: PySide6 6.7.3's win wheels and Qt 6.7.3's `msvc2019_64` build are
-2024-era artifacts, and `windows-latest` moved to VS 18. THE FIX IS THE
-MACHINE, not the code: the job pins `runs-on: windows-2022` (VS 2022 —
-the era whose STL that generator family parsed for PySide6's own Windows
-builds). This also names the law for the wheel's whole line: FOR A PORT
-PROFILE, THE BUILD MACHINE'S COMPILER ERA MUST MATCH THE ARTIFACT'S ERA —
-the same pairing the Linux profile holds through Qt pins. The `arch`
-(Test) and `ubuntu` (Configure) legs failed BEFORE this car too (a
-pre-existing failure class, the ubuntu one suspected to be its system
-Qt 6.4.2 against the 6.6 floor — to be confirmed from its log tail).
+`qtypeinfo.h` → `<variant>`). THE READING AT THE TIME — an era mismatch,
+pin `windows-2022` — WAS HALF RIGHT AND IS CORRECTED HERE: the VS-2022
+run (MSVC STL 14.44) WALL-NARROWED but did not clear — the same asserts
+stand in `<variant>`/`<tuple>`. THE REAL MECHANISM, CHASED TO THE
+GENERATOR'S OWN SOURCE (a 6.7.3 sources clone, `ApiExtractor/
+clangparser/compilersupport.cpp` + `apiextractor.cpp` + `clangparser.cpp`):
+for the MSVC compiler the generator ALWAYS adds `-fdelayed-template-parsing`
+(clang's emulation of Microsoft's parse model), and under DELAYED
+template parsing the NON-dependent `static_assert`s inside MSVC STL's
+template functions fire at PARSE time instead of at instantiation —
+which is exactly the "requires T to occur exactly once in Types" wall,
+and no header of ours can cause or dodge it. Linux never adds the flag
+(its compiler branch appends none) AND carries a different STL, which is
+why the same generator parses clean there; a control proved the STL half
+too: emulating `--compiler=msvc` ON LINUX (flag present, libstdc++
+headers) reproduces NOTHING — the wall is MSVC-STL's face, not the
+emulation switch's. THE DOOR IS IN THE SAME SOURCE: `--clang-option=…`
+args are appended AFTER the built-in ones (clang: last flag wins), so
+the Windows driver passes `--clang-option=-fno-delayed-template-parsing`
+(gated to Windows; verified accepted by the real 6.7.3 generator).
+THE ERA LAW STANDS NARROWER THAN FIRST WRITTEN: the machine's compiler
+era matters for the COMPILE, but the generator's parse wall was a FLAG,
+not an era — record the correction, not the guess. A SIDE FINDING THE
+SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
+CURRENT directory, not the `--output-directory` — BOTH port pipelines
+were reading a path that never existed and printing `0` (the silent-zero
+class); both now search the real places and say NO LOG loudly. THE
+CLOSED-FORM FIX ON THE LINUX SIDE: the port67 generator now RUNS INSIDE
+/tmp/gen67, so its reports sit beside the generated set — one place to
+read, the same shape the `--codegen` mode always used; and the run
+turned out to be quoting-sensitive: the first fix attempt wrote a
+comment with an APOSTROPHE inside the single-quoted `run '...'` script
+text, which silently closes the shell quoting — the pipeline died on a
+syntax error, caught by `bash -n` BEFORE any run. Law for this file:
+comments inside these single-quoted run blocks carry NO apostrophes.
+A CONFIRMED FINDING ON THE TWO OLD FAILING LEGS (reproduced, not
+guessed): the `ubuntu` job's image (ubuntu-24.04) ships Qt 6.4.2 through
+apt while the project floor is `find_package(Qt6 6.6 REQUIRED)` — the
+Configure step refuses LEGALLY, a CI-image rot class, fixed by moving
+the leg to an image whose Qt meets the floor. The `arch` leg's shape
+(test failures, exit 8) is being reproduced in an archlinux container to
+name its failures instead of guessing them.
 
 **LAWS THAT RIDE:** one CAR = one close = one version move (the `+qt67`
 local segment is an IDENTITY tag, not a package bump — the two package

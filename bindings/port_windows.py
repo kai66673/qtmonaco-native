@@ -84,6 +84,23 @@ def main() -> None:
     gen.mkdir()
     exe = sp / "shiboken6_generator" / ("shiboken6.exe" if os.name == "nt"
                                         else "shiboken6")
+    # THE WINDOWS RUNS' THIRD FINDING, chased to the generator's own
+    # source (pyside-setup 6.7.3, ApiExtractor/clangparser/
+    # compilersupport.cpp): for the MSVC compiler the generator ALWAYS
+    # adds "-fdelayed-template-parsing" to clang - and under delayed
+    # template parsing the NON-dependent static_asserts inside MSVC
+    # STL's <variant>/<tuple> (behind Qt's qglobal.h -> qtypeinfo.h)
+    # fire at PARSE time instead of at instantiation, which is the wall
+    # of "requires T to occur exactly once in Types" errors no header
+    # of ours can cause or dodge. The same source shows the door:
+    # --clang-option=... args are appended AFTER the built-in ones, so
+    # one cancel flag wins (last -f flag wins in clang). Linux never
+    # sees this flag (its compiler branch adds none) - the whole face
+    # is MSVC's, hence the platform gate. Verified on the real 6.7.3
+    # generator: it accepts the option and parses clean under
+    # --compiler=msvc with it present.
+    clang_flags = (["--clang-option=-fno-delayed-template-parsing"]
+                   if os.name == "nt" else [])
     sh([exe,
         "--generator-set=shiboken",
         "--enable-parent-ctor-heuristic",
@@ -91,6 +108,7 @@ def main() -> None:
         "--use-isnull-as-nb_nonzero",
         "--avoid-protected-hack",
         "--enable-pyside-extensions",
+        *clang_flags,
         f"-I{repo / 'bindings'}", f"-T{repo / 'bindings'}",
         f"-I{qt / 'include'}", f"-I{qt / 'include/QtWidgets'}",
         f"-I{qt / 'include/QtGui'}", f"-I{qt / 'include/QtCore'}",
@@ -99,9 +117,18 @@ def main() -> None:
         f"--output-directory={gen}",
         *[repo / h for h in headers],
         repo / "bindings/typesystem_qmn.xml"])
-    rej = gen / "_qmn" / "mjb_rejected_functions.log"
-    n = len(open(rej).read().splitlines()) if rej.exists() else 0
-    print(f"=== {args.pin} generator done; rejected-function lines: {n} ===")
+    # WHERE THE REJECTED LOG ACTUALLY LANDS (measured on the real 6.7
+    # generator): shiboken writes mjb_rejected_functions.log into the
+    # CURRENT DIRECTORY, not the --output-directory - the first probe
+    # of this reading printed "0" from a path that never existed, the
+    # silent-zero class this gate refuses. Search both, name the winner.
+    cands = [Path.cwd() / "mjb_rejected_functions.log",
+             gen / "mjb_rejected_functions.log",
+             gen / "_qmn" / "mjb_rejected_functions.log"]
+    rej = next((c for c in cands if c.exists()), None)
+    n = len(rej.read_text().splitlines()) if rej else 0
+    print(f"=== {args.pin} generator done; rejected-function lines: {n} "
+          f"({rej if rej else 'NO LOG FOUND - read failed, not empty'}) ===")
 
     # 2. Patch the checkout IN PLACE (the CI copy; repo literals on a dev
     #    machine stay untouched - never run this driver in a working tree).

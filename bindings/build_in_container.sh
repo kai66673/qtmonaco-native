@@ -162,7 +162,16 @@ cp -a /work /tmp/port67
 rm -rf /tmp/port67/build /tmp/port67/build-py /tmp/port67/.git /tmp/port67/dist
 SP=$(/opt/venv/bin/python -c "import sysconfig;print(sysconfig.get_paths()[\"purelib\"])")
 rm -rf /tmp/gen67; mkdir -p /tmp/gen67
-"$SP/shiboken6_generator/shiboken6" \
+# REAL HOME OF THE PARSE REPORTS (measured on the 6.7 generator): the
+# mjb_rejected_* logs land in the CURRENT directory, NOT the
+# --output-directory - so the generator RUNS inside /tmp/gen67 and its
+# reports sit beside the generated set (the --codegen mode above reads
+# /tmp/gen the same way; the old reading of /tmp/gen67/... pointed at a
+# file that never existed and printed 0 - the silent-zero class).
+# (No apostrophes in comments inside this single-quoted run block - an
+# apostrophe here silently closes the shell quoting; a trap this file
+# carries and every editor of these blocks should know.)
+(cd /tmp/gen67 && "$SP/shiboken6_generator/shiboken6" \
   --generator-set=shiboken \
   --enable-parent-ctor-heuristic \
   --enable-return-value-heuristic \
@@ -181,7 +190,14 @@ rm -rf /tmp/gen67; mkdir -p /tmp/gen67
   /tmp/port67/src/glue/DapHub.hpp \
   /tmp/port67/src/diff/LineDiff.hpp /tmp/port67/src/diff/WordDiff.hpp \
   /tmp/port67/bindings/typesystem_qmn.xml
-echo "=== 6.7 generator done; rejected-function lines: $(wc -l < /tmp/gen67/mjb_rejected_functions.log 2>/dev/null || echo 0) ==="
+)
+# The rejected-function count is read from beside the generated set now.
+REJ=/tmp/gen67/mjb_rejected_functions.log
+if [ -f "$REJ" ]; then
+  echo "=== 6.7 generator done; rejected-function lines: $(wc -l < "$REJ") ==="
+else
+  echo "=== 6.7 generator done; rejected-function log NOT FOUND (read failed, not empty) ==="
+fi
 /opt/venv/bin/python /tmp/port67/bindings/port_pins.py /tmp/port67 6.12 6.7.3 qt67 --regen-list /tmp/gen67
 mkdir -p /work/dist/qt67 && rm -f /work/dist/qt67/*.whl
 /opt/venv/bin/pip wheel --no-build-isolation --no-deps -w /work/dist/qt67 /tmp/port67

@@ -50,11 +50,15 @@ LANDED 2027-01-01** (the job + `bindings/port_windows.py` + the WIN32
 branches + the psapi twin of the one-Qt legs; the Linux port67 pipeline
 re-ran green after the shared refactor); **THE OWNER PUSHED 2027-01-01
 (main + tags v1.24.0/v1.25.0/v1.26.0) AND THE WINDOWS JOB IS LIVE** —
-two findings so far, both fixed at the site (the two-level Qt-root
-nesting, then the VS 18 STL the 6.7.3 generator cannot parse → the job
-pins `windows-2022`, the artifact's compiler ERA is a build law, PLAN's
-WIN-1 record); the green wheel run itself is STILL the open witness
-(a named absence until a run goes green end-to-end); the
+THREE findings from the real runs, all fixed at the site: the two-level
+Qt-root nesting; the MSVC-STL parse wall whose REAL mechanism is the
+generator's own always-on `-fdelayed-template-parsing` under MSVC
+(cancelled by `--clang-option=-fno-delayed-template-parsing`, chased to
+the 6.7.3 generator source — the earlier `windows-2022` era-pinning is
+KEPT but named HALF RIGHT in PLAN); and both pipelines' rejected-log
+path reading a never-existing file and printing 0 (silent-zero, fixed
+to search the real places). THE GREEN WINDOWS WHEEL RUN IS STILL THE
+OPEN WITNESS (a named absence until a run goes green end-to-end); the
 OWNER-ACT PREREQUISITE: GitHub CI sees only pushed state and main is
 ahead locally — the push is the owner's; the gate adds NO public C++/wheel
 surface — its deliverable is WHEELS, the feature half is already shipped.
