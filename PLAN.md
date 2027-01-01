@@ -5308,6 +5308,36 @@ deferred S2/Py) stay seeds until named. **THE OWNER ANSWERED THE SAME DAY
 (2027-01-01): GATE 6 CLOSES** — the CLOSED banner stands at the top of this
 section.
 
+# GATE 7 — the SEEDED list (opened 2027-01-01, owner decision)
+
+**OPENING RECORD, written before any code.** The owner, reading the new
+plain-language dashboard (`STATUS.md`), chose its parked entries and their
+ORDER (his words: «Из отложенного предлагаю реализовать пп. 1,2,5. По
+порядку. Пункты 3,4 — не в приоритете»):
+
+1. **CAR S — symbol quick-open**: search functions/classes from the IDE's
+   Ctrl+P face. Stands on the carried seed `LspHub::requestWorkspaceSymbol`
+   (the door the I2/I3 records carried to "the car that asks" — this is
+   that car). Eleventh feature door, the I3 shape (raw Reply through a
+   std::function handler, featureGate LOCAL refusals, the
+   `workspaceSymbolProvider` capability gate) — it DROPS from the wheel by
+   type absence (an honest C++-only absence, the I3 counter-case), so the
+   three binding copies and the shelf literal stay untouched. The UI home
+   is the quick-open box with the `@` prefix (VS Code's convention; NO new
+   chord — the popup's own input, the frozen view table never sees it).
+2. **CAR P — per-producer gutter marks**: replaces the recorded I4
+   coexistence limit (an LspHub whole-list `published` paint EVICTING task
+   rows — recorded as the limit, never pinned as a pass). The M5 feed's
+   merge/restore posture (DapHub) is the shape to grow.
+3. **CAR M — the demo mirror**: the python demo matching the C++ showcase
+   door-for-door — this RE-OPENS GATE 3's deferred S2/Py (the deferral +
+   revisit records live in `PLAN-archive.md`'s S2/Py sections; the owner's
+   pick LIFTS the deferral by naming the work).
+
+Ceremony: TOTAL MINIMUM (GATE 5's owner decision rides) — a clean build +
+green full ctest closes a car; records are a paragraph. Version: MINOR per
+car; wheel half at discretion, pydemo's fourth literal kept resolvable.
+
 **THE CEREMONY FOR THIS TRAIN (owner decision, repeated here where cars will
 read it):** a car closes on a clean build + green full ctest. Pins ride (the
 layer's tests still pin faces — that is what green MEANS), but mutation-
