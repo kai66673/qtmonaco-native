@@ -50,15 +50,24 @@ def main() -> None:
                          f"{PySide6.__version__}; the port wants {args.pin}")
 
     # The mirror archive's root may nest (the L67 lesson: the 6.7.3 line's
-    # archives carry their own paths) - find the dir that really has Qt6Config.
+    # archives carry their own paths). THE WINDOWS RUN'S FIRST FINDING:
+    # the 6.7.3 win64 archive nests TWO levels - <ver>/msvc2019_64/ - and
+    # the root is the dir that CONTAINS lib/cmake/Qt6, so from the config
+    # file it is parents[3] (Qt6 -> cmake -> lib -> ROOT). The first run
+    # read parents[2] and handed the generator a `.../lib` root, whose
+    # `lib/include` does not exist - QElapsedTimer file not found.
     qt = Path(args.qt_dir)
     if not (qt / "lib" / "cmake" / "Qt6" / "Qt6Config.cmake").exists():
         cands = list(qt.glob("*/lib/cmake/Qt6/Qt6Config.cmake"))
         cands += list(qt.glob("*/*/lib/cmake/Qt6/Qt6Config.cmake"))
         if not cands:
             raise SystemExit(f"FATAL: no lib/cmake/Qt6/Qt6Config.cmake under {qt}")
-        qt = cands[0].parents[2]
+        qt = cands[0].parents[3]
     print(f"Qt root: {qt}")
+    for probe in ("include/QtCore/qelapsedtimer.h",):
+        if not (qt / probe).exists():
+            raise SystemExit(f"FATAL: Qt root {qt} has no {probe} - the "
+                             "nesting walk landed in the wrong dir")
 
     sp = Path(sysconfig.get_paths()["purelib"])
     headers = ["src/view/CodeEditor.hpp", "src/view/CodeEditorOptions.hpp",
