@@ -108,7 +108,16 @@ jobs:
   # consumer check in a bare venv. NO auditwheel step: no Windows half,
   # nothing vendored - the opening's named absence.
   windows-port67:
-    runs-on: windows-latest
+    # windows-2022, NOT windows-latest - the first real runs' SECOND
+    # finding: windows-latest carries Visual Studio 18 (2026) whose STL
+    # headers the 6.7.3 generator's bundled libclang cannot parse in
+    # -std=c++17 (a wall of static_asserts from <type_traits>/<variant>
+    # behind Qt's qglobal.h). The era must match the artifact being
+    # generated FOR: PySide6 6.7.3's win wheels and Qt 6.7.3's
+    # msvc2019_64 build were made by 2019/2022-era MSVC - VS 2022's STL
+    # parses cleanly under the same flags (PySide6's own Windows builds
+    # of that series ran this generator the same way).
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

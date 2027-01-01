@@ -48,8 +48,13 @@ weakness named, the /proc-absent maps-leg adaptation named, machines
 WIN-1 the ci.yml windows job + WIN-2 the clean-venv witnesses); **WIN-1
 LANDED 2027-01-01** (the job + `bindings/port_windows.py` + the WIN32
 branches + the psapi twin of the one-Qt legs; the Linux port67 pipeline
-re-ran green after the shared refactor; THE WINDOWS RUN ITSELF awaits
-the owner's push — a named absence until the real runner answers); the
+re-ran green after the shared refactor); **THE OWNER PUSHED 2027-01-01
+(main + tags v1.24.0/v1.25.0/v1.26.0) AND THE WINDOWS JOB IS LIVE** —
+two findings so far, both fixed at the site (the two-level Qt-root
+nesting, then the VS 18 STL the 6.7.3 generator cannot parse → the job
+pins `windows-2022`, the artifact's compiler ERA is a build law, PLAN's
+WIN-1 record); the green wheel run itself is STILL the open witness
+(a named absence until a run goes green end-to-end); the
 OWNER-ACT PREREQUISITE: GitHub CI sees only pushed state and main is
 ahead locally — the push is the owner's; the gate adds NO public C++/wheel
 surface — its deliverable is WHEELS, the feature half is already shipped.

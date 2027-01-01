@@ -5901,6 +5901,31 @@ ABSENCE until the job runs on a real runner after the owner's push: MSVC
 compiling `src/` for the first time, and the import-lib link of the
 generated wrappers, are FINDINGS the run will record at the site.
 
+**THE WINDOWS RUNS ARE RUNNING AND ANSWERING — two findings so far, each
+fixed at the site (owner's push 2027-01-01 made the job live; logs read
+through the owner's pasted tails - anonymous log download is 403).**
+FINDING 1 (`c7302e6`): the win64 6.7.3 mirror archive nests TWO levels
+(`<ver>/msvc2019_64/`), and the Qt-root walk must climb FOUR parents from
+`lib/cmake/Qt6/Qt6Config.cmake` — `parents[2]` handed the generator a
+`.../lib` root and the parse died on `QElapsedTimer file not found`; a
+probe guard (`include/QtCore/qelapsedtimer.h` must exist) now refuses a
+wrong root BY NAME before the generator runs. FINDING 2: with the root
+right, the GENERATOR ITSELF failed — not in our headers but inside
+`<type_traits>`/`<variant>` of Visual Studio **18** (2026) STL, which the
+6.7.3 generator's bundled libclang cannot parse under `-std=c++17`
+(a wall of MSVC-STL static_asserts behind Qt's `qglobal.h` →
+`qtypeinfo.h` → `<variant>`). THE READING IS AN ERA MISMATCH, not a code
+bug: PySide6 6.7.3's win wheels and Qt 6.7.3's `msvc2019_64` build are
+2024-era artifacts, and `windows-latest` moved to VS 18. THE FIX IS THE
+MACHINE, not the code: the job pins `runs-on: windows-2022` (VS 2022 —
+the era whose STL that generator family parsed for PySide6's own Windows
+builds). This also names the law for the wheel's whole line: FOR A PORT
+PROFILE, THE BUILD MACHINE'S COMPILER ERA MUST MATCH THE ARTIFACT'S ERA —
+the same pairing the Linux profile holds through Qt pins. The `arch`
+(Test) and `ubuntu` (Configure) legs failed BEFORE this car too (a
+pre-existing failure class, the ubuntu one suspected to be its system
+Qt 6.4.2 against the 6.6 floor — to be confirmed from its log tail).
+
 **LAWS THAT RIDE:** one CAR = one close = one version move (the `+qt67`
 local segment is an IDENTITY tag, not a package bump — the two package
 literals do NOT move for this car); opening records before code; owner
