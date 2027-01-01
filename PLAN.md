@@ -5055,6 +5055,22 @@ questions BEFORE its first code — the gate law, spent three times already.
 
 # GATE 6 — the WIDGET train (opened 2027-01-01, owner decision)
 
+**GATE 6 CLOSED 2027-01-01 AT v1.23.0 — OWNER DECISION, answered the day car
+W2 closed.** The scorecard, all three ordered cars complete AS ORDERED: W0
+CLOSED AS AN AUDIT (the clustering work found SHIPPED at M2 via the public
+`QTextBoundaryFinder` — the opening's "no public cluster API" fact was WRONG,
+corrected at the site); W1 SHIPPED at 1.23.0 — THE CELL AXIS IS NOW THE GRID
+(cluster-owned cells, one cumCells arithmetic feeding geometry AND paint,
+CJK wrapping per cluster, the M2 engine-advance pins flipped as a named
+pair); W2 CLOSED AS AN AUDIT (the owner-frozen W2-A face verified leg by
+leg, ZERO code, NO version moved). Nothing beyond W2 was ordered, so nothing
+is demoted — the carried seeds (U3/U4, symbol quick-open, per-producer
+diagnostics, blame on the exported `qmn::diff`, GATE 3's S2/Py) stay seeds
+until a gate names them. The tag `v1.23.0` and the push are the owner's act.
+**NO TRAIN IS OPEN: the next train is the owner's to name.** The gate's
+records below stay WHOLE as the widget's design record, not as orders of
+battle.
+
 **OPENING RECORD, written before the first line of code** — kept SHORT per the
 owner's ceremony decision (see GATE 5's CLOSED banner).
 
@@ -5288,7 +5304,9 @@ train W0 → W1 → W2 is COMPLETE as ordered (W0 closed as an audit, W1
 shipped at 1.23.0, W2 closed as an audit) — does GATE 6 CLOSE, or grow
 another car?** No car was ordered beyond W2 at the opening; the carried
 seeds (U3/U4, symbol quick-open, per-producer diagnostics, blame, GATE 3's
-deferred S2/Py) stay seeds until named.
+deferred S2/Py) stay seeds until named. **THE OWNER ANSWERED THE SAME DAY
+(2027-01-01): GATE 6 CLOSES** — the CLOSED banner stands at the top of this
+section.
 
 **THE CEREMONY FOR THIS TRAIN (owner decision, repeated here where cars will
 read it):** a car closes on a clean build + green full ctest. Pins ride (the

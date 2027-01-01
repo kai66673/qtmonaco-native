@@ -11,7 +11,11 @@ the USE train — CLOSED 2027-01-01 AT v1.22.0 by owner decision**: U0 CLOSED at
 LEDGER catch #6 CLOSED with the car; its line-ending finding stays a NAMED
 ABSENCE); U3 the diff tab and U4 blame were NOT opened and are demoted to seeds
 — the full close record + the three owner decisions are the CLOSED banner at
-the top of `PLAN.md`'s GATE 5 section). **THE THREE GOVERNING OWNER DECISIONS
+the top of `PLAN.md`'s GATE 5 section); GATE 6 — the WIDGET train — CLOSED
+2027-01-01 AT v1.23.0 by owner decision: W0 CLOSED as an audit, W1 SHIPPED
+at 1.23.0, W2 CLOSED as an audit, all three ordered cars complete — the
+CLOSED banner rides the top of `PLAN.md`'s GATE 6 section). **THE THREE
+GOVERNING OWNER DECISIONS
 (2027-01-01): (1) ceremony = TOTAL MINIMUM — a clean build + green full ctest
 is the whole close gate; mutation controls / RECORD blocks / the full wheel+
 codegen+packaging+live-ritual ride are tools at discretion, never mandated;
@@ -19,9 +23,10 @@ close records are a paragraph. (2) THE FREEZE NOW COVERS ONLY THE WHEEL FACE —
 the bound types/doors + the `qmn.Monaco` shim stay additive; the C++ API of
 every layer MAY change BREAKING-STYLE with a MAJOR bump + fixing
 `examples/consumer`; wrappability binds only doors that GO TO THE WHEEL; a
-C++-only door is free again. (3) **GATE 6 IS OPEN — the WIDGET train, owner-
-named 2027-01-01: W0 grapheme clustering → W1 East-Asian cell widths → W2
-IME. THE W0 AUDIT CLOSED IT THE SAME DAY: the work SHIPPED AT M2 (motion/
+C++-only door is free again. (3) **GATE 6 CLOSED 2027-01-01 AT v1.23.0 — the WIDGET train, owner-
+named 2027-01-01 and owner-closed the same day (the CLOSED banner is at the
+top of PLAN's GATE 6 section): W0 grapheme clustering → W1 East-Asian cell
+widths → W2 IME. THE W0 AUDIT CLOSED IT THE SAME DAY: the work SHIPPED AT M2 (motion/
 clicks/word-motions/backspace/delete are cluster-correct via the PUBLIC
 QTextBoundaryFinder — the opening's "no public cluster API" fact was WRONG,
 corrected at the site); W2's frozen answer (inline preedit, buffer-clean,
@@ -48,8 +53,8 @@ ASKED AND ANSWERED THE SAME DAY (2027-01-01): emoji = 2 CELLS (wide = EAW W/F
 OR default-emoji-presentation material; a VS16 forces the wide reading, the
 text-presentation EPI like © ® ™ stay 1). THE ANSWER SET + the full audit
 records are PLAN's "GATE 6" section.** **THE ORDERED TRAIN W0 → W1 → W2 IS
-COMPLETE AS ORDERED; THE GATE-6 CLOSE QUESTION IS THE OWNER'S (asked at W2's
-close).** The carried seeds: U3/U4 (above),
+COMPLETE AS ORDERED AND THE OWNER CLOSED GATE 6 THE SAME DAY — NO TRAIN IS
+OPEN; the next train is the owner's to name.** The carried seeds: U3/U4 (above),
 symbol quick-open behind `LspHub::requestWorkspaceSymbol`, per-producer
 diagnostics behind the LspHub/tasks coexistence limit, and GATE 3's
 still-deferred S2/Py. All gate records — GATE 1–3 in `PLAN-archive.md`,
