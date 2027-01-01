@@ -26,8 +26,10 @@ more, and it cost him the sense of control. RULE, binding from 2027-01-01:
 - `PLAN.md` / `PLAN-archive.md` / `AGENTS.md` stay the agent's memory —
   the house style is fine THERE and nowhere else.
 
-## Current state (v1.26.0 — **GATE 7 OPEN 2027-01-01 (the owner's seeded
-list): CAR S CLOSED at 1.24.0 — the ELEVENTH feature door
+## Current state (v1.26.0 — **GATE 7 CLOSED 2027-01-01 AT v1.26.0 BY
+OWNER DECISION (asked at CAR M's close, answered the same day — no fourth
+car; the CLOSED banner rides the top of `PLAN.md`'s GATE 7 section; NO
+TRAIN IS OPEN, the next train is the owner's to name): CAR S CLOSED at 1.24.0 — the ELEVENTH feature door
 `LspHub::requestWorkspaceSymbol` (C++-only, the shelf literal STAYS 1.2.0) +
 the quick-open `@` face (PLAN's CAR S record carries the close + the mv/
 mtime restoration law); CAR P — per-producer problem marks + the owner's
@@ -41,7 +43,8 @@ CLI flags, byte-copied Russian status strings, the LSP/DAP rides, the
 are BYTE-IDENTICAL, and on live faces both agree leg-for-leg — PLAN's
 CAR M record carries the close, the three NAMED CLI-audit findings, and
 the Cyrillic-prefix bug the car owns); ALL THREE SEEDED GATE 7 CARS
-(S, P, M) ARE CLOSED and THE GATE-7 CLOSE QUESTION IS THE OWNER'S;
+(S, P, M) ARE CLOSED and THE OWNER ANSWERED THE GATE-7 CLOSE QUESTION THE
+SAME DAY — GATE 7 CLOSES, NO FOURTH CAR;
 M-4 (the PyPI publish) STAYS DEFERRED by the owner's А answer; GATE 4 CLOSED 2026-11-29 at `v1.20.0`; GATE 5 —
 the USE train — CLOSED 2027-01-01 AT v1.22.0 by owner decision**: U0 CLOSED at
 1.21.0, U1 DEFERRED at its opening, U2 CLOSED at 1.22.0 (all four machines;

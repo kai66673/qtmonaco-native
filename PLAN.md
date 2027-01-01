@@ -5310,6 +5310,21 @@ section.
 
 # GATE 7 — the SEEDED list (opened 2027-01-01, owner decision)
 
+> **CLOSED 2027-01-01 AT v1.26.0 BY OWNER DECISION** — asked the question
+> at CAR M's close ("закрываем этап или добавляем новую работу?"), the
+> owner answered the same day: the gate CLOSES, no further car. All three
+> seeded cars shipped in the seeded order: S at 1.24.0, P at 1.25.0, M at
+> 1.26.0. NO LEDGER ENTRY is open at this close. NO TRAIN IS OPEN: the
+> next train is the owner's to name. The seeds its opening record would
+> read are already written down: the in-line inlay-hint axis (U1's
+> deferral + U1's opening named absence "SPACE INSIDE THE LINE" — a gate-
+> sized mapping primitive, not a car), U3 the diff tab and U4 blame (GATE
+> 5's demotions), M-4 the PyPI publish (DEFERRED by the owner's А answer
+> at CAR M's opening), and any future Python-consumer ask, which now
+> stands on pydemo — the real Python consumer whose naming lifted S2/Py.
+> The gate's own records (S/P/M openings and closes) stay WHOLE below as
+> the design record, not as orders of battle.
+
 **OPENING RECORD, written before any code.** The owner, reading the new
 plain-language dashboard (`STATUS.md`), chose its parked entries and their
 ORDER (his words: «Из отложенного предлагаю реализовать пп. 1,2,5. По
