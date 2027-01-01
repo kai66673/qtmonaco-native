@@ -393,6 +393,26 @@ public:
     // diff mode: padding_ + the breakpoint slot) — paint, hit and hover
     // all read the ONE door, so the frames can never drift.
     int foldZoneLeft() const;
+    // GATE 7 car P (P-2, the owner's layout Y): the gutter is FIVE columns,
+    // left to right: the THIN GIT COLUMN (change stripes; permanent width so
+    // arming or clearing a base never shifts anything — the I5 geometry law
+    // moves from "inside the fold zone" to "its own reserved column"),
+    // the NUMBER column (decorated with the breakpoint dot at its left
+    // edge, bookmarks reserved for a later train, NOT built here), the
+    // PROBLEMS column (the shared face of every producer's marks — LSP,
+    // build, debugger; one dot per line, the face of the line's mark list),
+    // and the fold zone. Both new columns are 0 with the gutter Off.
+    int baseMarksGutterWidth() const;
+    int diagnosticsGutterWidth() const;
+    // The aggregated gutter tooltip (the owner's face for it): hovering the
+    // GIT column shows NOTHING here (git marks are deliberately EXCLUDED —
+    // the stripe IS their story); hovering the breakpoint slot or the
+    // problems column of a marked line returns the line's FULL mark list —
+    // one line per mark, face order (source-rank, then severity):
+    // "breakpoint", then "error: <message> [source]" per diagnostic, the
+    // messages VERBATIM from their producers. Empty string = nothing to
+    // show (no mark, wrong column, no gutter).
+    QString gutterMarksTooltipAt(const QPoint& pos) const;
 
     // (1) Breakpoint glyphs: one filled dot per line, in the reserved
     // slot. Getter returns the sorted, deduplicated lines.
@@ -1821,6 +1841,9 @@ private:
     CodeEditorOptions* options_ = nullptr; // M19; ctor parents it to this
     CodeEditorTheme* theme_ = nullptr;     // M24; ctor parents it to this
     int gutterInnerPad() const; // gutter digit/glyph padding (M5)
+    // GATE 7 car P: show/hide the aggregated gutter tooltip during a
+    // button-less move (the fold-hover dwell rides the same gate).
+    void updateGutterMarksTooltip(const QPoint& pos);
 
     // --- M6 find/replace state (semantics: public API comments) ---
     // The bar is a QWidget* only here: its class (FindBar) is defined
@@ -2339,6 +2362,8 @@ private:
                                                    // for a covering fold start
     int hoverFoldRow_ = -1;   // hovered strip row (-1: pointer off the strip)
     int hoverFoldStart_ = -1; // innermost fold covering that row…
+    bool gutterTipShown_ = false; // GATE 7 car P: the gutter tooltip is
+                                  // OURS; hide only when we showed it
     int hoverFoldEnd_ = -1;   // …(-1 when the row is covered by no fold)
     // Resolves that fold: a fold STARTING at the row wins; else the NEAREST
     // start above the row whose (tightest, foldLine-consistent) end still

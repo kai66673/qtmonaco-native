@@ -709,6 +709,65 @@ def run_checks() -> int:
                    open(f"/proc/{os.getpid()}/maps") if "/libQt6" in line.split()[-1]}
     assert qt_diff_leg == qt_before, sorted(qt_diff_leg ^ qt_before)
 
+    # --- car P (1.25.0): per-producer buckets + RULE A + the gutter tooltip,
+    # walked FROM PYTHON. The faces were pinned at the LIBRARY FIRST (P-1 and
+    # P-2 both ran before this wheel — the J3 mirror law); what this leg pins
+    # is the CROSSING itself: a record list FED with a label (QVector<
+    # Diagnostic> <- list), the QStringList round-trip, the merged/at-line
+    # lists RETURNED as record objects, and the tooltip's exact text.
+    pdb = qmn.CodeEditor()  # held BY A NAME (the U0 lifetime law)
+    pdb.setPlainText("one\ntwo\nthree")
+    D = qmn.CodeEditor.Diagnostic
+    Sev = qmn.CodeEditor.Severity
+
+    def mk(line, col, sev, msg, src):
+        d = D()
+        d.startLine = line; d.startCol = col
+        d.endLine = line;   d.endCol = col + 3
+        d.severity = sev;   d.message = msg;  d.source = src
+        return d
+
+    pdb.setDiagnosticsForSource("qmn-tasks",
+                                [mk(1, 0, Sev.Warning, "build says", "qmn-tasks")])
+    pdb.setDiagnosticsForSource("clangd",
+                                [mk(1, 4, Sev.Error, "server says", "clangd")])
+    assert [d.source for d in pdb.diagnostics()] == ["clangd", "qmn-tasks"] or \
+           [d.source for d in pdb.diagnostics()] == ["qmn-tasks", "clangd"]
+    assert len(pdb.diagnostics()) == 2
+    # An EMPTY feed retires only ITS OWN bucket; the legacy door owns the
+    # ANONYMOUS one and never touches a named bucket (the C++ pin's face).
+    pdb.setDiagnosticsForSource("clangd", [])
+    assert [d.source for d in pdb.diagnostics()] == ["qmn-tasks"]
+    pdb.setDiagnostics([mk(1, 8, Sev.Hint, "anon", "")])
+    assert len(pdb.diagnostics()) == 2  # anon + qmn-tasks
+    pdb.setDiagnostics([])
+    assert [d.source for d in pdb.diagnostics()] == ["qmn-tasks"]
+    # RULE A through the wheel: the source rank outranks severity, and the
+    # unlisted label shares one last rank.
+    pdb.setDiagnosticSourcePriority(["qmn-tasks", "dap"])
+    assert pdb.diagnosticSourcePriority() == ["qmn-tasks", "dap"]
+    pdb.setDiagnosticsForSource("clangd",
+                                [mk(1, 4, Sev.Error, "server says", "clangd")])
+    ranked = pdb.diagnosticsAtLine(1)
+    assert [r.message for r in ranked] == ["build says", "server says"], ranked
+    # THE TOOLTIP AGGREGATE (the owner's face): the breakpoint row leads, the
+    # marks ride face order, messages verbatim, sources in brackets — the
+    # exact string, byte for byte.
+    pdb.setBreakpointLines([1])
+    from PySide6.QtCore import QPoint
+    y_row1 = pdb.padding() + pdb.lineHeight() + pdb.lineHeight() // 2
+    over_dot = QPoint(pdb.foldZoneLeft() - pdb.diagnosticsGutterWidth() // 2,
+                      y_row1)
+    assert pdb.gutterMarksTooltipAt(over_dot) == (
+        "breakpoint\n"
+        "warning: build says [qmn-tasks]\n"
+        "error: server says [clangd]"), pdb.gutterMarksTooltipAt(over_dot)
+    # The base-marks column NEVER answers (the owner's git exclusion — the
+    # stripe IS that story): the widget's own left margin reads the silence.
+    assert pdb.gutterMarksTooltipAt(QPoint(pdb.padding() + 1, y_row1)) == ""
+    # The two new chrome columns read as ints from Python (the frame doors).
+    assert pdb.baseMarksGutterWidth() > 0 and pdb.diagnosticsGutterWidth() > 0
+
     app.processEvents()
     print("OK: qmn binding smoke test passed")
     return 0

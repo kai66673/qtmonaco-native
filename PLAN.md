@@ -5449,6 +5449,107 @@ as a named pair, and the recorded coexistence limit (an LspHub whole-list
 publish evicting task rows) becomes a PINNED PASS — the reason this car
 exists.
 
+**CAR P CLOSED 2027-01-01 AT 1.25.0 (both machines landed; one car, one
+close, one bump).**
+
+P-1 CLOSED at its machine commit (no version moved): `setDiagnosticsForSource`
+buckets per producer label in the view (an EMPTY feed retires the bucket;
+the legacy door owns the ANONYMOUS one), `diagnosticsAtLine` face list +
+`setDiagnosticSourcePriority` ranks, and the paint dot became the HEAD of
+the line's list under `diagFaceLess` (source-rank, then severity — an EMPTY
+priority list leaves the pre-car severity-only `worst` walk byte-identical,
+every pre-car pin unchanged). LspHub gained ONE grouping helper
+(`applyServerDiagnostics` + `Registration::publishedLabels`) used by EVERY
+paint/clear route (push, pull, pull-refused fallback, server-death, the D5
+join replay): a report replaces only its own labels, a vanished label
+clears. DapHub's read-merge-restore and the IDE's task merge/restore walks
+COLLAPSED to the one bucket door. Pins: tst_codeeditor +2 slots; tst_ide
+grew `p1ServerPublishKeepsTaskRowsOnTheSameTab` (live fakeserver push over
+the SAME tab as a build feed — the task rows stand, and the shared line's
+face is the build's WARNING over the server's Error, RULE A end-to-end),
+and the I4 merge/restore pin FLIPPED to the bucket door as the named pair.
+
+P-2 CLOSED (layout Y + tooltip): two PERMANENT chrome columns whenever the
+gutter is on — `baseMarksGutterWidth()` (the thin stripe column, the
+gutter's leftmost strip in BOTH frames) and `diagnosticsGutterWidth()`
+(right of the digits, left of the fold zone) — so I5's geometry law moved
+from "the stripe is inside the fold zone" to "the columns are permanent":
+arming a base, feeding a producer or setting a priority moves NO glyph.
+The stripe doors re-pointed (left = padding_, budget = the column's width;
+`foldTriangleHalfExtent` stays the fold paint's own law); the diff flip
+frame (`foldZoneLeft` chrome branch, `diffFrame.left`) grew the column;
+the breakpoint dot decorates the number column's left edge. THE FLIP PAIR
+is pinned, not silent: `baseStripePaintsInsideTheFoldZoneLeftStrip` became
+`baseStripePaintsInItsOwnLeftColumn` (stripe flush at padding_, stripe-free
+fold zone pinned as the other half), the eof-delete hairline and the theme
+override scans moved with it, `m3frame` (the M3 independent probe frame)
+re-derives the new left, and `diffWrapOriginalFragmentClicks...` WIDENS the
+widget by the two new pads — the read window pays the chrome cost, recorded
+at the site, not smoothed. The TOOLTIP is one view door
+(`gutterMarksTooltipAt(QPoint)`) + the QToolTip hook (hide-own discipline;
+leave retires it): the line's FULL list, face order, breakpoint row leads,
+messages VERBATIM, sources in brackets; base marks EXCLUDED (the owner's
+law); live tooltip WIDGETS are not pinned (the no-live-IM class), the DOOR
+is. THE LAW'S TEETH PROVED THEMSELVES AGAIN: my first door name was
+`gitGutterWidth` and the i6 grep-as-data leg SHOUTED at the VCS piece in a
+view header line — the rename to the base-marks family is the fix, and the
+scan is the reason it never shipped.
+
+THE WHEEL HALF (the doors are plain Qt on the ALREADY-bound class — m7's
+precedent, THREE COPIES untouched): the codegen audit read BOTH ways —
+generated set UNCHANGED at 67 files; the rejected set grew by EXACTLY FOUR
+NAMED lines against the stale U2-4 baseline (1825 → 1829): CAR S's
+`requestWorkspaceSymbol` FeatureHandler line + THREE GATE 6 W1 GeoSlot
+PRIVATE-door lines (the U0 fact re-confirmed: private view doors DO surface
+when their type is unresolvable). THE STALE-BASELINE LESSON, recorded: the
+1825 figure predates W1 and CAR S — an identity claim must name the
+baseline's TREE, and a `comm` diff with named additions is the honest form.
+ZERO car P lines in the log = everything crossed; the crossing is pinned
+FROM PYTHON (smoke: buckets fed with labels, the empty-retire, the
+anonymous-bucket rule, priority round-trip, at-line face order, the exact
+tooltip string, the two chrome-width doors as ints; parity: the
+honest-absence PAIR — seven invented shim names absent from instance AND
+class, seven raw names present, `qmn.Diagnostic` stays NESTED). THREE
+WHEEL CONTROLS with teeth (W1 flip the at-line expectation → AssertionError
+PRINTED the record list; W2 inject `set_diagnostics_for_source` on the
+shim → the absence loop shouted; W3 typo the raw door → the presence loop
+shouted), on COPIES against the INSTALLED repaired wheel, unmutated
+baselines green BEFORE and AFTER.
+
+CONTROLS, nine C++ runs (four at P-1, five at P-2), ALL with teeth, all
+restored from SAVED COPIES and re-greened. THE PAIR-COMPOSITION FACT (the
+batch's best find): reviving the I4 eviction needed mutations on BOTH
+sides at once (glue whole-list paint + pre-car view body) — either half
+alone is INERT, because the new view's legacy door writes only the
+ANONYMOUS bucket and absorbs the old glue call. A single-side "restore the
+old call" control is a FAKE tooth. THE HARNESS INCIDENT (the named class,
+paid again): the first control stand reverted mutants with
+`git checkout -- TARGET` — three files carrying this car's UNCOMMITTED work
+went to HEAD and were re-applied from the transcript; a second stand's file
+list parsed EMPTY (`cut -f3` against `# FILE=`), mutated with no backup and
+"restored" nothing, and produced four verdicts over a polluted tree until
+the anchor counts and the post-restore mutant greps caught it. THE LAW,
+restated where it already lives: a mutation harness backs up the file's
+CURRENT BYTES, restores from the COPY, asserts the mutant text absent, and
+FAILS LOUDLY when its own bookkeeping fails.
+
+THE CLOSE: the two package literals + pydemo's fourth went 1.24.0 → 1.25.0
+(MINOR — additive Python-visible growth on an already-bound class; the
+SHELF literal STAYS 1.2.0 — the new surface is VIEW, the shelf's own doors
+are untouched), the wheel rebuilt green (smoke + parity, Qt delta empty),
+pydemo's headless smoke green (the `uv lock --upgrade-package qmn-native`
+hash trap, hit and known), the packaging smoke ran THREE consumer legs
+green with ZERO `internal_diff` hits, tst_codeeditor reads 321 passed /
+0 failed / 2 skipped (the 2 the standing X11 pair), tst_ide 105 / 0 / 0,
+and ctest STAYS TEN at 10/10 (one full-run `diff` cap timeout under build
+load was re-checked the U2-3 way — Release CONFIRMED at the cache FIRST,
+then standalone 29/0 and a full green re-run; wall-clock, never a budget).
+NAMED ABSENCES the next car reads: bookmarks are NOT built (the number
+column's decoration is the reserved seat, the owner's answer); the
+tooltip's words are the VIEW's own (English severity words + the producer's
+message verbatim + `[source]`) — app-chrome phrasing stays an app question;
+and the live QToolTip widget is never pinned in ctest.
+
 ---
 
 ## Top risks

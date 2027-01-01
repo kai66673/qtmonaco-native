@@ -51,6 +51,7 @@ using Role = qmn::view::CodeEditorTheme::Role;
 #include <QSignalBlocker>
 #include <QStringList>
 #include <QTextBoundaryFinder>
+#include <QToolTip> // GATE 7 car P: the aggregated gutter-mark tooltip
 #include <QVBoxLayout>
 #include <QWheelEvent>
 #include <QtMath>
@@ -3109,9 +3110,10 @@ CodeEditor::DiffFrame CodeEditor::diffFrame() const
     const int digitsCol = diffChromeDigitsCol();
     // The chrome block's sub-widths in paint order (the same three doors
     // diffChromeWidth() sums: ORIGINAL digits, read window, gap).
-    const int left = padding_ + bpPad + foldZoneWidth(); // the block starts
-    f.origNumLeft = left;                                // right after the
-    f.origNumRight = left + digitsCol - pad;             // folded-away zone
+    const int left = padding_ + baseMarksGutterWidth() + bpPad
+                     + foldZoneWidth(); // the block starts after the git
+    f.origNumLeft = left;                                // column + bp slot
+    f.origNumRight = left + digitsCol - pad;             // + folded-away zone
     f.origTextLeft = left + digitsCol;
     f.origTextRight = f.origTextLeft + diffChromeTextCol();
     f.stripLeft = f.origTextRight;
@@ -4303,14 +4305,13 @@ int CodeEditor::baseStripeLeft() const
     // Gutter OFF: there is no gutter to stripe, so the mark lives in the
     // widget's OWN left margin — and the GEOMETRY PIN still holds, because the
     // stripe never reserves pixels for itself anywhere.
+    // GATE 7 car P (layout Y): the stripe column is the gutter's OWN left
+    // column now — it left the fold zone's strip, so the stripe hugs the
+    // widget's left edge and the budget is the column's width, not the
+    // fold triangle's reach.
     if (gutterWidth() == 0)
         return 0;
-    // Gutter ON: the fold zone's own left edge pixels. The zone is reserved
-    // whenever the gutter is on (foldZoneWidth()), its triangles sit at its
-    // CENTER, so the zone's left strip is free chrome — no new zone, no shift,
-    // and the stripe sits exactly where a change marker reads best: hugging the
-    // text side of the gutter, past the numbers.
-    return foldZoneLeft();
+    return padding_;
 }
 
 int CodeEditor::baseStripeWidth() const
@@ -4322,15 +4323,14 @@ int CodeEditor::baseStripeWidth() const
                                               // at padding_ when there is no
                                               // gutter, and the stripe may
                                               // never reach the text
-    const int fz = foldZoneWidth();
-    if (fz <= 0)
+    const int gc = baseMarksGutterWidth();
+    if (gc <= 0)
         return 0; // nothing inside the frame to hug (gutter Off handled above)
-    // The stripe must never reach the fold triangle at the zone's center: the
-    // zone's left half up to the triangle's extent is the budget, and both
-    // numbers come from ONE helper (foldTriangleHalfExtent) so the two paint
-    // sites cannot drift (the m7 no-duplicate-math rule).
-    const int room = fz / 2 - qRound(foldTriangleHalfExtent()) - 1;
-    return qMax(1, qMin(want, room));
+    // GATE 7 car P: the column's own width is the budget (minus a 2px air
+    // gap to the next column) — the fold-triangle budget left with the
+    // stripe's move out of the fold zone. foldTriangleHalfExtent stays the
+    // fold paint's own law.
+    return qMax(1, qMin(want, gc - 2));
 }
 
 void CodeEditor::paintBaseStripes(QPainter& p, int firstSlot, int lastSlot) const
@@ -5839,6 +5839,26 @@ int CodeEditor::foldZoneWidth() const
     return std::max(10, qRound(2.2 * cellWidth_));
 }
 
+// GATE 7 car P (P-2, the owner's layout Y): the two new chrome columns.
+// Both are PERMANENT widths whenever the gutter is on — the git stripes
+// moving out of the fold zone's left strip into their own column must not
+// make arming or clearing a base shift a single glyph (the I5 geometry law,
+// re-expressed for the new frame), and the problems column keeps the dot
+// off the digit padding so digit-count growth never moves a dot.
+int CodeEditor::baseMarksGutterWidth() const
+{
+    if (lineNumbersMode_ == LineNumbersMode::Off)
+        return 0;
+    return gutterInnerPad();
+}
+
+int CodeEditor::diagnosticsGutterWidth() const
+{
+    if (lineNumbersMode_ == LineNumbersMode::Off)
+        return 0;
+    return gutterInnerPad();
+}
+
 int CodeEditor::foldZoneLeft() const
 {
     // M10 machine 3: v1 pins the zone to the gutter's RIGHT edge; diff
@@ -5852,7 +5872,9 @@ int CodeEditor::foldZoneLeft() const
     if (chrome <= 0)
         return contentLeft() - fz; // v1, verbatim
     const int bpPad = breakpointLines_.isEmpty() ? 0 : 2 * gutterInnerPad();
-    return padding_ + bpPad;
+    // GATE 7 car P: the thin git column sits at the gutter's LEFT edge in
+    // BOTH modes, so the flipped fold zone parks after it.
+    return padding_ + baseMarksGutterWidth() + bpPad;
 }
 
 double CodeEditor::foldTriangleHalfExtent() const
@@ -6087,6 +6109,12 @@ void CodeEditor::clearFoldHoverState()
 
 void CodeEditor::leaveEvent(QEvent* event)
 {
+    // GATE 7 car P: leaving the widget retires OUR gutter tooltip (the
+    // dwell chrome's own retirement rides updateMouseHoverDwell's gate).
+    if (gutterTipShown_) {
+        QToolTip::hideText();
+        gutterTipShown_ = false;
+    }
     // M22 leave-clears (the region must not outlive the pointer) — but the
     // hover machinery never RELIES on this arriving: press, edit and fold
     // mutations clear it too (the dragLeave lesson, M16).
@@ -7411,9 +7439,17 @@ void CodeEditor::paintEvent(QPaintEvent*)
         // verbatim, down to the pixel).
         const int chrome = diffChromeWidth();
         const int foldLeft = foldZoneLeft();     // zone's left edge
-        const int numRight = chrome > 0 ? textLeft - pad : textLeft - pad - fz;
-        const int bpCx = padding_ + pad; // breakpoint slot center
-        const int iconCx = numRight + pad / 2;
+        // GATE 7 car P (layout Y): the problems column owns the right of
+        // the number column; the digits right-align against it. The
+        // breakpoint dot decorates the number column's LEFT edge — after
+        // the git column, which is now the gutter's leftmost strip.
+        const int pcw = diagnosticsGutterWidth();
+        const int numRight = chrome > 0 ? textLeft - pad - pcw
+                                        : textLeft - pad - pcw - fz;
+        const int bpCx = padding_ + baseMarksGutterWidth() + pad; // breakpoint slot center
+        const int iconCx = (chrome > 0 ? textLeft - pcw
+                                       : textLeft - pcw - fz)
+                           + pcw / 2;
         // M13 fold-triangle geometry (fixed for the frame: the zone never
         // shifts, so neither does the icon, the numbers or the triangles):
         const int foldCx = foldLeft + fz / 2; // zone center x
@@ -8112,10 +8148,16 @@ int CodeEditor::gutterV1Width() const
         ++digits;
     const int pad = gutterInnerPad();
     int w = qRound(digits * cellWidth_) + 2 * pad;
+    // GATE 7 car P (layout Y): the thin git column (leftmost) and the
+    // problems column (right of the digits) are PERMANENT whenever the
+    // gutter is on — arming a base, feeding a diagnostic or growing the
+    // digit count moves neither.
+    w += baseMarksGutterWidth();
+    w += diagnosticsGutterWidth();
     // One reserved glyph slot while any breakpoint exists: toggling a
     // breakpoint must not shift the already-drawn numbers. Diagnostic
-    // icons fit into the right digit padding instead (Gate-2 LSP
-    // diagnostics never change the layout).
+    // icons no longer ride the digit padding — they own the problems
+    // column above (the pre-car LSP-layout note is retired at this site).
     if (!breakpointLines_.isEmpty())
         w += 2 * pad;
     // M13: the fold zone (constant width, so folding/unfolding never
@@ -8246,6 +8288,85 @@ void CodeEditor::setDiagnosticSourcePriority(const QStringList& order)
         return;
     diagSourcePriority_ = order;
     update();
+}
+
+// GATE 7 car P (P-2, the owner's aggregate): the FULL mark list of the line
+// under the cursor, for the tooltip over the decorated columns. GIT marks
+// are EXCLUDED by the owner's law — the stripe IS their story and this text
+// never speaks VCS. Severity words match the IDE panel's door face
+// ("error"/"warning"/"information"/"hint"); messages ride VERBATIM from
+// their producers, the source label in the shared-HOVER bracket posture.
+namespace {
+const char* diagSeverityWord(CodeEditor::Severity s)
+{
+    switch (s) {
+    case CodeEditor::Severity::Error:       return "error";
+    case CodeEditor::Severity::Warning:     return "warning";
+    case CodeEditor::Severity::Information: return "information";
+    case CodeEditor::Severity::Hint:        return "hint";
+    }
+    return "error";
+}
+} // namespace
+
+QString CodeEditor::gutterMarksTooltipAt(const QPoint& pos) const
+{
+    if (gutterWidth() <= 0 || lineHeight_ <= 0)
+        return {};
+    const int pad = gutterInnerPad();
+    const int pcw = diagnosticsGutterWidth();
+    // The x gate: the breakpoint slot (a column that exists only while a
+    // breakpoint stands — the gutterV1Width reservation law) or the
+    // problems column. The thin git column NEVER triggers this text:
+    // git marks are excluded from the aggregate (the owner's face).
+    const int bpLeft = padding_ + baseMarksGutterWidth();
+    const int bpRight = bpLeft + (breakpointLines_.isEmpty() ? 0 : 2 * pad);
+    const int probLeft = (diff_ ? contentLeft() : foldZoneLeft()) - pcw;
+    const bool inBp = pos.x() >= bpLeft && pos.x() < bpRight;
+    const bool inProblems = pos.x() >= probLeft && pos.x() < probLeft + pcw;
+    if (!inBp && !inProblems)
+        return {};
+    const int slot = (pos.y() - padding_) / lineHeight_;
+    if (slot < 0 || slot >= visibleLineTotal())
+        return {};
+    if (softWrapEnabled_ && rowPlan(slot).segIdx > 0)
+        return {}; // chrome rides the line's FIRST row only (the paint law)
+    const int line = modelLineForVisibleIndex(slot);
+    if (line < 0)
+        return {}; // a fold-hidden row carries no chrome
+    const bool bp = std::binary_search(breakpointLines_.begin(),
+                                       breakpointLines_.end(), line);
+    const QVector<Diagnostic> marks = diagnosticsAtLine(line);
+    if (!bp && marks.isEmpty())
+        return {};
+    QStringList rows;
+    if (bp)
+        rows << QStringLiteral("breakpoint");
+    for (const Diagnostic& d : marks) {
+        QString row = QStringLiteral("%1: %2")
+                          .arg(QLatin1String(diagSeverityWord(d.severity)),
+                               d.message);
+        if (!d.source.isEmpty())
+            row += QStringLiteral(" [%1]").arg(d.source);
+        rows << row;
+    }
+    return rows.join(QLatin1Char('\n'));
+}
+
+void CodeEditor::updateGutterMarksTooltip(const QPoint& pos)
+{
+    const QString tip = gutterMarksTooltipAt(pos);
+    if (!tip.isEmpty()) {
+        QToolTip::showText(mapToGlobal(pos), tip, this);
+        gutterTipShown_ = true;
+        return;
+    }
+    if (gutterTipShown_) {
+        // Hide ONLY what we showed: stealing another widget's tooltip
+        // would be the same lie as evicting another producer's marks.
+        QToolTip::hideText();
+        gutterTipShown_ = false;
+    }
 }
 
 void CodeEditor::setInlayHints(const QVector<InlayHint>& hints)
@@ -10646,6 +10767,7 @@ void CodeEditor::mouseMoveEvent(QMouseEvent* event)
         updateMouseHoverDwell(event->position().toPoint()); // post-1.8.0
                                                             // mouse-hover
                                                             // dwell chrome
+        updateGutterMarksTooltip(event->position().toPoint()); // GATE 7 car P
         event->ignore();
         return;
     }

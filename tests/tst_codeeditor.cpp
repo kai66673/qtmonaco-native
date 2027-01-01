@@ -337,6 +337,8 @@ private slots:
     void decorationsRoundTripUpdateRemove();
     void diagnosticBucketsReplaceOnlyTheirOwn();
     void diagnosticsAtLineRanksSourceFirstThenSeverity();
+    void gutterColumnsLayoutIsVariantY();
+    void gutterMarksTooltipAggregatesTheLinesMarks();
     void gutterShiftsTextGeometryAndHitTest();
     void diagnosticUnderlinePaintsSeverityInk();
 
@@ -351,7 +353,7 @@ private slots:
     void baseMarksFaceTheTwoCapsAndTheManualDoor();
     void baseMarksFollowTypingAndNeverAskForASave();
     void diffModeSuppressesBaseMarksAndClearingRestoresThem();
-    void baseStripePaintsInsideTheFoldZoneLeftStrip();
+    void baseStripePaintsInItsOwnLeftColumn();
     void baseStripeHidesWithFoldsAndGrowsWithWrapRuns();
     void eofDeleteMarkHangsAtTheLastLinesBottomEdge();
     void overviewRulerBaseBandPaintProbe();
@@ -6650,6 +6652,140 @@ void TestCodeEditor::diagnosticsAtLineRanksSourceFirstThenSeverity()
     QCOMPARE(unknownLast.at(2).message, QStringLiteral("build note")); // merged position order
 }
 
+// --- GATE 7 car P (P-2): the five-column gutter (layout Y) + tooltip ----
+// The columns, left to right: the thin BASE-MARKS column, the number
+// column (breakpoint dot at its left edge), the DIAGNOSTICS column (the
+// shared problems face), the fold zone. The pins are doors + paint-as-
+// numbers; the live QToolTip widget is never pinned (the no-live-IM class).
+
+void TestCodeEditor::gutterColumnsLayoutIsVariantY()
+{
+    CodeEditor editor;
+    editor.setPlainText(QStringLiteral("alpha\nbeta\ngamma"));
+    using Diag = CodeEditor::Diagnostic;
+    const Diag b1{1, 0, 1, 4, CodeEditor::Severity::Warning,
+                  QStringLiteral("b1"), QStringLiteral("qmn-tasks")};
+    editor.setDiagnosticsForSource(QStringLiteral("qmn-tasks"), {b1});
+    editor.setBreakpointLines({1});
+    editor.setBaseText(QStringLiteral("ALPHA\nbeta\ngamma")); // a modify hunk on 0
+
+    // The arithmetic the paint obeys (public doors; the widths are
+    // PERMANENT: a fed diagnostic, an armed base or a toggled priority
+    // move no column — the I5 geometry law, restated for the new frame).
+    const int gw = editor.gutterWidth();
+    const int cl = editor.contentLeft();
+    const int fz = editor.foldZoneWidth();
+    const int gc = editor.baseMarksGutterWidth();
+    const int dc = editor.diagnosticsGutterWidth();
+    QVERIFY(gc > 0 && dc > 0 && fz > 0);
+    QCOMPARE(editor.foldZoneLeft(), cl - fz); // the v1 right-edge law holds
+    const QImage img = editor.grab().toImage();
+    const int lh = editor.lineHeight();
+    const int pad = editor.padding();
+    const auto rowMid = [&](int line) { return pad + line * lh + lh / 2; };
+
+    // The stripe sits flush at padding() inside its own column (line 0).
+    const QColor mod = editor.theme()->ink(
+        qmn::view::CodeEditorTheme::Role::BaseChangeModified);
+    const InkRun stripe = inkRunOnRow(img, mod, rowMid(0), 0, cl);
+    QVERIFY(stripe.count > 0);
+    QCOMPARE(stripe.lo, pad);
+    QVERIFY(stripe.hi < pad + gc);
+
+    // The breakpoint dot decorates the number column's LEFT edge: its
+    // center sits at padding() + baseMarksGutterWidth() + the re-derived
+    // inner pad (the m3Pad reconstruction the M3 diff tests use).
+    const QColor bp = editor.theme()->ink(
+        qmn::view::CodeEditorTheme::Role::Breakpoint);
+    const InkRun dot = inkRunOnRow(img, bp, rowMid(1), 0, cl);
+    QVERIFY(dot.count > 0);
+    const int innerPad = std::max(3, qRound(editor.cellWidth()));
+    const int expectCx = pad + gc + innerPad;
+    QVERIFY2(qAbs((dot.lo + dot.hi) / 2 - expectCx) <= 1,
+             qPrintable(QStringLiteral("bp dot [%1..%2] vs cx %3")
+                            .arg(dot.lo).arg(dot.hi).arg(expectCx)));
+
+    // The severity dot owns the diagnostics column: fully inside
+    // [foldZoneLeft()-dc, foldZoneLeft()) — RIGHT of the digits, LEFT of
+    // the fold zone (the pre-car right-digit-padding face is retired).
+    const QColor warn = QColor::fromRgb(
+        editor.theme()->severityInk(CodeEditor::Severity::Warning));
+    const InkRun sev = inkRunOnRow(img, warn, rowMid(1), 0, cl);
+    QVERIFY(sev.count > 0);
+    QVERIFY2(sev.lo >= editor.foldZoneLeft() - dc
+                 && sev.hi < editor.foldZoneLeft(),
+             qPrintable(QStringLiteral("sev dot [%1..%2] vs zone %3 dc %4")
+                            .arg(sev.lo).arg(sev.hi)
+                            .arg(editor.foldZoneLeft()).arg(dc)));
+
+    // Columns are permanent: the face list, a second producer and the
+    // priority knob move NOTHING (the stripe/bucket pins own the ink;
+    // this owns the frame).
+    editor.setDiagnosticsForSource(QStringLiteral("clangd"), {
+        {1, 6, 1, 9, CodeEditor::Severity::Error,
+         QStringLiteral("e1"), QStringLiteral("clangd")}});
+    editor.setDiagnosticSourcePriority({QStringLiteral("qmn-tasks")});
+    QCOMPARE(editor.gutterWidth(), gw);
+    QCOMPARE(editor.contentLeft(), cl);
+    QCOMPARE(editor.foldZoneLeft(), cl - fz);
+}
+
+void TestCodeEditor::gutterMarksTooltipAggregatesTheLinesMarks()
+{
+    CodeEditor editor;
+    editor.setPlainText(QStringLiteral("one\ntwo\nthree"));
+    using Diag = CodeEditor::Diagnostic;
+    const Diag bWarn{1, 0, 1, 3, CodeEditor::Severity::Warning,
+                     QStringLiteral("build says"),
+                     QStringLiteral("qmn-tasks")};
+    const Diag aErr{1, 4, 1, 7, CodeEditor::Severity::Error,
+                    QStringLiteral("server says"), QStringLiteral("clangd")};
+    editor.setDiagnosticsForSource(QStringLiteral("qmn-tasks"), {bWarn});
+    editor.setDiagnosticsForSource(QStringLiteral("clangd"), {aErr});
+    editor.setDiagnosticSourcePriority(
+        {QStringLiteral("qmn-tasks"), QStringLiteral("dap")});
+    editor.setBreakpointLines({1});
+
+    const int lh = editor.lineHeight();
+    const int pad = editor.padding();
+    const int yRow1 = pad + lh + lh / 2;
+    const int dc = editor.diagnosticsGutterWidth();
+    const QPoint overDot(editor.foldZoneLeft() - dc / 2, yRow1);
+
+    // THE AGGREGATE (the owner's face): one line per mark, FACE order
+    // (source-rank, then severity — RULE A puts the build first), the
+    // breakpoint row leads, messages verbatim, sources in brackets.
+    QCOMPARE(editor.gutterMarksTooltipAt(overDot),
+             QStringLiteral("breakpoint\n"
+                            "warning: build says [qmn-tasks]\n"
+                            "error: server says [clangd]"));
+
+    // The breakpoint slot answers too (same list — the truth is the
+    // LINE's list, not the column's).
+    const int gc = editor.baseMarksGutterWidth();
+    const int innerPad = std::max(3, qRound(editor.cellWidth()));
+    const QPoint overBp(pad + gc + innerPad, yRow1);
+    QCOMPARE(editor.gutterMarksTooltipAt(overBp),
+             QStringLiteral("breakpoint\n"
+                            "warning: build says [qmn-tasks]\n"
+                            "error: server says [clangd]"));
+
+    // The base-marks column NEVER triggers this text (the owner excluded
+    // the base marks: the stripe IS their story).
+    QCOMPARE(editor.gutterMarksTooltipAt(QPoint(pad + gc / 2, yRow1)),
+             QString());
+    // A row without marks, a column without marks, and the digit zone all
+    // answer the silence.
+    QCOMPARE(editor.gutterMarksTooltipAt(QPoint(overDot.x(), pad + lh / 2)),
+             QString());
+    QCOMPARE(editor.gutterMarksTooltipAt(QPoint(pad + gc + 2 * innerPad + 2,
+                                                yRow1)),
+             QString());
+    // Gutter Off: no chrome, no tooltip.
+    editor.setLineNumbersMode(CodeEditor::LineNumbersMode::Off);
+    QCOMPARE(editor.gutterMarksTooltipAt(overDot), QString());
+}
+
 // --- GATE 4 car I5: base-vs-buffer change marks (the git gutter) ----------
 // The contract is the hpp block + PLAN's I5 opening record. The marks are
 // DERIVED state: there is no setter that hands the view a stripe, so every pin
@@ -6978,17 +7114,22 @@ void TestCodeEditor::diffModeSuppressesBaseMarksAndClearingRestoresThem()
                                                                CodeEditor::BaseChangeKind::Modify}));
 }
 
-void TestCodeEditor::baseStripePaintsInsideTheFoldZoneLeftStrip()
+void TestCodeEditor::baseStripePaintsInItsOwnLeftColumn()
 {
-    // The stripe's place (paint as numbers, no vision): inside the fold zone's
-    // OWN left strip — never a new zone, never over the numbers, and never
-    // reaching the triangle at the zone's center.
+    // GATE 7 car P LAYOUT FLIP (named pair with the pre-car
+    // baseStripePaintsInsideTheFoldZoneLeftStrip, which pinned the stripe
+    // in the fold zone's left strip): the stripe now lives in its OWN
+    // thin column, the gutter's leftmost strip — flush against the
+    // widget's left padding, NEVER over the numbers, and the fold zone
+    // carries NOTHING of the stripe ink any more (the other half of the
+    // flip). Frame laws that did NOT flip: contiguous bar, per-row
+    // height, negative controls, digits untouched.
     editor->setPlainText(QStringLiteral("a\nB\nc\nD\ne")); // two separate hunks
     editor->setBaseText(QStringLiteral("a\nb\nc\nd\ne"));
     QCOMPARE(editor->baseChanges().size(), 2);
 
     using Role = qmn::view::CodeEditorTheme::Role;
-    auto* th = editor->theme(); // (this car: no Theme alias needed)
+    auto* th = editor->theme(); // (the I5 car: no Theme alias needed)
     const QColor mod = th->ink(Role::BaseChangeModified);
     QVERIFY(mod.isValid());
     const QImage img = editor->grab().toImage();
@@ -6999,26 +7140,30 @@ void TestCodeEditor::baseStripePaintsInsideTheFoldZoneLeftStrip()
     QVERIFY(fz > 0); // the zone is reserved whenever the gutter is on
     const auto rowMid = [&](int line) { return pad + line * lh + lh / 2; };
 
-    // Changed line 1: one contiguous run, starting exactly at the zone's left
-    // edge, ending strictly left of the zone's center (the triangle's home).
+    // Changed line 1: one contiguous run, starting exactly at the widget's
+    // left padding (the column's flush edge), ending inside the column.
     const InkRun run1 = inkRunOnRow(img, mod, rowMid(1), 0, editor->contentLeft());
     QVERIFY2(run1.count > 0, "no stripe painted on a changed line");
-    QCOMPARE(run1.lo, gl);
-    QVERIFY2(run1.hi < gl + fz / 2, "the stripe reaches the fold triangle's center");
+    QCOMPARE(run1.lo, pad);
+    QVERIFY2(run1.hi < pad + editor->baseMarksGutterWidth(),
+             "the stripe left its column");
+    QCOMPARE(countExact(img, mod, gl, gl + fz, rowMid(1) - lh / 2,
+                        rowMid(1) + lh / 2),
+             0); // THE FLIP HALF: the fold zone is stripe-free chrome now
     QCOMPARE(run1.count, run1.hi - run1.lo + 1); // contiguous: one bar, not debris
     const int sw = run1.count;
 
     // The stripe covers the line's FULL row height — and only that row.
-    QCOMPARE(countExact(img, mod, gl, gl + sw, pad + 1 * lh, pad + 2 * lh), sw * lh);
+    QCOMPARE(countExact(img, mod, 0, editor->contentLeft(), pad + 1 * lh, pad + 2 * lh), sw * lh);
     // The unchanged neighbours carry NOTHING of this ink (negative controls).
     QCOMPARE(countExact(img, mod, 0, editor->contentLeft(), pad + 0 * lh, pad + 1 * lh), 0);
     QCOMPARE(countExact(img, mod, 0, editor->contentLeft(), pad + 2 * lh, pad + 3 * lh), 0);
     // The second hunk paints its own bar, same width, one row lower down.
-    QCOMPARE(countExact(img, mod, gl, gl + sw, pad + 3 * lh, pad + 4 * lh), sw * lh);
+    QCOMPARE(countExact(img, mod, 0, editor->contentLeft(), pad + 3 * lh, pad + 4 * lh), sw * lh);
     // And the numbers are NOT painted over: the digit ink of line 1 is still
-    // there somewhere left of the stripe.
+    // there, right of the stripe and left of the fold zone.
     const int digitInk = countExact(img, th->ink(Role::GutterDigits),
-                                    0, gl, pad + 1 * lh, pad + 2 * lh);
+                                    run1.hi + 1, gl, pad + 1 * lh, pad + 2 * lh);
     QVERIFY2(digitInk > 0, "the stripe painted over the line numbers");
 
     editor->clearBaseText();
@@ -7040,15 +7185,16 @@ void TestCodeEditor::baseStripeHidesWithFoldsAndGrowsWithWrapRuns()
     const QColor mod = editor->theme()->ink(Role::BaseChangeModified);
     const int lh = editor->lineHeight();
     const int pad = editor->padding();
-    const int sw = editor->foldZoneWidth() > 0
-                       ? qMin(editor->foldZoneWidth() / 2,
-                              inkRunOnRow(editor->grab().toImage(), mod, pad + 2 * lh + lh / 2,
-                                          0, editor->contentLeft()).count)
-                       : 0;
+    // GATE 7 car P (layout Y): the stripe counts scan the WHOLE gutter now —
+    // the stripe lives in its own left column and the fold zone is
+    // stripe-free, so [0, contentLeft()) is the honest window (the color is
+    // exclusive to this layer, the counts stay exact).
+    const int sw = inkRunOnRow(editor->grab().toImage(), mod,
+                               pad + 2 * lh + lh / 2, 0,
+                               editor->contentLeft()).count;
     QVERIFY(sw > 0);
     const auto stripeArea = [&] { return countExact(editor->grab().toImage(), mod,
-                                                   editor->foldZoneLeft(),
-                                                   editor->foldZoneLeft() + sw,
+                                                   0, editor->contentLeft(),
                                                    0, editor->height()); };
     const int unfolded = stripeArea();
     QCOMPARE(unfolded, sw * lh);
@@ -7085,8 +7231,8 @@ void TestCodeEditor::baseStripeHidesWithFoldsAndGrowsWithWrapRuns()
     // PROVISIONAL until the rows are measured — M25's honest-total discipline —
     // so the paint is the measurement, and the bar's own height is the proof)
     const int per = sw * lh; // one slot row of stripe
-    const int wrapped = countExact(editor->grab().toImage(), mod, editor->foldZoneLeft(),
-                                   editor->foldZoneLeft() + sw, 0, editor->height());
+    const int wrapped = countExact(editor->grab().toImage(), mod, 0,
+                                   editor->contentLeft(), 0, editor->height());
     QVERIFY2(wrapped >= 2 * per, qPrintable(QStringLiteral(
         "wrapped=%1 per=%2 vt=%3 lines=%4 sw=%5")
             .arg(wrapped).arg(per).arg(editor->visibleLineTotal())
@@ -7113,10 +7259,11 @@ void TestCodeEditor::eofDeleteMarkHangsAtTheLastLinesBottomEdge()
     const QImage img = editor->grab().toImage();
     const int lh = editor->lineHeight();
     const int pad = editor->padding();
-    const int gl = editor->foldZoneLeft();
     const InkRun run = inkRunOnRow(img, del, pad + lh - 1, 0, editor->contentLeft());
     QVERIFY2(run.count > 0, "the EOF delete mark did not paint");
-    QCOMPARE(run.lo, gl);
+    // GATE 7 car P (layout Y): the hairline sits in the git column's flush
+    // edge — the widget's own left padding (was: the fold zone's left edge).
+    QCOMPARE(run.lo, pad);
     // A HAIRLINE, not a fake stripe: 2px tall at the last row's bottom edge,
     // and nothing above it.
     QCOMPARE(countExact(img, del, run.lo, run.hi + 1, pad, pad + lh - 2), 0);
@@ -7205,18 +7352,24 @@ void TestCodeEditor::themeRoleOverrideMovesTheBaseMarkInk()
     th->setColor(Role::BaseChangeModified, swapped);
     QCOMPARE(th->kind(), qmn::view::CodeEditorTheme::Preset::Custom);
 
-    const int gl = editor->foldZoneLeft();
+    // GATE 7 car P (layout Y): the stripe band scans the git column
+    // (gutter's leftmost strip): [padding(), padding()+16) always covers
+    // the stripe's full width (the column budget is ≤ gutterInnerPad()+…
+    // and the stripe never leaves its column — pinned next).
     const int band0 = editor->padding() + 1 * editor->lineHeight();
     const int band1 = band0 + editor->lineHeight();
     const QImage img = editor->grab().toImage();
-    const int litNew = countExact(img, swapped, gl, gl + 16, band0, band1);
+    const int litNew = countExact(img, swapped, editor->padding(),
+                                  editor->padding() + 16, band0, band1);
     QVERIFY2(litNew >= 16, "the override did not move the stripe's ink");
-    QCOMPARE(countExact(img, before, gl, gl + 16, band0, band1), 0);
+    QCOMPARE(countExact(img, before, editor->padding(),
+                        editor->padding() + 16, band0, band1), 0);
 
     // Unsetting hands the role back to its fallback (and the stripe follows).
     th->setColor(Role::BaseChangeModified, QColor());
     QCOMPARE(th->ink(Role::BaseChangeModified), before);
-    QVERIFY(countExact(editor->grab().toImage(), before, gl, gl + 16, band0, band1) >= 16);
+    QVERIFY(countExact(editor->grab().toImage(), before, editor->padding(),
+                       editor->padding() + 16, band0, band1) >= 16);
 }
 
 void TestCodeEditor::eachViewOfOneDocumentCarriesItsOwnBaseMarks()
@@ -13012,7 +13165,10 @@ static M3Frame m3frame(CodeEditor* e)
     M3Frame f;
     f.pad = m3Pad(e);
     const int bpPad = e->breakpointLines().isEmpty() ? 0 : 2 * m3Pad(e);
-    f.left = e->padding() + bpPad + e->foldZoneWidth(); // foldZoneLeft()+fz
+    // GATE 7 car P (layout Y): the thin git column is the gutter's
+    // leftmost strip in BOTH modes, so the flipped fold zone starts after
+    // it — the probe frame re-derives the same law from public doors.
+    f.left = e->padding() + e->baseMarksGutterWidth() + bpPad + e->foldZoneWidth();
     f.textL = f.left + e->diffChromeDigitsCol();
     f.textR = f.textL + e->diffChromeTextCol();
     f.stripL = f.textR;
@@ -13164,18 +13320,23 @@ void TestCodeEditor::diffChromeGeometryAndGutterOffStaysV1()
     // (the exact split, no slop):
     QCOMPARE(editor->contentLeft(), clV1 + chrome);
     QCOMPARE(editor->gutterWidth(), gwV1 + chrome);
-    // The fold zone flips to the gutter's LEFT edge (flush against the
-    // widget's own padding, exactly like the v1 breakpoint slot; no bp slot
-    // in this test) and the whole frame CLOSES with zero slop: the zone,
-    // the chrome block and the v1 number column tile the gutter from
-    // padding_ to contentLeft():
-    QCOMPARE(editor->foldZoneLeft(), editor->padding());
-    QCOMPARE(editor->foldZoneLeft() + editor->gutterWidth(),
-             editor->contentLeft());
+    // The fold zone flips to the gutter's LEFT CHROME EDGE — after the
+    // GATE 7 car P git column, which is now the gutter's leftmost strip
+    // (the pre-car "flush against the widget's own padding" is where the
+    // thin git column lives). The whole frame CLOSES with zero slop: the
+    // git column, the zone, the chrome block and the v1 number column tile
+    // the gutter from padding_ to contentLeft():
+    QCOMPARE(editor->foldZoneLeft(), editor->padding() + editor->baseMarksGutterWidth());
+    QCOMPARE(editor->foldZoneLeft() + (editor->gutterWidth()
+                                           - editor->baseMarksGutterWidth()),
+             editor->contentLeft()); // GATE 7 car P: the git column sits
+    // LEFT of the flipped zone, so the tiling spans start at padding_ + git
+    // (the zone + chrome + v1 number column tile the rest, zero slop).
     // The chrome block's right edge lands exactly where the MODIFIED
-    // number column (v1 digits + both pads) begins:
+    // number column (v1 digits + both pads + the problems column) begins:
     const M3Frame f = m3frame(editor);
-    QCOMPARE(f.stripR + (gwV1 - fz), editor->contentLeft());
+    QCOMPARE(f.stripR + (gwV1 - fz - editor->baseMarksGutterWidth()),
+             editor->contentLeft());
     QVERIFY(f.stripR > f.stripL); // the connector strip is drawable
     QVERIFY(f.textL < f.textR);   // and so is the read window
 
@@ -13837,6 +13998,13 @@ void TestCodeEditor::diffWrapOriginalFragmentClicksSelectTheirFragments()
     const QString origLine = wordLine(24); // 119 units: the read window
                                            // (257px ~ 30.6 cells) puts it
                                            // on 4 fragments
+    // GATE 7 car P (layout Y): the two new chrome columns (git + problems)
+    // cost the read window 2 inner pads. The fixture's fragment arithmetic
+    // is pinned at the pre-car window face (257px), so the slot WIDENS the
+    // widget by the same two pads — the honest record of the cost, not a
+    // silent re-derivation of the fragment table.
+    editor->resize(editor->width() + 2 * qRound(editor->cellWidth()),
+                   editor->height());
     const QString orig = QStringLiteral("keep0\n") + origLine + QStringLiteral("\nkeep2");
     const QString mod = QStringLiteral("keep0\n") + wordLine(3) + QStringLiteral("\nkeep2");
     editor->setDiffDocuments(orig, mod, QString());
@@ -14220,7 +14388,7 @@ void TestCodeEditor::storedWorkspaceConfigurationStaysOpaqueAndSignalsOnce()
 //     round and 64 vs 58 at the second): the "a base never moves anything" law
 //     has teeth, and it is a test
 //   2 `baseStripeLeft()` = gutterWidth() + 4 (the stripe crossing into the
-//     numbers) -> baseStripePaintsInsideTheFoldZoneLeftStrip FAILS: the probe
+//     numbers) -> baseStripePaintsInItsOwnLeftColumn FAILS: the probe
 //     looks INSIDE the fold zone's strip and finds no ink there
 //   3 the live-cap branch made inert -> baseMarksFaceTheTwoCaps… FAILS at the
 //     Stale leg (the face never arrives; the marks would be silently current)

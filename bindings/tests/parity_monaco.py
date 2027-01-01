@@ -371,6 +371,43 @@ def check_parity() -> int:
     # TYPE face — the door returns a member OF the nested enum class:
     assert isinstance(u0opt.inlayHintsMode(), um)
 
+    # --- car P (1.25.0): per-producer problem marks + layout Y + the gutter
+    #  tooltip are honest ABSENCES on the shim, and REAL presences on the raw
+    #  class — the pair read BOTH ways. --
+    # qtmonaco's audited face carries NO diagnostics API at all (the web editor
+    # paints problems inside Chromium, and the audited shim surface has no door
+    # for it), so `qmn.Monaco` grows NOTHING for this car and any snake_case
+    # name would be the fake parity hook this test refuses. The raw doors are
+    # plain Qt on the ALREADY-bound CodeEditor (m7's precedent — the THREE
+    # COPIES are untouched, no new type entry, no new TU; the codegen audit
+    # reads that log BOTH ways at this close).
+    for p_shim in (
+        "set_diagnostics_for_source",
+        "diagnostics_at_line",
+        "set_diagnostic_source_priority",
+        "diagnostic_source_priority",
+        "gutter_marks_tooltip_at",
+        "base_marks_gutter_width",
+        "diagnostics_gutter_width",
+    ):
+        assert not hasattr(ed, p_shim), p_shim
+        assert not hasattr(qmn.Monaco, p_shim), p_shim
+    p_ed = qmn.CodeEditor()  # held BY A NAME (the U0 lifetime law)
+    for p_raw in (
+        "setDiagnosticsForSource",
+        "diagnosticsAtLine",
+        "setDiagnosticSourcePriority",
+        "diagnosticSourcePriority",
+        "gutterMarksTooltipAt",
+        "baseMarksGutterWidth",
+        "diagnosticsGutterWidth",
+    ):
+        assert hasattr(p_ed, p_raw), p_raw
+    assert not hasattr(qmn, "Diagnostic")  # NESTED, like every other record:
+    # the Diagnostic record and the Severity enum already ride the class and
+    # the module root carries nothing of the kind — the CAR P doors ride the
+    # same types, no new name crosses the root.
+
     # --- M8 parity wrap (1.8.0): custom actions + workspace config ---------
     # The two hooks whose semantics survive the native stack. The trigger
     # itself is a Qt-menu event that would block an offscreen run in
