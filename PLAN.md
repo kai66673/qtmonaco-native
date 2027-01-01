@@ -5871,6 +5871,36 @@ AHEAD of `origin/main` locally, and GitHub CI only sees PUSHED state —
 the push stays the owner's act as with everything since 1.23.0, so
 WIN-1 cannot go green before it.
 
+**WIN-1 LANDED 2027-01-01 (the code; the Windows run awaits the owner's
+push).** WHAT LANDED: a `windows-port67` job in `.github/workflows/ci.yml`
+(setup-python 3.11 — PySide6 6.7.3 requires <3.13, the L67 host fact;
+Qt fetched from the mirror with its `.sha1` VERIFIED — the Windows
+module dir names archives `<rev><archive>.7z` flat, and its `.sha1`
+files exist, probed before writing the step; unpack by `py7zr`);
+`bindings/port_windows.py`, the Windows twin of `--wheel-port67`:
+generator FIRST, then `port_pins.py` patches the CHECKOUT in place (the
+CI copy IS the disposable copy — stated at the site), regen-list assert
+against THIS generator's output, `pip wheel`, tag guards (`cp310-abi3`,
+`+qt67`, `win_amd64`), then smoke + parity + `consumer_port_check.py`
+against the wheel in a bare venv, from a scratch cwd. THE AUDIT BEFORE
+CODE read the actual win_amd64 wheels from PyPI: `shiboken6.abi3.lib/
+dll` + `pyside6.abi3.lib/dll` EXIST as MSVC import libs (the portcmake
+Config files grew WIN32 branches pointing at them), ZERO `.cmake` files
+again (the synthesized configs are needed on Windows too), the include
+layout matches the Linux 6.7 shape (`PySide6/include/QtCore` — the same
+port_pins rewrite applies), and `pyproject`'s scikit-build section is
+platform-neutral (no Linux-only arg to dodge). THE auditwheel absence
+is printed LOUDLY by the driver, so the missing repair step is a named
+absence, never a silent one. ONE VERIFIED NON-REGRESSION: the one-Qt
+observation grew a Windows twin (`psapi` module list instead of
+`/proc/self/maps`) in `_smoke_checks.py` AND `consumer_port_check.py`,
+and the FULL Linux port67 pipeline re-ran GREEN afterwards (31/31 TU
+list, repaired wheel, smoke + parity, Qt delta empty) — the shared
+refactor proved its other half. THE WINDOWS LEG ITSELF stays a NAMED
+ABSENCE until the job runs on a real runner after the owner's push: MSVC
+compiling `src/` for the first time, and the import-lib link of the
+generated wrappers, are FINDINGS the run will record at the site.
+
 **LAWS THAT RIDE:** one CAR = one close = one version move (the `+qt67`
 local segment is an IDENTITY tag, not a package bump — the two package
 literals do NOT move for this car); opening records before code; owner
