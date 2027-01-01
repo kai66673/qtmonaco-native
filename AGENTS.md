@@ -20,18 +20,23 @@ the bound types/doors + the `qmn.Monaco` shim stay additive; the C++ API of
 every layer MAY change BREAKING-STYLE with a MAJOR bump + fixing
 `examples/consumer`; wrappability binds only doors that GO TO THE WHEEL; a
 C++-only door is free again. (3) **GATE 6 IS OPEN — the WIDGET train, owner-
-named 2027-01-01: ordered cars W0 grapheme clustering (VIEW-only: motion/
-clicks/selection/delete step UAX#29 clusters; offsets + LSP positions STAY
-UTF-16; the train carries its own checked-in UAX#29 table — Qt6 has no public
-cluster API, measured) → W1 East-Asian width (THE GRID RULES: W/F = 2 cells,
-combining 0, ambiguous 1; glyph ink may differ from the cell) → W2 IME (inline
-preedit overlay, buffer-clean, commit = one insertion one undo group). ALL
-THREE ANSWERS FROZEN at the opening record — PLAN's "GATE 6" section, written
-before any code; THE OPEN CAR IS W0.** The carried seeds: U3/U4 (above), symbol
-quick-open behind `LspHub::requestWorkspaceSymbol`, per-producer diagnostics
-behind the LspHub/tasks coexistence limit, and GATE 3's still-deferred S2/Py.
-All gate records — GATE 1–3 in `PLAN-archive.md`, GATE 4–6 in `PLAN.md` — stay
-WHOLE as the layers' design record, not as orders of battle.
+named 2027-01-01: W0 grapheme clustering → W1 East-Asian cell widths → W2
+IME. THE W0 AUDIT CLOSED IT THE SAME DAY: the work SHIPPED AT M2 (motion/
+clicks/word-motions/backspace/delete are cluster-correct via the PUBLIC
+QTextBoundaryFinder — the opening's "no public cluster API" fact was WRONG,
+corrected at the site); W2's frozen answer (inline preedit, buffer-clean,
+dotted underline) is ALSO already the shipped shape (pre-audit recorded; W2
+closes at its own turn). THE OPEN CAR IS W1 — CELL WIDTHS: a CLUSTER owns
+cells (EAW W/F = 2, combining 0, ambiguous 1 — owner-frozen), fed into the
+column↔x math (xInLine/xForCol/positionAt/caret/selection/wrap map/anchors);
+offsets + LSP positions STAY UTF-16. One owner question open at W1's opening:
+emoji wide (recommended) vs strict EAW. THE ANSWER SET + the full audit
+records are PLAN's "GATE 6" section.** The carried seeds: U3/U4 (above),
+symbol quick-open behind `LspHub::requestWorkspaceSymbol`, per-producer
+diagnostics behind the LspHub/tasks coexistence limit, and GATE 3's
+still-deferred S2/Py. All gate records — GATE 1–3 in `PLAN-archive.md`,
+GATE 4–6 in `PLAN.md` — stay WHOLE as the layers' design record, not as
+orders of battle.
 
 - Gate 1 (editor v1) froze the public API at tag `v1.0`; Gate 1.5 (usability
   train M20–M24) closed 2026-11-12 at tag `v1.5.0`; **GATE 2 CLOSED
@@ -1398,11 +1403,22 @@ Include headers relative to `src/` (CMake adds `src/` as a PUBLIC include dir):
 
 - All offsets/positions are **0-based UTF-16 code units**, `[start, end)` —
   matches `QString` and LSP position semantics. `col` counts UTF-16 units, not
-  graphemes. Arrow keys / clicks also count UTF-16 units (full grapheme
-  segmentation is a future milestone).
+  graphemes — but this stayed TRUE for the MODEL only: **motion, clicks, word
+  motions, selection and backspace/delete step by GRAPHEME CLUSTERS since M2**
+  (`QTextBoundaryFinder::Grapheme`, ICU-backed on both shipped Qt builds —
+  ZWJ families / RI flags / skin tones / VS16 / combining marks are single
+  stops, pinned in `tst_codeeditor::grapheme*`). A programmatic caret CAN sit
+  mid-cluster; the next stop snaps out (pinned). What is still NOT implemented
+  (GATE 6 W1): the CELL axis — '漢' is 1 unit × 1 cell (9 px) but its glyph
+  advances 15 px (ink overlaps the neighbor), while a ZWJ family is 8 units
+  = 8 allocated cells (72 px) but paints ~15 px (gap). EAW-driven cluster cell
+  widths are the open car. (Corrected 2027-01-01 at GATE 6 W0 — this bullet's
+  "Arrow keys / clicks also count UTF-16 units (full grapheme segmentation is
+  a future milestone)" was a stale claim the W0 audit found.)
 - Core is code-unit level and will **happily split a surrogate pair**. Keeping
   edits on grapheme/surrogate boundaries is the **view's** job (`CodeEditor`
-  backspace/delete are surrogate-safe). Don't add that safety to core.
+  backspace/delete are surrogate-safe AND cluster-safe since M2). Don't add
+  that safety to core.
 - `lineCount()` is always `>= 1`, even for an empty document.
 - `lineColAt(offset)` pointing at a `'\n'` resolves to the position *before* it.
 - **CAR D: ONE document, MANY views** (replaced the v1 "one editor per

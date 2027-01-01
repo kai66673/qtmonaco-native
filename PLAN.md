@@ -5069,11 +5069,14 @@ drift the owner diagnosed at the GATE-5 close. Ordered cars:
 
 **MEASURED BEFORE CODE (two scratch probes in `/tmp/opencode/`, `g6_probe.cpp`
 / `g6_probe2.cpp`, never committed):**
-- Qt6 has NO public grapheme-cluster API: there is no `<QStringIterator>`
-  header and Arch's Qt 6.12 ships no `qstringiterator_p.h` (both probe
-  attempts failed to compile — the fact that decides W0's shape). So the train
-  carries its OWN UAX#29 extended-grapheme-cluster property table, generated
-  from the UCD once and CHECKED IN (build stays Python-free).
+- **[CORRECTED AT THE W0 AUDIT THE SAME DAY — the live-record exception] This
+  record originally claimed "Qt6 has NO public grapheme-cluster API" and
+  planned a checked-in UAX#29 table. WRONG FACT: `QTextBoundaryFinder::Grapheme`
+  IS public, and the view has been using it since M2 (v1.5-era) — the probe
+  chased the PRIVATE `QStringIterator` and drew the wrong conclusion. The
+  audit found the whole W0 feature already shipped and pinned; the corrected
+  W0/W2 blocks below carry the real state. The table need SURVIVES only for
+  W1 — East-Asian Width has NO Qt API at all, public or reachable.**
 - The shipped monospace font does not match ANY cell count for wide glyphs
   (Monospace 11pt, `QT_QPA_PLATFORM=offscreen`): 'm' = 9.000 px, '漢' =
   15.000 px (1.67 cells, NOT 2), '한' = 13.797, family-emoji = 14.875. Neither
@@ -5116,6 +5119,56 @@ cell math (:865-869); `positionAt` clamps at :955-961/:980 and to `rp.segEnd`
 Right-at-EOL wraps (:9676-9681); the core's `offsetOf` clamp
 (TextBuffer.cpp:761-767). The U1 DEFERRAL stands (virtual space is not in this
 train); U1's traps are W0's map anyway because both touch the same column math.
+
+**W0 CLOSED 2027-01-01 — THE CAR FOUND ITS OWN WORK DONE (audit close, zero
+new code).** The opening record's premise ("cols/arrows/clicks count UTF-16
+units; the train carries its own UAX#29 table") was WRONG at its first
+sentence — M2 shipped cluster-correct motion, clicks, word motions,
+backspace/delete and mid-cluster snap-out YEARS ago (`prevGraphemeCol` /
+`nextGraphemeCol` / `isGraphemeBoundary`, `CodeEditor.cpp:194-214`,
+QTextBoundaryFinder ICU-backed; word motion and hit-test snap to cluster edges
+; the extra-caret paths carry the same math). Fresh witnesses at this audit:
+the four M2 pins re-ran green (`graphemeSafeBackspaceAndDelete`,
+`graphemeArrowKeysMoveOneCluster`, `graphemeBackspaceCombiningMarks`,
+`graphemeDeleteMovesWholeFamilyAndFlag` — family emoji, RI flag, combining
+marks ARE single stops today), and the whole `tst_codeeditor` binary is green
+(314 pass). What W0 actually produced is the RECORD CORRECTION the product
+deserved: the README "not implemented: full grapheme segmentation" line and
+AGENTS's "Arrow keys / clicks also count UTF-16 units" bullet were STALE —
+the owner's felt drift was true about the CELL axis (W1), not the cursor axis.
+Both corrected at their sites the same day. The train's real work is W1.
+
+**W2 PRE-AUDIT (recorded now so W2's own opening reads facts, not fear):
+the answer the owner froze (W2-A: inline preedit, buffer-clean, commit = one
+insertion) is ALSO already the shipped shape** — `inputMethodEvent`
+(CodeEditor.cpp:9869) commits via `insertTextAtCaret`, the preedit renders at
+the caret WITH a dotted underline (:7434-7450), motion/caret-move/replace end
+a stale composition, `ImCursorRectangle` trails the preedit, and the pins
+exist (`tst_codeeditor` ~:1384+). W2 at its own turn may close as an audit
+too; any real gap (candidate window, per-IME behaviors) is W2's to find, at
+its opening — not assumed today.
+
+**W1 IS THE OPEN CAR — CELL WIDTHS (opened 2027-01-01, this record before any
+W1 code).** What it fixes is the ONLY true drift left in the widget's text
+axis, and both directions of it: '漢' = 1 unit = 1 cell (9 px) with a 15 px
+glyph — ink OVERLAPS the neighbor; the ZWJ family = 8 units = 8 cells (72 px)
+with ~15 px ink — a GAP. Both are the same missing thing: a CLUSTER, not a
+code unit, owns cells. THE SCOPE: a view-internal per-cluster cell width
+(East-Asian Width; the owner froze W/F = 2, combining = 0, ambiguous = 1) fed
+into the column↔x math — `xInLine`/`xForCol`/`positionAt`, caret rect,
+selection rects, the M25 wrap map, inlay/hover/preedit anchors, the mouse
+hit-test — offsets and LSP positions STILL UTF-16 (W0-A's frozen law holds
+unchanged for W1). THE TABLE: EAW has no Qt API at all; the generator input
+comes either from a UCD file (unicode.org returned 404 through this network —
+a mirror must be found) or from the machine's OWN ICU via a scratch dumper
+(`u_getIntPropertyValue(UCHAR_EAST_ASIAN_WIDTH)` on the same ICU 78 the view
+already trusts) — same build lineage, no network; the generated range table
+checks in with the UCD/ICU version stamped. THE OWNER QUESTION this opening
+puts (one, not three): does the wide rule extend to EMOJI (Extended
+Pictographic + RI pairs + VS16 sequences), which the shipped font measures at
+~1.6 cells — 1 cell overlaps their ink, 2 leaves a small honest gap — or does
+v1 keep the strict EAW reading (emoji = 1 cell, overlap kept)? Recommendation:
+2 cells (the grid must contain the ink the shipped font paints).
 
 **THE CEREMONY FOR THIS TRAIN (owner decision, repeated here where cars will
 read it):** a car closes on a clean build + green full ctest. Pins ride (the

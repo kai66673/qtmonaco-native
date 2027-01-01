@@ -45,10 +45,12 @@ The core is under constant property-test attack: 2,000 random
 insert/delete operations with a naive `QString` reference and a full
 treap-invariant check after **every** operation (`tests/tst_textbuffer.cpp`).
 
-Deliberately **not implemented yet** (see roadmap): full
-grapheme segmentation (`col` still counts UTF-16 code units even though
-arrow keys and edits snap to cluster boundaries), markdown rendering in
-the hover popup (plain text by design), semanticTokens PAINTING (the
+Deliberately **not implemented yet** (see roadmap): East-Asian/emoji **cell
+widths** (a wide glyph paints ~1.7 cells into a 1-code-unit column — ink
+overlaps; the cursor/click/edit side has been grapheme-cluster-correct since
+M2, but `col` counts UTF-16 code units and the CELL axis is GATE 6 W1),
+markdown rendering in the hover popup (plain text by design), semanticTokens
+PAINTING (the
 decoder exists, tree-sitter stays the paint master) and git **blame**
 annotations (the change gutter shipped in 1.19.0 — blame is owner-excluded
 from this gate and would be its own train). Soft wrap, the diff
