@@ -6023,6 +6023,25 @@ mode (`cmake -P`) rejects non-scriptable commands BEFORE unescaping
 their arguments - so a script-mode probe of these files is a VACUOUS
 witness (my first attempt passed the bad fixture), and only real
 configure mode sees the truth.
+THE FIFTH FINDING IS THE FIRST REAL COMPILER DIVERGENCE IN OUR OWN
+CODE (same run, build stage): `src/glue/LspHub.cpp:2514` —
+`qMax(0, tail.length())` promotes to qsizetype (Qt's mixed-type qMax,
+measured at the header on BOTH Qt series) and feeds the brace-init
+`TextPosition{int,int}` — a NARROWING conversion, which MSVC makes a
+HARD ERROR (C2398) while GCC only WARNS (`-Wnarrowing`): every Linux
+build ever rode the warning silently, only the Windows compiler
+refused. THE FIX IS IN THE SHARED SOURCE, not the port copy (this is
+conformance, not port surface): cast to int BEFORE qMax — a line's
+length always fits in int (QString bounds) — so both operands stay
+int on every Qt series and NO compiler sees a narrowing. THE WHOLE
+TREE WAS SCANNED FOR THE CLASS BEFORE PUSHING (`g++ -fsyntax-only
+-Wnarrowing` over every src .cpp): EXACTLY ONE site; the scanner's
+teeth are pinned by a positive control (a fixture carrying the same
+shape is flagged 1/1) and the fixed file reads 0. WHY THIS CLASS
+LOOKS LIKE A 6.7 BUG AND IS NOT: the SAME source compiles green
+against 6.12 here — the divergence is the COMPILER's strictness, not
+the Qt series; the record says so because the next MSVC finding will
+invite the same wrong guess.
 A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines

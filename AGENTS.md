@@ -88,7 +88,16 @@ wall reproduced in real configure mode (C-W5 backslash fixture dies
 at the runner's exact '\h' face, C-W6 as_posix fixture runs; a
 script-mode probe is VACUOUS here - it rejects the command before
 unescaping its arguments, and an untaken if(WIN32) body is never
-parsed, which is why Linux never showed this face). THE GREEN WINDOWS
+parsed, which is why Linux never showed this face). THE FIFTH FINDING
+IS OUR OWN CODE, NOT THE PORT: `qMax(0, tail.length())` into a
+brace-init TextPosition narrows qsizetype to int - MSVC makes that a
+HARD ERROR, GCC only WARNS (every Linux build rode it silently;
+measured at qminmax.h on both Qt series - it is the COMPILER'S
+strictness, NOT a 6.7 bug, and the record says so because the next
+MSVC finding invites that wrong guess). Fixed in the SHARED source
+(cast before qMax; a line length always fits in int), and the whole
+src/ tree was scanned for the class (-Wnarrowing, exactly ONE site,
+scanner teeth pinned by a positive-control fixture). THE GREEN WINDOWS
 WHEEL RUN IS STILL THE OPEN WITNESS (a named absence until a run goes
 green end-to-end); the OWNER-ACT PREREQUISITE: GitHub CI sees only
 pushed state and main is ahead locally — the push is the owner's; the

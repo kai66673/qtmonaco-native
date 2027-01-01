@@ -2499,6 +2499,15 @@ void LspHub::requestHintsNow(const QString& uri)
                       // line; the end position must point AFTER the last
                       // character, at the line's edge — never onto the next
                       // line
+    // THE INT IS DELIBERATE: `qMax(0, tail.length())` promotes to
+    // qsizetype (the mixed-type qMax), and feeding that into the
+    // brace-init TextPosition narrows - MSVC makes that a HARD ERROR
+    // (C2398, the windows-port67 run of 2027-01-02 caught it) while
+    // GCC only WARNS (-Wnarrowing), so every Linux build ever rode the
+    // warning silently. A line's length always fits in int (QString
+    // bounds), so cast BEFORE qMax and both operands stay int on every
+    // Qt series.
+    const int tailLen = static_cast<int>(tail.length());
     const qint64 id = client->request(
         QStringLiteral("textDocument/inlayHint"),
         QJsonObject{{QStringLiteral("textDocument"),
@@ -2511,7 +2520,7 @@ void LspHub::requestHintsNow(const QString& uri)
                          {QStringLiteral("end"),
                           wirePosition(syncer,
                                        qmn::view::TextPosition{
-                                           lastLine, qMax(0, tail.length())})}}}},
+                                           lastLine, qMax(0, tailLen)})}}}},
         [this, uri](const qmn::protocol::RpcClient::Reply& reply) {
             auto hit = hints_.find(uri);
             auto reg2 = registrations_.constFind(uri);
