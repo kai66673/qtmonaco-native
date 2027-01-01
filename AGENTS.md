@@ -3,7 +3,28 @@
 Native code editor widget for Qt6, built from scratch on a raw `QWidget`
 (own piece-table model, own QPainter rendering). No Scintilla, no
 QPlainTextEdit, no Chromium. Long-term hobby project; roadmap in `README.md`,
-phased plan in `PLAN.md`, shipping history in `CHANGELOG.md`.
+phased plan in `PLAN.md`, shipping history in `CHANGELOG.md`, and a
+plain-language owner dashboard in `STATUS.md`.
+
+## Hard rule: how the OWNER is addressed (owner decision 2027-01-01)
+
+The owner said plainly: he lost the plot — he cannot read the house style any
+more, and it cost him the sense of control. RULE, binding from 2027-01-01:
+
+- EVERY text aimed at the owner — chat replies, questions, close reports,
+  commit messages meant to be read — is PLAIN language (Russian for
+  owner-facing prose; no gate/train/car/pin/ledger vocabulary, no shouty
+  capitals, no record-style compression). An owner-facing question he cannot
+  parse is NOT an answered question (the U1 law, extended to ALL prose).
+- Standard IT abbreviations ARE allowed ONLY when they carry an explanation
+  or are listed in `STATUS.md`'s dictionary; if a new one appears in
+  owner-facing text, add it to that dictionary in the SAME change.
+- `STATUS.md` is the owner's dashboard — ONE page, plain Russian: what is
+  ready, what is missing, what is parked. It is UPDATED AT EVERY CLOSE (and
+  at any change of the readiness picture), so the owner never has to read
+  `PLAN.md` to know where the project stands.
+- `PLAN.md` / `PLAN-archive.md` / `AGENTS.md` stay the agent's memory —
+  the house style is fine THERE and nowhere else.
 
 ## Current state (v1.23.0 — **GATE 4 CLOSED 2026-11-29 at `v1.20.0`; GATE 5 —
 the USE train — CLOSED 2027-01-01 AT v1.22.0 by owner decision**: U0 CLOSED at
