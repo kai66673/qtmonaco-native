@@ -85,10 +85,28 @@ t.applyPreset(CodeEditorTheme.Dark)
 assert t.kind() == CodeEditorTheme.Dark, t.kind()
 print("theme legs OK (Light/Dark presets apply and report)")
 
-# --- one Qt at runtime (the maps reading the wheel smoke does, here on the
-# host's own PySide6-bundled Qt).
-maps = open("/proc/self/maps").read()
-cores = sorted(set(re.findall(r"/\S*libQt6Core\.so\S*", maps)))
+# --- one Qt at runtime: the same law, read through the platform's own
+# module list (Windows has no /proc - the CAR WIN opening named this).
+if os.name == "nt":
+    import ctypes
+    from ctypes import wintypes
+
+    k32 = ctypes.WinDLL("kernel32")
+    proc = k32.GetCurrentProcess()
+    arr = (ctypes.c_void_p * 2048)()
+    needed = wintypes.DWORD()
+    assert k32.K32EnumProcessModulesEx(proc, arr, ctypes.sizeof(arr),
+                                       ctypes.byref(needed), 0x03)
+    buf = ctypes.create_unicode_buffer(32768)
+    cores = sorted({
+        p
+        for i in range(needed.value // ctypes.sizeof(ctypes.c_void_p))
+        if k32.K32GetModuleFileNameExW(proc, arr[i], buf, 32768)
+        and (p := buf.value).lower().endswith("qt6core.dll")
+    })
+else:
+    maps = open("/proc/self/maps").read()
+    cores = sorted(set(re.findall(r"/\S*libQt6Core\.so\S*", maps)))
 assert len(cores) == 1, cores
 print("one-Qt leg OK:", cores[0])
 

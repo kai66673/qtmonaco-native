@@ -12,10 +12,49 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 TEXT = "alpha\nbravo\ncharlie"
 
 
-def loaded_libs(basename_part: str) -> set:
-    """Distinct on-disk files backing a loaded library name."""
+def _loaded_paths() -> list:
+    """Every loaded module's on-disk path, both platforms.
+
+    Linux reads /proc/self/maps (the wheel-smoke law since G3). Windows has
+    no /proc - the CAR WIN opening named this adaptation BEFORE the run:
+    psapi's EnumProcessModulesEx + GetModuleFileNameExW is the same
+    observation through the OS's own module list."""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        psapi = ctypes.WinDLL("kernel32")  # K32* entries live in kernel32
+        proc = ctypes.windll.kernel32.GetCurrentProcess()
+        arr = (ctypes.c_void_p * 2048)()
+        needed = wintypes.DWORD()
+        ok = psapi.K32EnumProcessModulesEx(proc, arr, ctypes.sizeof(arr),
+                                           ctypes.byref(needed), 0x03)
+        if not ok:
+            raise OSError("K32EnumProcessModulesEx failed")
+        paths = []
+        buf = ctypes.create_unicode_buffer(32768)
+        for i in range(needed.value // ctypes.sizeof(ctypes.c_void_p)):
+            if psapi.K32GetModuleFileNameExW(proc, arr[i], buf, 32768):
+                paths.append(buf.value)
+        return paths
     with open(f"/proc/{os.getpid()}/maps") as fh:
-        return {line.split()[-1] for line in fh if basename_part in line}
+        return [line.split()[-1] for line in fh]
+
+
+def loaded_libs(basename_part: str) -> set:
+    """Distinct on-disk files backing a loaded library name.
+
+    The Linux spelling `libX.so` maps to the Windows name `X.dll` - the
+    one-Qt law is the same law with different file names."""
+    needle = basename_part
+    if os.name == "nt" and needle.startswith("lib") and needle.endswith(".so"):
+        needle = needle[3:-3] + ".dll"
+    return {p for p in _loaded_paths() if needle in p}
+
+
+def loaded_qt_paths() -> set:
+    """Every loaded Qt module file (the before/after delta sets)."""
+    return {p for p in _loaded_paths() if "Qt6" in p}
 
 
 def run_checks() -> int:
@@ -380,8 +419,7 @@ def run_checks() -> int:
     # adapter ever RUNS here (the container has no gdb/lldb-dap). The legs
     # below are the no-session shape plus one spawn attempt that execve
     # REFUSES - a death, never a session.
-    qt_before = {line.split()[-1] for line in
-                 open(f"/proc/{os.getpid()}/maps") if "/libQt6" in line.split()[-1]}
+    qt_before = loaded_qt_paths()
     daphub = qmn.DapHub()
     daphub.attachProject(session)  # the direction: the hub attaches the project
     assert daphub.project() is session  # the non-owning QPointer crosses back
@@ -506,8 +544,7 @@ def run_checks() -> int:
     # SECOND copy of anything already loaded - a real before/after diff over
     # /proc/self/maps around the whole DAP leg above (an auditwheel exclude
     # that moved would show up HERE as a grafted lib).
-    qt_after = {line.split()[-1] for line in
-                open(f"/proc/{os.getpid()}/maps") if "/libQt6" in line.split()[-1]}
+    qt_after = loaded_qt_paths()
     print(f"Qt delta:   {sorted(set(qt_after) - set(qt_before))}")
     assert qt_after == qt_before, (sorted(set(qt_after) ^ set(qt_before)))
 
@@ -705,8 +742,7 @@ def run_checks() -> int:
     # was already absorbed into the one .so (J3's audit read exactly that off the
     # 1.19.0 wheel's symbol table), so a consumer that CALLS the diff from Python
     # changes nothing in /proc/self/maps.
-    qt_diff_leg = {line.split()[-1] for line in
-                   open(f"/proc/{os.getpid()}/maps") if "/libQt6" in line.split()[-1]}
+    qt_diff_leg = loaded_qt_paths()
     assert qt_diff_leg == qt_before, sorted(qt_diff_leg ^ qt_before)
 
     # --- car P (1.25.0): per-producer buckets + RULE A + the gutter tooltip,

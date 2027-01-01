@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""GATE 8 (CAR WIN, machine WIN-1): build + prove the Windows wheel of the
+6.7.3 port profile, on a Windows host (GitHub CI's windows runner is the
+machine the owner chose at CAR L67's run: the PREBUILT wheel).
+
+The Windows twin of `build_in_container.sh --wheel-port67`, with the
+differences the CAR WIN opening NAMED before code:
+  * NO auditwheel - there is no Windows half, and nothing is vendored to
+    repair; the wheel ships exactly as built, and the runtime pairing
+    with PySide6 6.7.3 is held by the `~=6.7.0` pin (no versioned
+    SONAMEs on Windows - honestly weaker than the Linux law).
+  * The CI checkout IS the disposable copy the mutation law asks for -
+    port_pins.py patches it IN PLACE (a runner checkout never carries a
+    human's uncommitted work).
+
+Run from the repo root, in a venv that carries ONLY PySide6-Essentials
++ shiboken6_generator at the pin (plus scikit-build-core/ninja/cmake):
+  python bindings/port_windows.py --qt-dir <Qt673-root>
+Exit nonzero at the first failed leg.
+"""
+import argparse
+import glob
+import os
+import shutil
+import subprocess
+import sys
+import sysconfig
+import tempfile
+from pathlib import Path
+
+
+def sh(args, cwd=None, env=None):
+    print("+", " ".join(str(a) for a in args))
+    subprocess.run([str(a) for a in args], cwd=cwd, env=env, check=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--qt-dir", required=True,
+                    help="unpacked Qt 6.7.3 (MSVC x86_64) root, or its parent")
+    ap.add_argument("--pin", default="6.7.3")
+    ap.add_argument("--tag", default="qt67")
+    args = ap.parse_args()
+
+    repo = Path(__file__).resolve().parent.parent
+
+    import PySide6
+    if PySide6.__version__ != args.pin:
+        raise SystemExit(f"FATAL: this venv carries PySide6 "
+                         f"{PySide6.__version__}; the port wants {args.pin}")
+
+    # The mirror archive's root may nest (the L67 lesson: the 6.7.3 line's
+    # archives carry their own paths) - find the dir that really has Qt6Config.
+    qt = Path(args.qt_dir)
+    if not (qt / "lib" / "cmake" / "Qt6" / "Qt6Config.cmake").exists():
+        cands = list(qt.glob("*/lib/cmake/Qt6/Qt6Config.cmake"))
+        cands += list(qt.glob("*/*/lib/cmake/Qt6/Qt6Config.cmake"))
+        if not cands:
+            raise SystemExit(f"FATAL: no lib/cmake/Qt6/Qt6Config.cmake under {qt}")
+        qt = cands[0].parents[2]
+    print(f"Qt root: {qt}")
+
+    sp = Path(sysconfig.get_paths()["purelib"])
+    headers = ["src/view/CodeEditor.hpp", "src/view/CodeEditorOptions.hpp",
+               "src/view/CodeDocument.hpp", "src/view/CodeEditorTheme.hpp",
+               "src/glue/LspHub.hpp", "src/glue/ProjectSession.hpp",
+               "src/glue/DapHub.hpp", "src/diff/LineDiff.hpp",
+               "src/diff/WordDiff.hpp"]
+
+    # 1. THE GENERATOR FIRST - its own file list is the truth for the
+    #    hand-written TU block (the 1.7.0 silent-drift guard; on this
+    #    generator family the set may differ from the Linux 6.7 one too).
+    gen = repo / "_gen67"
+    shutil.rmtree(gen, ignore_errors=True)
+    gen.mkdir()
+    exe = sp / "shiboken6_generator" / ("shiboken6.exe" if os.name == "nt"
+                                        else "shiboken6")
+    sh([exe,
+        "--generator-set=shiboken",
+        "--enable-parent-ctor-heuristic",
+        "--enable-return-value-heuristic",
+        "--use-isnull-as-nb_nonzero",
+        "--avoid-protected-hack",
+        "--enable-pyside-extensions",
+        f"-I{repo / 'bindings'}", f"-T{repo / 'bindings'}",
+        f"-I{qt / 'include'}", f"-I{qt / 'include/QtWidgets'}",
+        f"-I{qt / 'include/QtGui'}", f"-I{qt / 'include/QtCore'}",
+        f"-I{repo / 'src'}",
+        f"-T{sp / 'PySide6/typesystems'}",
+        f"--output-directory={gen}",
+        *[repo / h for h in headers],
+        repo / "bindings/typesystem_qmn.xml"])
+    rej = gen / "_qmn" / "mjb_rejected_functions.log"
+    n = len(open(rej).read().splitlines()) if rej.exists() else 0
+    print(f"=== {args.pin} generator done; rejected-function lines: {n} ===")
+
+    # 2. Patch the checkout IN PLACE (the CI copy; repo literals on a dev
+    #    machine stay untouched - never run this driver in a working tree).
+    sh([sys.executable, repo / "bindings/port_pins.py",
+        repo, "6.12", args.pin, args.tag, "--regen-list", gen])
+
+    # 3. The wheel itself. Qt must be findable by the configure step.
+    env = dict(os.environ)
+    prefix = str(qt)
+    if env.get("CMAKE_PREFIX_PATH"):
+        prefix += os.pathsep + env["CMAKE_PREFIX_PATH"]
+    env["CMAKE_PREFIX_PATH"] = prefix
+    dist = repo / "dist" / args.tag
+    dist.mkdir(parents=True, exist_ok=True)
+    for old in glob.glob(str(dist / "*.whl")):
+        os.remove(old)
+    sh([sys.executable, "-m", "pip", "wheel", "--no-build-isolation",
+        "--no-deps", "-w", dist, repo], env=env)
+    wheels = glob.glob(str(dist / "qmn_native-*.whl"))
+    if len(wheels) != 1:
+        raise SystemExit(f"FATAL: expected one built wheel, got {wheels}")
+    wheel = wheels[0]
+    print(f"built wheel: {wheel}")
+    for need in (f"cp310-abi3", f"+{args.tag}", "win_amd64"):
+        if need not in os.path.basename(wheel):
+            raise SystemExit(f"FATAL: wheel tag lost {need!r}: {wheel}")
+
+    # 4. NO auditwheel here - the opening's named absence, stated LOUDLY
+    #    so a Linux reader does not wonder where the repair step went.
+    print("=== auditwheel: NO Windows half - the wheel ships as built ===")
+
+    # 5. The consumer venv: ONLY PySide6 at the pin + this wheel.
+    venv = repo / "_smokevenv"
+    shutil.rmtree(venv, ignore_errors=True)
+    sh([sys.executable, "-m", "venv", venv])
+    vpy = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    probe = subprocess.run([str(vpy), "-c", "import qmn"],
+                           capture_output=True)
+    if probe.returncode == 0:
+        raise SystemExit("FATAL: qmn importable from the bare venv; refusing")
+    sh([vpy, "-m", "pip", "install", "--no-cache-dir",
+        f"PySide6-Essentials=={args.pin}"])
+    sh([vpy, "-m", "pip", "install", "--no-cache-dir", "--force-reinstall",
+        "--no-deps", wheel])
+
+    # 6. The witnesses, from a scratch cwd with the repo OFF sys.path.
+    work = Path(tempfile.mkdtemp(prefix="qmnwitness_"))
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    for script in ("smoke_wheel.py", "parity_monaco.py"):
+        print(f"=== {script} against the installed {args.pin} wheel ===")
+        sh([vpy, repo / "bindings/tests" / script], cwd=work, env=env)
+    print(f"=== consumer_port_check.py against the installed {args.pin} wheel ===")
+    sh([vpy, repo / "bindings/tests/consumer_port_check.py", args.pin],
+       cwd=work, env=env)
+
+    print(f"\nWIN-1 GREEN: {wheel}")
+
+
+if __name__ == "__main__":
+    main()

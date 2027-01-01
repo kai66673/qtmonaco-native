@@ -97,3 +97,46 @@ jobs:
         with:
           name: qmn-native-wheel
           path: dist/repaired/*.whl
+
+  # GATE 8 CAR WIN (WIN-1): the Windows wheel of the 6.7.3 PORT profile
+  # (the owner's prebuilt-wheel answer, CAR L67's run). The PySide6 6.7.x
+  # wheels ship NO CMake configs on any platform - bindings/portcmake/
+  # carries the synthesized ones, and bindings/port_windows.py is the
+  # Windows twin of --wheel-port67: generator first, port_pins patches
+  # this checkout IN PLACE (the CI copy IS the disposable copy the
+  # mutation law asks for), pip wheel, then smoke + parity + the
+  # consumer check in a bare venv. NO auditwheel step: no Windows half,
+  # nothing vendored - the opening's named absence.
+  windows-port67:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          # PySide6 6.7.3 needs Python >=3.9,<3.13 (measured at CAR L67:
+          # PyPI refuses 3.13+ for that series); the wheel itself is
+          # cp310-abi3, so the build interpreter only needs to be in range.
+          python-version: "3.11"
+      - name: Install the port toolchain
+        run: >
+          python -m pip install --no-cache-dir
+          "PySide6-Essentials==6.7.3" "shiboken6_generator==6.7.3"
+          scikit-build-core ninja cmake py7zr
+      - name: Fetch Qt 6.7.3 (MSVC 2019 x86_64, the same mirror as the Linux image)
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://mirror.yandex.ru/mirrors/qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_673/qt.qt6.673.win64_msvc2019_64
+          a=6.7.3-0-202409200836qtbase-Windows-Windows_10_22H2-MSVC2019-Windows-Windows_10_22H2-X86_64
+          curl -fL -o "$RUNNER_TEMP/$a.7z" "$base/$a.7z"
+          curl -fsSL -o "$RUNNER_TEMP/$a.7z.sha1" "$base/$a.7z.sha1"
+          ( cd "$RUNNER_TEMP" && echo "$(cat "$a.7z.sha1")  $a.7z" | sha1sum --check )
+          python -m py7zr x "$RUNNER_TEMP/$a.7z" "$RUNNER_TEMP/qt673"
+      - name: Generate, patch, build, smoke, parity, consumer check
+        shell: bash
+        run: python bindings/port_windows.py --qt-dir "$RUNNER_TEMP/qt673"
+      - name: Upload the port wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: qmn-native-wheel-qt67-windows
+          path: dist/qt67/*.whl
