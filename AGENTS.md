@@ -73,7 +73,22 @@ libclang lacks, so the pin is GONE and the warning stands as the
 proven-harmless face (run d495c18 parsed the same intrin chain via
 MSVC's own headers, silent); and both pipelines'
 rejected-log path reading a never-existing file and printing 0
-(silent-zero, fixed to search the real places). THE GREEN WINDOWS
+(silent-zero, fixed to search the real places). THE ERA SHADOW WORKED
+ON THE REAL RUNNER (run ede07ec: the assert wall GONE, the generator
+finished - `Done`, 31/31 TU sets identical, rejected log read honestly
+at 2140 lines, a platform-dependent count whose identity law rides
+smoke+parity, not the number) AND THE FOURTH FINDING IS IN OUR OWN
+portcmake SYNTHESIS: Windows `str()` paths embed BACKSLASHES and CMake
+reads `\h` as an invalid escape - fixed with `as_posix()` at the two
+substitution sites plus a guard on the injected VALUES (the guard's
+first version scanned the whole text and killed a clean Linux run on
+the macro's own REGEX backslash - the vacuous-control class, caught
+locally, controls C-W3 fake-Windows SHOUTS + C-W4 clean pass + the
+wall reproduced in real configure mode (C-W5 backslash fixture dies
+at the runner's exact '\h' face, C-W6 as_posix fixture runs; a
+script-mode probe is VACUOUS here - it rejects the command before
+unescaping its arguments, and an untaken if(WIN32) body is never
+parsed, which is why Linux never showed this face). THE GREEN WINDOWS
 WHEEL RUN IS STILL THE OPEN WITNESS (a named absence until a run goes
 green end-to-end); the OWNER-ACT PREREQUISITE: GitHub CI sees only
 pushed state and main is ahead locally — the push is the owner's; the

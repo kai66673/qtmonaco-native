@@ -80,10 +80,31 @@ def patch_port_cmake(copy_dir: Path, from_series: str, to_pin: str) -> None:
     # --wheel-port67 configure still missed the synthesized files).
     dest_root = copy_dir / "portcmake" / "lib" / "cmake"
     copied = 0
+    # THE WINDOWS RUN'S FOURTH FINDING (the run past the clean parse):
+    # str() of a Windows path embeds BACKSLASHES into the synthesized
+    # .cmake text, and CMake reads "C:\hostedtoolcache" as an invalid
+    # escape ('\h') - configure died in Shiboken6Config. as_posix() is
+    # the ONE spelling that is safe on both platforms: CMake accepts
+    # forward slashes on Windows everywhere.
+    sp_text = site_packages.as_posix()
+    inc_text = py_include.as_posix()
+    # THE GUARD RIDES THE SUBSTITUTED VALUES, NOT THE WHOLE TEXT - the
+    # first version scanned the finished file and died on Linux against
+    # the 6.12 macro's own REGEX ("\\.framework"), a legitimate
+    # backslash that is not a path (caught by the local Linux
+    # re-verification BEFORE any CI run; recorded because a guard that
+    # fires on clean input is the vacuous-control class, spent here on
+    # its author). The substitution values are the only place a
+    # backslash path can enter.
+    for name, val in (("site-packages", sp_text), ("py-include", inc_text)):
+        if "\\" in val:
+            raise SystemExit(f"FATAL: {name} path carries backslashes into "
+                             "the synthesized .cmake - CMake would read it "
+                             "as an escape; as_posix() was bypassed")
     for src in templates.rglob("*.cmake"):
         text = src.read_text()
-        text = text.replace("__SITE_PACKAGES__", str(site_packages))
-        text = text.replace("__PY_INCLUDE__", str(py_include))
+        text = text.replace("__SITE_PACKAGES__", sp_text)
+        text = text.replace("__PY_INCLUDE__", inc_text)
         # The versioned .so names follow the pin series (6.7 -> .so.6.7).
         text = text.replace(".abi3.so.6.7", f".abi3.so.{to_series}")  # template default
         dest = dest_root / src.parent.name / src.name

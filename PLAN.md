@@ -5988,7 +5988,42 @@ builtins set fetched by the driver, NOT the image's LLVM - record
 before writing. MEANWHILE THE ERA SHADOW ITSELF IS WITNESSED LIVE: in
 that fifth run the assert wall was GONE - the include chains read
 `_stl67/STL-vs-2022-17.6/stl/inc\variant` and NOTHING of 14.44's
-conformance wording fired. A SIDE FINDING THE
+conformance wording fired, and the SIXTH run (ede07ec, 2027-01-02)
+finished the generator end-to-end on the real runner: `Done, 3026ms,
+15 warnings (563 known issues)`, the generated-TU witness
+`written 31, emitted 31 / identical sets`, and the rejected-function
+log read honestly at 2140 lines. (THAT COUNT IS PLATFORM-DEPENDENT and
+was NOT compared to Linux's 2229 as an identity: the parse sees
+different system headers on the two OSes; the cross-version identity
+law at L67 already said it rides smoke + parity, never a log count.)
+THE GENERATOR WALL IS CLOSED; THE FOURTH FINDING SITS IN OUR OWN
+SYNTHESIZED CMAKE CONFIGS: `str()` of a Windows path embeds
+BACKSLASHES, and the synthesized `Shiboken6Config.cmake` wrote
+`C:\hostedtoolcache...` literally - CMake reads `\h` as an INVALID
+ESCAPE and configure died at `set_target_properties` (three sites).
+The fix is `as_posix()` at both substitution sites - forward slashes
+are legal for CMake on Windows everywhere - plus a GUARD on the
+substituted VALUES. THE GUARD'S OWN FIRST FACE WAS WRONG AND IS
+RECORDED: it scanned the finished .cmake text for any backslash and
+killed a CLEAN Linux run on the 6.12 macro's legitimate REGEX
+`\\.framework` - caught by the local Linux re-verification BEFORE any
+CI run, the vacuous-control class spent on its author; the guard now
+checks only the paths it injects. TWO CONTROLS, both with teeth
+(scratch copies, the REAL `patch_port_cmake`): C-W3 monkeypatches
+`sysconfig.get_paths` to a Windows spelling - the guard SHOUTS by
+name and ZERO files are written; C-W4 the clean Linux pass writes 4
+files, zero backslash PATHS in them. AND THE WALL ITSELF IS NOW
+REPRODUCED LOCALLY (C-W5/C-W6): a scratch CONFIGURE-mode project
+includes the synthesized config with the WIN32 branch forced parsed -
+the backslash fixture dies at the runner's EXACT face (`Invalid
+character escape '\h'`), the `as_posix()` fixture parses and runs to
+`Configuring done`. WHY NO LINUX RUN EVER SHOWED THIS FACE (learned at
+that pair): an untaken `if(WIN32)` body is never PARSED, and script
+mode (`cmake -P`) rejects non-scriptable commands BEFORE unescaping
+their arguments - so a script-mode probe of these files is a VACUOUS
+witness (my first attempt passed the bad fixture), and only real
+configure mode sees the truth.
+A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines
 were reading a path that never existed and printing `0` (the silent-zero
