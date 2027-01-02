@@ -6280,6 +6280,47 @@ byte-identical to the retired literals; C-W18 clean pass plus teeth
 (an injected quoted pin SHOUTS); C-W7 Linux port67 re-run green. The
 named absence is unchanged: green smoke + parity + consumer check in
 the clean venv.
+THE THIRTEENTH FINDING (run af5d515): THE TWELFTH FIX IS PROVEN - the
+whole shelf block of the smoke ran green on Windows (the G3/E2 pair
+legs round-trip over the Windows pairs; the one-Qt witness keeps
+reading honestly) - and the smoke died at the DAP spawn leg, where
+the wheel and the C++ contract were honest and the PIN was the
+platform-bound half: `assert daphub.isDebugging() is True  #
+Starting` - on the Windows runner the session had ENDED before
+startDebugging returned. THE MECHANISM, READ at qtbase v6.7.3, not
+guessed: Windows answers the failed spawn INSIDE the call -
+`qprocess_win.cpp` startProcess: `callCreateProcess` fails ->
+`setErrorAndEmit(FailedToStart)` nests through
+ProcessTransport::onError -> transportError -> RpcClient::markGone ->
+DapClient::onGone -> the hub's sessionEnded, all before the door
+returns - while Unix DEFERS: `qprocess_unix.cpp` startProcess sets
+Starting and registers the childStartedPipe as a QSocketNotifier ("Set
+up to notify about startup completion") and the execve verdict arrives
+through the event loop (the face Linux has pinned for years). A TRAP
+on the way: the blocking status-pipe read in qprocess_unix.cpp sits
+in `startDetached()`, NOT in `startProcess()` - reading the wrong
+function would have handed over a WRONG mechanism, and that wrong
+mechanism died before any fix (the wrong-theory class, paid again in
+its usual place). The DOUBLE-FIRE question was checked at the source
+BEFORE pinning: `enterFailed` carries the once-per-episode guard
+("failed() fires exactly once"), so on Windows the nested chain wins
+and the later "transport refused to start" branch is a no-op -
+sessionEnded still fires EXACTLY once, with the E2 capture-order
+reason (our prefix + Qt's own Windows tail "Process failed to start:
+...", non-empty - the tail's presence is the pin, not its wording).
+SAME LAW BOTH PLATFORMS: the door ANSWERS True (request accepted, the
+spawn verdict is not its answer) and the FINAL face is identical (one
+sessionEnded prefix+tail, isDebugging False, empty capabilities);
+only WHEN the verdict rides differs - so the intermediate state is
+now pinned PER PLATFORM, named (the line-ending treatment, spent on
+spawn timing). CONTROLS: C-W19 (content pin: the leg must carry the
+platform branch with its two named faces - flipping the nt face back
+to the old shape kills the leg; the first window of 900 chars read
+VACUOUS because the mechanism comment sits between the door and the
+branch - content windows must COVER the mechanism text, another
+fixture face named) + C-W7 Linux re-run (the else-branch witness
+runs live). The named absence is unchanged: green smoke + parity +
+consumer check in the clean venv.
 A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines

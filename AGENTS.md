@@ -213,6 +213,18 @@ pattern is BUILT char by char, because a written pattern of its own
 shape trips the text scan over itself (met twice locally before the
 shape held). THE GREEN SMOKE + PARITY + CONSUMER CHECK stays the
 named absence.
+THE THIRTEENTH FINDING (run af5d515): the shelf legs are green on
+Windows; the DAP-spawn PIN was the platform-bound half - `isDebugging
+is True` after `startDebugging` is a LINUX face: Windows answers the
+failed spawn INSIDE the call (qprocess_win.cpp setErrorAndEmit nests
+through the whole gone-chain before the door returns), Unix defers it
+to the event loop (childStartedPipe QSocketNotifier) - both READ at
+qtbase v6.7.3; the trap that the blocking pipe read belongs to
+`startDetached`, not `startProcess`, died as a wrong theory before
+any fix; `enterFailed`'s once-per-episode guard keeps sessionEnded
+exactly-once on both faces (checked at the source first). Final face
+identical on both platforms; the intermediate state pinned PER
+PLATFORM. Control C-W19 (flip the nt face back - the leg dies).
 THE PREREQUISITE: GitHub CI sees only pushed state; in this leg the
 pushes are the assistant's on the owner's instruction (done through
 `87a1781`); the gate adds NO public C++/wheel surface — its deliverable

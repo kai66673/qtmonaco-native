@@ -579,7 +579,28 @@ def run_checks() -> int:
     ends = []
     daphub.sessionEnded.connect(ends.append)
     assert daphub.startDebugging("qmn-no-such-adapter-xyz") is True
-    assert daphub.isDebugging() is True  # Starting, until the spawn verdict
+    # THE THIRTEENTH FINDING (run af5d515): this line pinned an
+    # intermediate state that is NOT cross-platform. Qt 6.7.3 answers a
+    # failed spawn on different clocks: qprocess_win.cpp's startProcess
+    # fails INSIDE the call (callCreateProcess false -> setErrorAndEmit
+    # (FailedToStart) nests through ProcessTransport::onError ->
+    # transportError -> RpcClient::markGone -> DapClient::onGone -> the
+    # hub's sessionEnded, all before startDebugging returns - enterFailed's
+    # once-per-episode guard makes the later "transport refused to start"
+    # branch a no-op, so sessionEnded still fires EXACTLY once), while
+    # qprocess_unix.cpp's startProcess sets Starting and hands the exec
+    # verdict to a QSocketNotifier on the childStartedPipe - the event loop
+    # delivers it later (the Linux face this leg pinned for years). Same
+    # law, two faces: the door ANSWERS True on both (the request was
+    # accepted; the spawn verdict is not its answer), the FINAL face is
+    # identical on both (one sessionEnded with our prefix + a real Qt tail,
+    # isDebugging False, empty capabilities) - only WHEN the verdict rides
+    # differs. Pin the face per platform, named: the line-ending treatment,
+    # spent on spawn timing.
+    if os.name == "nt":
+        assert daphub.isDebugging() is False  # the verdict rode INSIDE the call
+    else:
+        assert daphub.isDebugging() is True   # Starting, until the event loop
     # Bounded pump (4 s, never a hang) on STDLIB sleep: importing
     # PySide6.QtTest here would load a Qt module the leg then measures as a
     # delta and silently blur the one-Qt proof below.
