@@ -247,7 +247,34 @@ parity + consumer check all pass in the clean venv, the consumer one-Qt
 leg names ONE Qt6Core.dll — and CAR WIN IS CLOSED 2027-01-02 with NO
 version move (the `+qt67` identity tag is not a package bump); the
 wheel is the job's uploaded artifact. GATE 8's two ordered cars (L67,
-WIN) are COMPLETE as ordered.
+WIN) are COMPLETE as ordered. **GATE 8's TEST-PORTABILITY TAIL — the
+named open item on the DISTRO CI legs — IS CLOSED 2027-01-02** (owner
+ask «Осталось починить тесты для arch и ubuntu»; PLAN's close block
+carries the three environment mechanisms and TWO DEAD THEORIES, each
+retired with its control named VACUOUS): the pixel probes in
+`tst_codeeditor` now OWN the environment the ink rides — its own main
+pins the measured offscreen PALETTE on the QApplication (the palette is
+an image lottery: this host resolves dark #323232/#ffffff, BOTH distro
+twins resolve the light Fusion default, and every color pin was written
+against the dark face), and points `FONTCONFIG_FILE` at
+`tests/portable_fonts.conf` (include the system setup, override ONLY
+rgba→grayscale — ubuntu's LCD fringes forged 71 false red pixels on
+plain text); two fixture pins went font-relative (the popup slot owns
+its height `pad + 21*lh − 4`; the diff-wrap band point rides the
+fragment's LAST EDGE, not a fixed −4 px — a 1-px slip at cw=8.42 vs
+8.39 was that leg's only real ubuntu face). NO version moved, NO
+public/wheel surface, ctest stays TEN; the witness is host + the arch
+twin + the ubuntu twin all at 10/10, controls C-P1/C-P9/C-P2/C-P5/
+C-P6/C-P7/C-P3' with teeth (C-P4 is the dead theory — a cell-slide
+nudge fix, VACUOUS, REMOVED; the ink-COVERAGE tolerance is HALF-ALIVE:
+it has real teeth at `diffChromePaintPixels`' fixed-ink probe, where
+DejaVu has no fully-covered pixel, and my first "VACUOUS" verdict there
+was a wrong-slot control artifact — the law that a control must run
+the slot that CONSUMES the mutation), the
+battery's own v1 harness twice failing the mutation law at ITSELF
+(`FAIL!  :` invisible to `^FAIL +:`, an empty-string revert anchor
+leaking a mutation into the baseline) — recorded because the next
+battery inherits the shape.
 THE PREREQUISITE: GitHub CI sees only pushed state; in this leg the
 pushes are the assistant's on the owner's instruction (done through
 `87a1781`); the gate adds NO public C++/wheel surface — its deliverable
@@ -2031,6 +2058,19 @@ QT_QPA_PLATFORM=offscreen ./build/src/app/qmn-demo  --exit-after-ms 300 bigfile.
   so pixel bugs (caret drift, cell metrics) are caught only by state/numeric
   assertions like `cellWidthMatchesGlyphEngineAdvance`. `examples/demo.{py,
   json,js}` double as fixtures for the exact-span role tables asserted there.
+- **Pixel probes own their environment** (GATE 8 tail, 2027-01-02):
+  `tst_codeeditor`'s main pins the QApplication palette (the theme
+  Default is the LIVE palette, `ink()` reads `palette()` per call, and
+  the offscreen palette is an image lottery — this host dark
+  #323232/#ffffff, both distro twins light Fusion #ffffff/#000000) and
+  points `FONTCONFIG_FILE` at `tests/portable_fonts.conf` (grayscale
+  AA — ubuntu's LCD rgba=rgb forges red/green glyph-edge pixels,
+  measured 71 false red-dominant pixels on plain text). A new color pin
+  may never ride the image's palette or AA face; geometry fixtures
+  derive from `lineHeight()`/`cellWidth()`, not from the host's
+  ~19px/8.39 numbers (the popup fixture height is `pad + 21*lh − 4`;
+  the diff-wrap band point rides the fragment's LAST EDGE). Witnessed:
+  host + the arch twin + the ubuntu twin all at 10/10.
 - When synthesizing a mouse drag, build press/move/release `QMouseEvent`s
   manually (`QTest::mouseMove` won't carry button state) and **never wrap the
   `sendEvent` calls in `Q_ASSERT`** — in release builds the macro strips the

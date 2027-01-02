@@ -8404,6 +8404,14 @@ void TestCodeEditor::popupAnchorsTrackCaretFreezeScrollResizeAndFlip()
     // SAME public doors (xForCol, visibleIndexOfModelLine, padding,
     // lineHeight): no new view geometry primitives exist to pin.
     editor->show();
+    // GATE 8 portability: the scroll pins below need line 20 to sit PARTLY past the
+    // bottom edge. A fixed 400px height does that at this host's line
+    // height (~19 px) but not at a 17 px font (ubuntu 26.04: line 20 fit
+    // entirely, vsAfterReveal read 0). Own the height: a viewport of
+    // exactly 21 rows minus 4 px makes line 20's bottom overhang the
+    // edge by 4 px on EVERY font, and the later "line 10 sits fully
+    // inside" block keeps its 10-row slack.
+    editor->resize(600, editor->padding() + 21 * editor->lineHeight() - 4);
     QStringList lines;
     for (int i = 0; i < 60; ++i)
         lines << QStringLiteral("l%1 one two").arg(i, 2, 10, QLatin1Char('0'));
@@ -13620,12 +13628,35 @@ void TestCodeEditor::diffChromePaintPixels()
     const int yR1 = editor->padding() + lh;
 
     auto inkNear = [&](int x, int yTop, const QColor& ink) {
+        // GATE 8 portability (2027-01-02, measured): an exact-equality
+        // glyph probe is a COVERAGE probe in disguise. This slot's ink
+        // is FIXED (200,201,202) over the near-black (1,2,3) ground -
+        // palette-free - and it still died on the ubuntu font: DejaVu
+        // Mono at this size has NO fully-covered pixel on the "one"
+        // stems (host JetBrainsMono and arch Noto both do). So accept a
+        // pixel within 2/3 of the ink-to-ground distance per channel
+        // (coverage >= 1/3): the ground sits at distance ~199 (span is
+        // 132 - out), and every OTHER fixed role ink of this slot
+        // (4..18) stays distance >= 182 away - out by the same span.
+        // The control that proved the teeth died first as a HARNESS
+        // defect: the first control run edited both inkNear lambdas but
+        // only executed the slot whose probe is thick-stroked - a
+        // verdict about the slot list, not the pins (the mutation law:
+        // a control must run the slot that CONSUMES the mutation).
+        const QColor ground(1, 2, 3); // this slot's OWN overridden Base
+        const int spanR = qMax(2, qAbs(ink.red() - ground.red()) * 2 / 3);
+        const int spanG = qMax(2, qAbs(ink.green() - ground.green()) * 2 / 3);
+        const int spanB = qMax(2, qAbs(ink.blue() - ground.blue()) * 2 / 3);
         const QImage img = editor->grab().toImage();
         for (int y = yTop; y < yTop + lh; ++y)
             for (int xx = std::max(0, x - 4); xx <= x + 4; ++xx)
-                if (xx < img.width() && y < img.height()
-                    && img.pixelColor(xx, y) == ink)
-                    return true;
+                if (xx < img.width() && y < img.height()) {
+                    const QColor c = img.pixelColor(xx, y);
+                    if (qAbs(c.red() - ink.red()) <= spanR
+                        && qAbs(c.green() - ink.green()) <= spanG
+                        && qAbs(c.blue() - ink.blue()) <= spanB)
+                        return true;
+                }
         return false;
     };
 
@@ -13732,6 +13763,10 @@ void TestCodeEditor::diffOriginalChromeSyntaxHighlight()
                     return true;
         return false;
     };
+    // GATE 8 portability NOTE: exact equality HERE was measured green
+    // on host + ubuntu + arch (these saturated inks have fully-covered
+    // pixels in every font of the fleet) - unlike the coverage-tolerant
+    // probe in diffChromePaintPixels, where the thin-stroke face is real.
     auto inkInRow = [&](int yTop, const QColor& ink) {
         // Bounded to the CHROME read window [f.textL, f.textR]: the same
         // row band carries the MODIFIED side too, and its ink is live —
@@ -14044,8 +14079,18 @@ void TestCodeEditor::diffWrapOriginalFragmentClicksSelectTheirFragments()
     QCOMPARE(editor->originalSelectionText(), origLine.mid(oc.startOf(1) + 1, 3));
     // (2) the band right of fragment 1's LAST glyph clamps to the
     // fragment's END — the line's own end lives two rows deeper.
+    // GATE 8 portability: the band right of the last cell is only a few px wide here
+    // (30-cell fragments in a ~30.6-cell window), and the old fixed
+    // `f.textR - 4` slid INSIDE the last cell at the ubuntu font (cw
+    // 8.42: 30 cells end at 252.7, the point sat at 252). Land the point
+    // one round-half-cell right of the fragment's last edge - in the band
+    // on every font - and cap it inside the read window.
     origDrag(editor, fragPoint(2, oc.startOf(1) + 1),
-             QPoint(f.textR - 4, pad + 2 * lh + lh / 2));
+             QPoint(qMin(f.textL + int(double(oc.endOf(1, origLine.size())
+                                            - oc.startOf(1)) * cw)
+                             + qRound(cw / 2.0),
+                         f.textR - 1),
+                    pad + 2 * lh + lh / 2));
     QCOMPARE(editor->originalSelectionText(),
              origLine.mid(oc.startOf(1) + 1,
                           oc.endOf(1, origLine.size()) - oc.startOf(1) - 1));
@@ -14759,5 +14804,46 @@ void TestCodeEditor::inlayPolicyPaintInkProbeHidesTheRefusedAnchor()
 //        post-release pin.
 // Four runs, four with teeth, zero retired as vacuous.
 
-QTEST_MAIN(TestCodeEditor)
+// GATE 8 portability (test portability, 2027-01-02): THE INK PROBES OWN THE
+// ENVIRONMENT THE INK RIDES (the I5 locale law, spent on paint). Two
+// faces the distro legs measured, both environment, neither the view:
+// (1) FONTCONFIG_FILE -> tests/portable_fonts.conf: Ubuntu 26.04's
+//     fontconfig turns LCD subpixel antialiasing on, and its colored
+//     edge fringes made the zero-ink controls read false red/green
+//     pixels (71 red-dominant pixels on PLAIN text; control: the same
+//     slot goes green with rgba=none). Grayscale AA keeps edges neutral
+//     on every image; the font itself is untouched (the include).
+// (2) The pinned palette: the theme Default is the LIVE palette
+//     (CodeEditorTheme::ink reads palette() per call), and the offscreen
+//     palette is an image lottery - this host resolves dark
+//     (Window/Base #323232, Text #ffffff, PlaceholderText #9b9b9b, via
+//     the desktop platform theme), both distro containers resolve the
+//     light Fusion default (#ffffff/#000000). Every color pin in this
+//     file was written against the dark face (e.g. the current-line
+//     wash pin #1F2021 IS Text@30 composited over the near-black
+//     override Base (1,2,3) - it only computes with white Text). Pin the
+//     measured host palette here and every image paints the SAME face;
+//     the host itself does not move (these ARE the host's colors).
+//     Set on the QApplication BEFORE the first editor exists (init()
+//     creates it per slot; ink() would read either way, but the
+//     geometry chrome takes the palette at polish time).
+int main(int argc, char** argv)
+{
+    qputenv("FONTCONFIG_FILE", QByteArray(QMN_TEST_FCCONF));
+    QApplication app(argc, argv);
+    QPalette pal = app.palette();
+    pal.setColor(QPalette::Window, QColor(0x32, 0x32, 0x32));
+    pal.setColor(QPalette::WindowText, QColor(0xff, 0xff, 0xff));
+    pal.setColor(QPalette::Base, QColor(0x32, 0x32, 0x32));
+    pal.setColor(QPalette::Text, QColor(0xff, 0xff, 0xff));
+    pal.setColor(QPalette::PlaceholderText, QColor(0x9b, 0x9b, 0x9b));
+    pal.setColor(QPalette::Highlight, QColor(0x15, 0x53, 0x9e));
+    pal.setColor(QPalette::HighlightedText, QColor(0xff, 0xff, 0xff));
+    pal.setColor(QPalette::Button, QColor(0x32, 0x32, 0x32));
+    pal.setColor(QPalette::ButtonText, QColor(0xff, 0xff, 0xff));
+    pal.setColor(QPalette::Link, QColor(0x30, 0x8c, 0xc6));
+    app.setPalette(pal);
+    TestCodeEditor tc;
+    return QTest::qExec(&tc, argc, argv);
+}
 #include "tst_codeeditor.moc"

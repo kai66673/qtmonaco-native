@@ -142,7 +142,13 @@ target_compile_options(qmn_pygrammar PRIVATE
     $<$<C_COMPILER_ID:GNU,Clang,AppleClang>:-w>)
 target_compile_definitions(tst_codeeditor PRIVATE
     QMN_TEST_FAKE_GRAMMAR=\"$<TARGET_FILE:qmn_fakegrammar>\"
-    QMN_TEST_PY_GRAMMAR=\"$<TARGET_FILE:qmn_pygrammar>\")
+    QMN_TEST_PY_GRAMMAR=\"$<TARGET_FILE:qmn_pygrammar>\"
+    QMN_TEST_FCCONF=\"${CMAKE_CURRENT_BINARY_DIR}/portable_fonts.conf\")
+# GATE 8 portability portability: the test's main points FONTCONFIG_FILE at this copy
+# (grayscale AA - the probe colors must not ride the image's LCD-subpixel
+# face; see the header comment inside the file).
+configure_file(portable_fonts.conf
+    ${CMAKE_CURRENT_BINARY_DIR}/portable_fonts.conf COPYONLY)
 add_dependencies(tst_codeeditor qmn_fakegrammar qmn_pygrammar)
 
 add_test(NAME codeeditor COMMAND tst_codeeditor)

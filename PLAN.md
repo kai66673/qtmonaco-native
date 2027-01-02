@@ -6403,6 +6403,94 @@ Qt versions is NOT this gate's work — it is a named open item, and the
 a Rocky-9 font face, so "the pinned image" is NOT a drop-in CI answer
 without work).
 
+**THE NAMED TEST-PORTABILITY ITEM WAS WORKED AND CLOSED 2027-01-02**
+(owner ask: «Осталось починить тесты для arch и ubuntu»). Reproduction
+FIRST, on the real images (local docker twins of both CI legs, trees
+built inside, failure lists captured: arch 4, ubuntu 10 at the pre-fix
+tree). THREE mechanisms, ZERO of them in the view — the I5 channel-
+ownership law ("the test that counts a channel owns the environment
+that channel rides"), spent on paint and on geometry:
+(1) THE PALETTE LOTTERY. The theme's Default IS the live palette
+(`CodeEditorTheme::ink` reads `palette()` per call), and the offscreen
+palette is per-image: this host resolves the DARK face (Window/Base
+#323232, Text #ffffff, via the desktop platform theme), both distro
+images resolve Fusion's LIGHT default (#ffffff/#000000). Every color
+pin in `tst_codeeditor` was written against the dark face — the current-
+line wash pin #1F2021 is literally Text@30 composited over the near-
+black Base override (1,2,3) and only computes with white Text. Fix:
+`tst_codeeditor`'s OWN main pins the measured host palette on the
+QApplication before the first editor (the host does not move — these ARE
+the host's colors). This alone explains all four arch failures.
+(2) LCD SUBPIXEL FRINGES (ubuntu's fontconfig default `rgba=rgb`): the
+colored glyph-edge fringes made the zero-ink controls read false red/
+green pixels — measured 71 red-dominant pixels on PLAIN text. Fix:
+`tests/portable_fonts.conf` (includes the system config, overrides ONLY
+rgba→grayscale) + `qputenv FONTCONFIG_FILE` in main BEFORE the QApplica-
+tion ctor (the font database is built inside it). arch's default was
+already grayscale — which is why its failure list had no fringe class.
+(3) FONT-NUMBER FIXTURES: `popupAnchorsTrackCaretFreezeScrollResizeAnd-
+Flip` needs line 20 partly past the bottom edge — a fixed 400px height
+does that at lh≈19 (host; arch Noto) but NOT at lh=17 (ubuntu DejaVu:
+`vsAfterReveal` read 0); the slot now owns its height as `pad + 21*lh
+− 4`. `diffWrapOriginalFragmentClicksSelectTheirFragments`: the clamp-
+band point `f.textR − 4` sits INSIDE the last cell at cw=8.421875 (30
+cells end at textL+252.7, the point at +252) and inside the band at
+cw=8.39 — a 1-px fixture slip, and the ONLY face that leg showed on
+ubuntu (one failed comparison at the band pin); the point now rides the
+fragment's last edge (half-cell right of it, capped inside the window).
+TWO THEORIES, one DEAD and one HALF-ALIVE, recorded because each
+became code BEFORE the measure settled it: (a) "thin strokes have no
+fully-covered pixel in some fonts, so the exact-equality `inkNear`
+probes need a coverage tolerance" — HALF ALIVE, and the story of
+settling it is the better record: my first verdict said VACUOUS, but
+that control was a HARNESS ARTIFACT — it edited BOTH `inkNear` lambdas
+yet executed only `diffOriginalChromeSyntaxHighlight`, whose saturated
+inks DO have fully-covered pixels in every fleet font. The final
+witness then died honestly on the slot the control had never run:
+`diffChromePaintPixels`'s probe rides a FIXED ink (200,201,202) over a
+FIXED ground (1,2,3) — palette-free, so the palette pin can neither
+cause nor cure it — and the exact form still missed on ubuntu: DejaVu
+Mono at this size has no fully-covered pixel on thin stems (host
+JetBrainsMono and arch Noto both do). The tolerance is RESTORED there:
+accept a pixel within 2/3 of the ink-to-ground distance per channel
+(coverage >= 1/3) — the ground sits at distance ~199 and every OTHER
+fixed role ink of that slot at >= 182, both out of the 132-wide span,
+so the probe keeps its negative teeth. The second lambda STAYS exact —
+measured green on host + ubuntu + arch there. LAW SPENT: a control must
+run the slot that CONSUMES the mutation; my C-P3 spoke about its slot
+list, not about the pins; (b) "the half-cell nudge `int(rel*cw + cw/2
++ 0.4)` slides the point across a cell boundary at cw=8.42" — arithmetically
+impossible (the nudge cw/2+0.4 < cw for every cw > 0.8), and restoring
+the old nudge is green on ubuntu; the cellX rewrite was REVERTED. CONTROL
+BATTERY (all on container copies, repo mounted read-only): ubuntu —
+C-P1 (unwire FONTCONFIG_FILE → diagnostic + colored legs die), C-P9
+(keep the wiring, flip the conf VALUE rgba none→rgb → the same two die:
+the wiring AND the value both have teeth), C-P2 (`setPalette`→Q_UNUSED
+→ diffChrome + baseStripe die on the light face — the arch faces
+reproduced on ubuntu), C-P6 (band point back to `textR − 4` → diffWrap
+dies), C-P7 (warm-quad predicate G≥55→G≥90 → paintMatchQuads dies:
+41 ubuntu / 56 arch / 51 host), C-P5 (fixture 21→30 rows → vsAfterReveal
+FALSE on all three); arch — C-P9/C-P2/C-P7/C-P5 all with teeth. C-P4
+ran VACUOUS and IS the dead-theory record (retired, named); C-P3's
+first VACUOUS verdict was the wrong-slot artifact above, and the
+RE-RUN C-P3' has teeth on its consumer: the exact-equality form in
+`diffChromePaintPixels` DIES on ubuntu ('no ORIGINAL glyphs'), stays
+green in `diffOriginalChromeSyntaxHighlight`. Every
+mutation carries a unique in-file marker and reverts on it; both batteries end
+with the marker grep CLEAN, the whole named 11-slot set green and the
+FULL ctest 10/10 (ubuntu 26.04/Qt 6.10.2; arch/Qt 6.12.1). THE BATTERY
+ITSELF PAID THE HARNESS LAW TWICE BEFORE ANY VERDICT: v1's grep was
+`^(FAIL|PASS) +:` and Qt prints `FAIL!  :` (the bang!) — failing legs
+were INVISIBLE (false quiet); and the C-P1 revert anchored on an EMPTY
+old-string (hits = len+1, the assert died, the mutation LEAKED) — the
+ubuntu "baseline" then honestly failed ctest on the leaked state, the
+witness catching its own tree. v2 greps `FAIL!`, marks every mutation,
+and reverts on the marker. WHAT DID NOT MOVE: version literals (tests-
+only change), ctest entries (ten), wheel/bindings/installed surface,
+the other nine test binaries (green on both images before and after —
+only `codeeditor` was pixel-bound). The CI distro legs' Test step after
+the push is the final witness.
+
 **LAWS THAT RIDE:** one CAR = one close = one version move (the `+qt67`
 local segment is an IDENTITY tag, not a package bump — the two package
 literals do NOT move for this car); opening records before code; owner
