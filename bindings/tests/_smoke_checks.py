@@ -88,7 +88,45 @@ def loaded_qt_paths() -> set:
     return {p for p in _loaded_paths() if "Qt6" in p}
 
 
+# THE TWELFTH FINDING (run f920a98): the smoke reached the wheel's REAL
+# behavior and died at a PIN, not at the wheel - these shelf legs carry
+# symbolic scratch uris that NEVER touch disk (the path door only
+# normalizes them to file:// keys - proven by the years of green Linux
+# runs where /tmp/g3-smoke never existed), but the literals were written
+# for Linux: on Windows "/tmp/x" is drive-RELATIVE, and Qt normalized it
+# through the system drive - the runner answered `file:///C:/tmp/...`
+# where the pin expected `file:///tmp/...`. The wheel behaved; the pin
+# was platform-bound. Each platform now carries its own independently
+# written (path, url) PAIR: an explicit-drive path normalizes through
+# fromLocalFile with no cwd or drive guessing, and the Linux literals
+# stay byte-identical so the standing witnesses do not move.
+if os.name == "nt":
+    G3_DIR, G3_URL = "C:/qmn-smoke67/g3", "file:///C:/qmn-smoke67/g3"
+    E2_DIR, E2_URL = "C:/qmn-smoke67/e2", "file:///C:/qmn-smoke67/e2"
+else:
+    G3_DIR, G3_URL = "/tmp/g3-smoke", "file:///tmp/g3-smoke"
+    E2_DIR, E2_URL = "/tmp/e2-smoke", "file:///tmp/e2-smoke"
+
+
 def run_checks() -> int:
+    # C-W18 as a STANDING leg (the teeth for the twelfth finding's CLASS):
+    # no Linux-absolute path may enter the legs as a QUOTED literal - every
+    # symbolic path goes through the platform pairs above, and a leaked
+    # quoted absolute tmp path is exactly the platform-bound face that died
+    # on the Windows runner. The scan reads this file's own text from here
+    # on; unquoted prose (comments) about tmp paths stays allowed.
+    _body = open(__file__, encoding="utf-8").read()
+    _body = _body[_body.index("def run_checks"):]
+    # the patterns are BUILT char by char: a written operand of this very
+    # shape (a quote directly followed by slash-tmp) is itself a hit, and
+    # the scan is a text reading, not a parse - the C-W18 leg met its own
+    # face twice on the local runs before this shape held
+    _slash = chr(47)
+    _leak_q, _leak_s = chr(34) + _slash + "tmp", chr(39) + _slash + "tmp"
+    assert _leak_q not in _body and _leak_s not in _body, (
+        "a Linux-absolute path literal leaked into the legs - the pins "
+        "are platform-bound again")
+
     import qmn
     from PySide6.QtWidgets import QApplication
 
@@ -413,20 +451,20 @@ def run_checks() -> int:
     opened, closed_uris = [], []
     session.documentOpened.connect(opened.append)
     session.documentClosed.connect(closed_uris.append)
-    assert session.openDocument(other, "/tmp/g3-smoke/unclaimed.py") is True
-    assert opened == ["file:///tmp/g3-smoke/unclaimed.py"], opened
+    assert session.openDocument(other, f"{G3_DIR}/unclaimed.py") is True
+    assert opened == [f"{G3_URL}/unclaimed.py"], opened
     assert other.language() == "python"
     assert session.openCount() == 1
-    assert session.openUris() == ["file:///tmp/g3-smoke/unclaimed.py"]
-    assert session.languageForUri("/tmp/g3-smoke/unclaimed.py") == "python"
-    assert session.editorForUri("file:///tmp/g3-smoke/unclaimed.py") is other
+    assert session.openUris() == [f"{G3_URL}/unclaimed.py"]
+    assert session.languageForUri(f"{G3_DIR}/unclaimed.py") == "python"
+    assert session.editorForUri(f"{G3_URL}/unclaimed.py") is other
     assert session.popupsOnOpen() is True
     assert hub.popupTriggersEnabled(other) is False  # never accepted, never armed
-    assert session.closeUri("file:///tmp/g3-smoke/unclaimed.py") is True
+    assert session.closeUri(f"{G3_URL}/unclaimed.py") is True
     assert session.openCount() == 0
-    assert closed_uris == ["file:///tmp/g3-smoke/unclaimed.py"], closed_uris
+    assert closed_uris == [f"{G3_URL}/unclaimed.py"], closed_uris
     session.closeDocument(other)  # unregistered now: the silent no-op
-    assert closed_uris == ["file:///tmp/g3-smoke/unclaimed.py"], closed_uris
+    assert closed_uris == [f"{G3_URL}/unclaimed.py"], closed_uris
 
     # The hub relays cross as ordinary PySide signals, and since car E
     # machine E3 (crossing proven by E4's codegen run) the ANSWER route
@@ -498,7 +536,7 @@ def run_checks() -> int:
     # re-pinned) and QMap<int,int> as a dict (the genuinely NEW shape,
     # EMPTY here - entries only exist after an ANSWERED setBreakpoints, and
     # no session stands, so the empty dict is the honest answer, pinned).
-    dapview.document().setDocumentUri("/tmp/e2-smoke/main.cpp")
+    dapview.document().setDocumentUri(f"{E2_DIR}/main.cpp")
     assert daphub.setBreakpoints(dapview, [2, 4]) is True
     assert daphub.requestedBreakpoints(dapview) == [2, 4]
     assert daphub.breakpointMap(dapview) == {}
@@ -514,17 +552,17 @@ def run_checks() -> int:
     # The session leg uses an UNCLAIMED suffix: this session has the G3 LspHub
     # attached and .cpp is a clangd-claimed language, so a .cpp open here would
     # lazy-start a server the container does not have (the G3 NO-SPAWN rule).
-    assert session.openDocument(dapview, "/tmp/e2-smoke/fan.py") is True
-    fan = session.editorsForUri("file:///tmp/e2-smoke/fan.py")
+    assert session.openDocument(dapview, f"{E2_DIR}/fan.py") is True
+    fan = session.editorsForUri(f"{E2_URL}/fan.py")
     assert isinstance(fan, list), type(fan)
     assert len(fan) == 1 and fan[0] is dapview, fan
     # Path form normalizes to the SAME key (the G3 path-door precedent), and
     # the list identity crossing is the pin: the same Python object.
-    joined = session.editorsForUri("/tmp/e2-smoke/fan.py")
+    joined = session.editorsForUri(f"{E2_DIR}/fan.py")
     assert [e is dapview for e in joined], joined
-    assert session.editorsForUri("file:///tmp/e2-smoke/never-opened.py") == []
+    assert session.editorsForUri(f"{E2_URL}/never-opened.py") == []
     session.closeDocument(dapview)
-    assert session.editorsForUri("file:///tmp/e2-smoke/fan.py") == []
+    assert session.editorsForUri(f"{E2_URL}/fan.py") == []
 
     # The one honest spawn: a program that cannot exist. startDebugging
     # answers True (the transport start is not yet a verdict); the

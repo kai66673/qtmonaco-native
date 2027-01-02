@@ -6248,6 +6248,38 @@ named absence MOVED again: green smoke + parity + consumer check in
 the clean venv is what stays unwitnessed - every build-side leg is
 now a green witness (generate, patch, compile, LINK, wheel, contents,
 install, import).
+THE TWELFTH FINDING (run f920a98): THE ELEVENTH FIX IS PROVEN AT THE
+RUNNER - the enumeration came alive and printed its honest reading
+(`QtCore: [...PySide6\Qt6Core.dll]`, exactly ONE copy, loaded from
+PySide6's own directory: the one-Qt law now READS on Windows, and the
+cursor/selection signal legs ran green too - the smoke had never gone
+this far before. It died at a SHELF PIN, not at the wheel: expected
+`file:///tmp/g3-smoke/unclaimed.py`, got `file:///C:/tmp/g3-
+smoke/unclaimed.py`. THE FACE: those two shelf legs carry SYMBOLIC
+scratch uris that never touch disk - years of green Linux runs over a
+never-existing /tmp/g3-smoke are the proof the path door only
+NORMALIZES - but the literals were Linux-shaped, and on Windows
+"/tmp/x" is DRIVE-RELATIVE: Qt normalized it through the drive. The
+wheel behaved (path door -> file:// key, round-trip consistent at
+every door in the leg - languageForUri, editorForUri, closeUri,
+editorsForUri all agreed); the PIN was the platform-bound part. THE
+FIX: each platform gets its own independently written (path, url)
+PAIR - the Linux literals stay byte-identical so the standing
+witnesses do not move, and the Windows pair uses an EXPLICIT-DRIVE
+symbolic path (`C:/qmn-smoke67/...`) which fromLocalFile normalizes
+with no cwd or drive guessing. The pair literals are hand-written,
+NOT obtained through Qt (no self-confirming pin; the runner remains
+the Windows witness). A STANDING LEG MAKES THE CLASS IMPOSSIBLE TO
+REGRESS SILENTLY: run_checks now scans its OWN file text and SHOUTS
+if a quoted absolute-tmp path leaks into the legs (C-W18) - and the
+leg met its own face TWICE on the local runs before the shape held:
+a scan pattern WRITTEN as quote-plus-slash-tmp trips over its own
+text, because the scan is a text reading, not a parse - the pattern
+is now BUILT char by char. CONTROLS: the Linux pair values asserted
+byte-identical to the retired literals; C-W18 clean pass plus teeth
+(an injected quoted pin SHOUTS); C-W7 Linux port67 re-run green. The
+named absence is unchanged: green smoke + parity + consumer check in
+the clean venv.
 A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines

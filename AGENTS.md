@@ -199,6 +199,20 @@ unchanged) + C-W7. THE GREEN SMOKE + PARITY + CONSUMER CHECK in the
 clean venv is now the named absence - every build-side leg (generate,
 patch, compile, LINK, wheel, contents, install, import) is a green
 witness.
+THE TWELFTH FINDING (run f920a98): THE ELEVENTH FIX IS PROVEN (the
+one-Qt witness reads honestly on Windows - ONE `Qt6Core.dll` from
+PySide6's own dir - and the signal legs ran), and the smoke died at a
+SHELF PIN, not the wheel: the scratch uris in the G3/E2 legs were
+Linux-shaped LITERALS over symbolic paths that never touch disk, and
+Windows normalizes "/tmp/x" drive-relative (Qt answered `file:///C:/
+tmp/...`). Fixed with per-platform independently written (path, url)
+pairs - Linux literals byte-identical, Windows an explicit-drive
+symbolic path; plus a STANDING leg: run_checks scans its own file
+and SHOUTS at any leaked quoted absolute-tmp path (C-W18) - the scan
+pattern is BUILT char by char, because a written pattern of its own
+shape trips the text scan over itself (met twice locally before the
+shape held). THE GREEN SMOKE + PARITY + CONSUMER CHECK stays the
+named absence.
 THE PREREQUISITE: GitHub CI sees only pushed state; in this leg the
 pushes are the assistant's on the owner's instruction (done through
 `87a1781`); the gate adds NO public C++/wheel surface — its deliverable
