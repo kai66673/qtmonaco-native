@@ -163,6 +163,45 @@ def patch_port_cmake(copy_dir: Path, from_series: str, to_pin: str) -> None:
         'endif()\n\n'
         'shiboken_generator_create_binding(',
         1, "in-build era shadow wiring")
+    # THE SEVENTH FINDING (CAR WIN, run 0338a7e, 2027-01-02): every library
+    # layer AND the whole wrapper compiled clean under MSVC, and the link of
+    # _qmn.abi3.pyd died with LNK1104 naming the BARE name 'python3.lib'.
+    # The mechanism is CPython's own header: PC/pyconfig.h line 280 (read at
+    # tag v3.11.9) embeds a linker DIRECTIVE into every TU that includes
+    # Python.h outside Py_BUILD_CORE - and when Py_LIMITED_API is set (our
+    # portcmake configs carry it, the wheel is honest abi3) the directive is
+    # '#pragma comment(lib,"python3.lib")' - a bare NAME. link.exe resolves
+    # directive names through /LIBPATH search dirs only; FindPython brings
+    # python311.lib by FULL path (which does not answer a python3.lib
+    # directive), and the toolcache interpreter's libs\ dir is in no search
+    # path. THE FIX: hand the linker that dir - FindPython already knows it,
+    # it is the directory of the Python3_LIBRARY it located (Development.
+    # Module requires the LIBRARY artifact on Windows, read at Support.cmake
+    # lines 1672-1675). Unset/absent library on a WIN32 configure refuses by
+    # NAME; on Linux the whole block is untaken and unparsed, so the shipped
+    # pipeline cannot be moved by it.
+    text = replace_exactly(
+        text,
+        "set_target_properties(_qmn PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)",
+        "set_target_properties(_qmn PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)\n\n"
+        "# [port profile] CAR WIN finding 7: CPython pyconfig.h embeds a bare-"
+        "name\n"
+        "# linker directive (python3.lib) when Py_LIMITED_API is set; point the\n"
+        "# linker at the interpreter libs dir FindPython already found.\n"
+        "if(WIN32)\n"
+        "    if(NOT Python3_LIBRARY)\n"
+        "        message(FATAL_ERROR \"WIN32 port build: find_package(Python) did "\
+        "not \"\n"
+        "            \"report Python3_LIBRARY\")\n"
+        "    endif()\n"
+        "    get_filename_component(_qmn_py_lib_dir \"${Python3_LIBRARY}\" DIRECTORY)\n"
+        "    if(NOT EXISTS \"${_qmn_py_lib_dir}\")\n"
+        "        message(FATAL_ERROR \"the dir holding the MSVC python import libs \"\n"
+        "            \"does not exist: ${_qmn_py_lib_dir}\")\n"
+        "    endif()\n"
+        "    target_link_directories(_qmn PRIVATE \"${_qmn_py_lib_dir}\")\n"
+        "endif()",
+        1, "MSVC python libs search dir")
     path.write_text(text)
     print(f"portcmake: {copied} config files synthesized under portcmake/cmake/, "
           "CMAKE_PREFIX_PATH + include-layout sites patched in the copy")

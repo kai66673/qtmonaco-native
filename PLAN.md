@@ -6071,6 +6071,40 @@ vacuous (the teeth control for the fix itself); C-W7 the standard
 port67 pipeline with the option unset stays green end-to-end. (Same
 run re-confirms the pre-pass era face live: 543 classes, 31/31 TUs,
 and the whole C++ side now compiles under real MSVC.)
+THE SEVENTH FINDING (run 0338a7e): THE ERA CROSSED BOTH PARSES AND THE
+WHOLE WRAPPER COMPILED - the wheel build then died at the LINK step of
+_qmn.abi3.pyd: `LNK1104: cannot open file 'python3.lib'`, a BARE name
+with no path. The producer is CPython's own header: `PC/pyconfig.h`
+(read at tag v3.11.9, line 280) embeds a linker DIRECTIVE into every TU
+that includes Python.h outside Py_BUILD_CORE, and WHEN Py_LIMITED_API
+IS SET the directive is exactly `#pragma comment(lib,"python3.lib")` -
+our portcmake configs carry Py_LIMITED_API (the wheel is honest abi3,
+not a bug to dodge), so the directive rode into every wrapper object.
+FindPython brings the versioned import lib (python311.lib) by FULL
+path - and a full-path python311.lib does not answer a bare python3.lib
+directive - while link.exe resolves directive names only through
+/LIBPATH search dirs, which do not include the toolcache interpreter's
+libs\ dir. THE FIX rides the port copy only: `patch_port_cmake` inserts
+after the macro call an `if(WIN32)` block that takes the DIRECTORY of
+the `Python3_LIBRARY` FindPython already located (Development.Module
+REQUIRES the LIBRARY artifact on Windows - read at Support.cmake lines
+1672-1675, the same module that attaches it to Python::Module) and
+hands it to the linker via `target_link_directories`; a set-but-
+unfindable library refuses at configure BY NAME. On Linux the block is
+untaken AND UNPARSED (finding 5's lesson), so the shipped pipeline
+cannot move - and C-W10 gives the block teeth: extracted from the
+PATCHED copy into a fixture project with WIN32 forced ON, configure
+mode, the libs dir lands on the target's own link command line (the
+`-L.../libs` witness, the exact MSVC /LIBPATH face). C-W11: a missing
+libs dir refuses by name at configure; C-W12: the unpatched anchor
+region carries no block, so the probe demonstrably reads the patched
+text. (C-W10 first ran on two VACUOUS shapes, both recorded: script
+mode `-P` REJECTS `add_library` outright - finding 5's script-mode
+trap re-paid in a new place - and a probe that only READS target
+properties said nothing; the teeth arrived only with a real configure
+of a real MODULE target grepping its own link.txt.) THE FINAL WITNESS
+IS THE RUNNER: the next run must link `_qmn.abi3.pyd` green - named
+absence until then.
 A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines

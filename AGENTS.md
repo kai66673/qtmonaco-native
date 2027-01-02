@@ -110,7 +110,23 @@ that port_pins inserts into the copy - refuses by name when
 set-but-missing, inert when unset (Linux). Controls C-W8 (bogus path
 refuses at configure) + C-W9 (MSVC-headers dir MUST break the
 in-build parse - the teeth of the fix) + C-W7 (Linux pipeline
-unchanged-green). THE GREEN WINDOWS
+unchanged-green). THE SEVENTH FINDING (run 0338a7e): THE ERA CROSSED
+AND THE WHOLE WRAPPER COMPILED - the link of _qmn.abi3.pyd then died
+on `LNK1104: cannot open file 'python3.lib'` (a BARE name): CPython's
+PC/pyconfig.h embeds `#pragma comment(lib,"python3.lib")` into every
+TU when Py_LIMITED_API is set (our portcmake carries it - honest
+abi3), and link.exe answers directive names only via /LIBPATH, which
+lack the interpreter's libs dir (FindPython's own python311.lib full
+path does NOT answer a python3.lib directive). Fixed in the port copy:
+patch_port_cmake inserts an if(WIN32) block handing the DIRECTORY of
+FindPython's Python3_LIBRARY (Support.cmake: Development.Module
+REQUIRES the LIBRARY artifact on Windows) via target_link_directories,
+refusing by name when unfindable; inert-and-unparsed on Linux.
+Controls C-W10 (WIN32 forced ON in a configure-mode fixture: the dir
+lands on the target's link.txt - the two VACUOUS shapes it took to get
+teeth are recorded: script mode rejects add_library, property-reading
+proves nothing) + C-W11 (missing dir refuses) + C-W12 (unpatched copy
+carries no block). THE GREEN WINDOWS
 WHEEL RUN IS STILL THE OPEN WITNESS (a named absence until a run goes
 green end-to-end); the OWNER-ACT PREREQUISITE: GitHub CI sees only
 pushed state and main is ahead locally — the push is the owner's; the
