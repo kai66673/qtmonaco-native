@@ -5673,6 +5673,28 @@ closed. Does GATE 7 close, or grow another car?**
 
 # GATE 8 — the PORT train (opened 2027-01-01, owner request)
 
+> **CLOSED 2027-01-02 BY OWNER DECISION** — the two ordered cars shipped
+> complete as ordered: CAR L67 (the Linux wheel against PySide6/Qt 6.7.3,
+> `1.26.0+qt67`) CLOSED 2027-01-01, CAR WIN (the Windows line) CLOSED
+> 2027-01-02 with the END-TO-END green Windows run 74 (`a6e5e7f`) and the
+> `win_amd64` wheel as the job's artifact. The gate's ONE named open item
+> — test-portability across fonts and Qt versions on the arch/ubuntu CI
+> legs — was worked and CLOSED the same day (close block at the foot of
+> this section, commit `de4497a`), witnessed by host + the arch twin + the
+> ubuntu twin all at 10/10. Asked the Russian gate-close question after
+> that, the owner answered the same day: the gate CLOSES, no further car.
+> NO version moved at this close (the `+qt67` tag is an identity segment,
+> the package stays 1.26.0); NO public C++/wheel surface was added all
+> gate. NO LEDGER ENTRY is open at this close. NO TRAIN IS OPEN: the next
+> train is the owner's to name. The seeds an opening record would read
+> are already written down: U1 virtual space (with its named "SPACE
+> INSIDE THE LINE" gate-sized primitive), U3 the diff tab, U4 blame, the
+> PyPI publish (M-4, deferred), symbol quick-open behind
+> `LspHub::requestWorkspaceSymbol`, and per-producer diagnostics behind
+> the LspHub/tasks coexistence limit. The gate's own records (L67 + CAR
+> WIN openings/closes and the portability block) stay WHOLE below as the
+> design record.
+
 **OPENING RECORD, written before any code.** The owner: «возникла
 потребность использовать редактор в другом проекте» — required face:
 syntax highlighting, folding, two themes (light/dark); platform PySide6

@@ -26,8 +26,12 @@ more, and it cost him the sense of control. RULE, binding from 2027-01-01:
 - `PLAN.md` / `PLAN-archive.md` / `AGENTS.md` stay the agent's memory —
   the house style is fine THERE and nowhere else.
 
-## Current state (v1.26.0 — **GATE 8 — the PORT train — OPENED
-2027-01-01 BY OWNER REQUEST (a consumer project on PySide6 Qt 6.7.3,
+## Current state (v1.26.0 — **GATE 8 — the PORT train — CLOSED
+2027-01-02 BY OWNER DECISION (opened 2027-01-01 BY OWNER REQUEST — the
+owner answered the Russian gate-close question the same day the last leg
+turned green: the gate CLOSES, no further car; the CLOSED banner rides
+the top of `PLAN.md`'s GATE 8 section):
+(a consumer project on PySide6 Qt 6.7.3,
 Linux + Windows; the owner's three opening answers + the probe facts are
 PLAN's GATE 8 record): CAR L67 (the Linux wheel built against PySide6/Qt
 6.7.3, `1.26.0+qt67` local identity, built from a COPY — the repo pins
