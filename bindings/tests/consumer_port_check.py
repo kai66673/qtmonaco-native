@@ -23,7 +23,6 @@ NO language answers 0 - a zero that reads non-zero somewhere else is a
 reading, not a broken counter (the U1 control law, spent here).
 """
 import os
-import re
 import sys
 
 PIN = sys.argv[1] if len(sys.argv) > 1 else "6.7.3"
@@ -87,26 +86,27 @@ print("theme legs OK (Light/Dark presets apply and report)")
 
 # --- one Qt at runtime: the same law, read through the platform's own
 # module list (Windows has no /proc - the CAR WIN opening named this).
-if os.name == "nt":
-    import ctypes
-    from ctypes import wintypes
+# THE FOURTEENTH FINDING (run 66b9fa5): smoke and parity went GREEN on
+# the Windows runner and this last leg died at
+# `assert k32.K32EnumProcessModulesEx(...)` - this file carried a SECOND,
+# hand-copied version of the enumeration, and the eleventh finding's fix
+# had landed in only the FIRST copy (_smoke_checks.py). The repo knows
+# this class from the binding world: a mechanism kept in several copies
+# drifts (the three-copies law). The answer here is the cheap one: ONE
+# copy, shared. The sibling helper is loaded BY PATH via importlib -
+# sys.path stays exactly what the opening named: the venv plus the
+# installed wheel, nothing from the repo tree. The shared helper brings
+# the BLIND self-test (kernel32.dll must be visible) along, so the
+# consumer process carries the witness's teeth too.
+import importlib.util
 
-    k32 = ctypes.WinDLL("kernel32")
-    proc = k32.GetCurrentProcess()
-    arr = (ctypes.c_void_p * 2048)()
-    needed = wintypes.DWORD()
-    assert k32.K32EnumProcessModulesEx(proc, arr, ctypes.sizeof(arr),
-                                       ctypes.byref(needed), 0x03)
-    buf = ctypes.create_unicode_buffer(32768)
-    cores = sorted({
-        p
-        for i in range(needed.value // ctypes.sizeof(ctypes.c_void_p))
-        if k32.K32GetModuleFileNameExW(proc, arr[i], buf, 32768)
-        and (p := buf.value).lower().endswith("qt6core.dll")
-    })
-else:
-    maps = open("/proc/self/maps").read()
-    cores = sorted(set(re.findall(r"/\S*libQt6Core\.so\S*", maps)))
+_spec = importlib.util.spec_from_file_location(
+    "_smoke_checks",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "_smoke_checks.py"),
+)
+_helper = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_helper)
+cores = sorted(_helper.loaded_libs("libQt6Core.so"))
 assert len(cores) == 1, cores
 print("one-Qt leg OK:", cores[0])
 

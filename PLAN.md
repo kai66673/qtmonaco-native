@@ -6321,6 +6321,35 @@ branch - content windows must COVER the mechanism text, another
 fixture face named) + C-W7 Linux re-run (the else-branch witness
 runs live). The named absence is unchanged: green smoke + parity +
 consumer check in the clean venv.
+THE FOURTEENTH FINDING (run 66b9fa5): THE THIRTEENTH FIX IS PROVEN -
+the WHOLE smoke went green on the Windows runner ("OK: qmn binding
+smoke test passed": both one-Qt cores named and EXACTLY ONE copy each
+(Qt6Core.dll, Qt6Network.dll from PySide6's own dir), `Qt delta: []`
+now an honest reading, the DAP spawn legs green on both-face pins),
+and parity went green too ("Monaco parity checks OK", 28 text_changed
+announcements, the perf leg reporting). The last leg died:
+consumer_port_check.py asserting its OWN `K32EnumProcessModulesEx`
+call - THE FACE: the consumer ritual had carried a SECOND, hand-copied
+version of the Windows enumeration, and the eleventh finding's fix had
+landed in only the FIRST copy. This repo NAMED the class long ago from
+the binding world - a mechanism kept in several copies drifts (the
+three-copies law) - and here the cheap answer applies: ONE copy,
+shared. The sibling helper is now loaded BY PATH via importlib (sys.
+path stays exactly what the opening named for this witness: the venv
+plus the installed wheel, nothing from the repo tree), and the BLIND
+self-test rides into the consumer process with it; the Linux half of
+the block (/proc regex) went with it, the now-dead `import re`
+dropped. CONTROLS: C-W20 (content pin: the consumer CODE carries no
+enumeration at all - and the scan MUST strip comments first: my own
+finding-comment quoting the dead assert tripped the naive scan, the
+u2G lesson paying rent on brand-new ground; teeth: re-inline a copy
+and it SHOUTS) and the Linux consumer ritual re-ran green in the
+container (fresh venv, PySide6 6.7.3 + the repaired wheel and nothing
+else, one-Qt leg reading honestly: ONE libQt6Core). The named absence
+moved to its LAST shape: the green CONSUMER one-Qt leg on the Windows
+runner - no further suspect is named; if it lands, every leg of
+WIN-1's pipeline is a witnessed fact and CAR WIN closes on the close
+record.
 A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines

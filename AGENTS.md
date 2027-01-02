@@ -225,6 +225,21 @@ any fix; `enterFailed`'s once-per-episode guard keeps sessionEnded
 exactly-once on both faces (checked at the source first). Final face
 identical on both platforms; the intermediate state pinned PER
 PLATFORM. Control C-W19 (flip the nt face back - the leg dies).
+THE FOURTEENTH FINDING (run 66b9fa5): smoke AND parity are GREEN on
+the Windows runner (the one-Qt witnesses read honestly, one copy each
+- `Qt delta: []` is now a real reading); the LAST leg died because
+consumer_port_check.py carried a SECOND hand-copied Windows
+enumeration and the eleventh fix had landed in only the first copy -
+the three-copies drift class, named here from the binding world.
+Fixed to ONE shared copy: the consumer loads the sibling helper by
+PATH via importlib (sys.path stays venv+wheel only), the BLIND
+self-test rides along, the /proc regex half and the dead `import re`
+dropped. Control C-W20 (consumer CODE carries no enumeration - the
+scan STRIPS COMMENTS first, the u2G lesson re-paid on new ground;
+teeth: re-inline a copy and it SHOUTS); Linux consumer ritual re-ran
+green. The named absence is now the green CONSUMER one-Qt leg on the
+Windows runner - no further suspect named; if it lands, CAR WIN's
+pipeline is fully witnessed and the car closes.
 THE PREREQUISITE: GitHub CI sees only pushed state; in this leg the
 pushes are the assistant's on the owner's instruction (done through
 `87a1781`); the gate adds NO public C++/wheel surface — its deliverable
