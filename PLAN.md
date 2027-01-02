@@ -5738,7 +5738,14 @@ at-runtime rule and its maps-smoke ride the 6.7 line UNCHANGED.
   GREEN smoke + parity against the repaired 6.7 wheel IN the 6.7 container
   (that green is the car's close witness; a consumer-facing install line +
   the wheel's location ride the close). No C++ change is expected.
-- **CAR WIN — the Windows build line.** Its OWN opening record is written
+- **CAR WIN — the Windows build line — CLOSED 2027-01-02** (run 74,
+  commit `a6e5e7f`: `windows-port67` green END-TO-END - the fourteenth
+  fix landed and the last leg, the consumer one-Qt witness, read
+  honestly on the runner; the wheel `qmn_native-1.26.0+qt67-cp310-
+  abi3-win_amd64.whl` rides as the job's artifact; NO version moved -
+  the `+qt67` identity tag is not a package bump; the close record is
+  the finding chain below, all fourteen fixed at their sites).
+  Its OWN opening record is written
   BEFORE any Windows code, and its opening carries ONE owner question in
   Russian: a PREBUILT wheel (needs a Windows build machine: CI or the
   owner's box) vs a BUILD RECIPE (CMake + the pip pins + the same

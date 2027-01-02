@@ -40,7 +40,11 @@ drag-event ctors NAMED as the tests-only incompatibility with `tests/`
 dropped from the port build, and the five named controls; the wheel
 lives at `dist/qt67/repaired/`, the consumer ritual is
 `bindings/tests/consumer_port_check.py`); CAR WIN (the Windows line) IS
-THE NEXT CAR — its owner question was ANSWERED EARLY (the owner took
+CLOSED 2027-01-02 (run 74: `windows-port67` green END-TO-END at
+`a6e5e7f` — the wheel `qmn_native-1.26.0+qt67-cp310-abi3-win_amd64.whl`
+rides as the job's artifact, fourteen findings all fixed at their sites,
+NO version moved; the close record is PLAN's CAR WIN section) — its
+owner question was ANSWERED EARLY (the owner took
 the PREBUILT wheel: we build it, GitHub CI's Windows runners proposed
 as the machine); its OPENING RECORD IS WRITTEN (2027-01-01, PLAN's CAR WIN section:
 the Windows 6.7.3 mirror facts, the no-auditwheel/no-SONAME pairing
@@ -237,9 +241,13 @@ self-test rides along, the /proc regex half and the dead `import re`
 dropped. Control C-W20 (consumer CODE carries no enumeration - the
 scan STRIPS COMMENTS first, the u2G lesson re-paid on new ground;
 teeth: re-inline a copy and it SHOUTS); Linux consumer ritual re-ran
-green. The named absence is now the green CONSUMER one-Qt leg on the
-Windows runner - no further suspect named; if it lands, CAR WIN's
-pipeline is fully witnessed and the car closes.
+green. THE FOURTEENTH FIX LANDED AND THE LAST LEG READ HONESTLY: run 74
+(commit `a6e5e7f`) is GREEN END-TO-END on the Windows runner — smoke +
+parity + consumer check all pass in the clean venv, the consumer one-Qt
+leg names ONE Qt6Core.dll — and CAR WIN IS CLOSED 2027-01-02 with NO
+version move (the `+qt67` identity tag is not a package bump); the
+wheel is the job's uploaded artifact. GATE 8's two ordered cars (L67,
+WIN) are COMPLETE as ordered.
 THE PREREQUISITE: GitHub CI sees only pushed state; in this leg the
 pushes are the assistant's on the owner's instruction (done through
 `87a1781`); the gate adds NO public C++/wheel surface — its deliverable
