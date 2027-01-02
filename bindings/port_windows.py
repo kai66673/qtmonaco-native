@@ -28,6 +28,7 @@ import sysconfig
 import tarfile
 import tempfile
 import urllib.request
+import zipfile
 from pathlib import Path
 
 
@@ -103,6 +104,29 @@ def py_libs_dir() -> Path:
         raise SystemExit(f"FATAL: python3.lib (the name the pyconfig.h linker "
                          f"directive asks for) missing from {d}")
     return d
+
+
+def check_wheel_contents(wheel: Path) -> None:
+    """THE TENTH FINDING (run 87a1781): the driver READS its own artifact and
+    requires the importable spelling before any venv dance - the silent-zero
+    law spent on the wheel itself. Windows' import matcher knows only plain
+    '.pyd' plus its own tagged suffix (dynload_win.c): a '_qmn.abi3.pyd'
+    inside the wheel would install perfectly and stay unimportable, and the
+    smoke step alone would name it only after a full venv setup. Print every
+    entry (a witness for the next tail), then require exactly '_qmn.pyd' at
+    the wheel root."""
+    with zipfile.ZipFile(wheel) as z:
+        infos = z.infolist()
+    print("wheel contents:")
+    for i in infos:
+        print(f"    {i.filename}  {i.file_size}")
+    ext = [i.filename for i in infos
+           if Path(i.filename).name.startswith("_qmn")
+           and Path(i.filename).suffix in (".pyd", ".dll")]
+    if ext != ["_qmn.pyd"]:
+        raise SystemExit(
+            "FATAL: the wheel must carry the extension as '_qmn.pyd' at the "
+            f"root (Windows knows no '.abi3' suffix); found {ext}")
 
 
 def sh(args, cwd=None, env=None):
@@ -277,6 +301,7 @@ def main() -> None:
     for need in (f"cp310-abi3", f"+{args.tag}", "win_amd64"):
         if need not in os.path.basename(wheel):
             raise SystemExit(f"FATAL: wheel tag lost {need!r}: {wheel}")
+    check_wheel_contents(wheel)
 
     # 4. NO auditwheel here - the opening's named absence, stated LOUDLY
     #    so a Linux reader does not wonder where the repair step went.

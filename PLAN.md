@@ -6167,6 +6167,52 @@ IS the directive-resolved `python3.lib` stub - consistent with the
 generated code being compiled under Py_LIMITED_API (stable-ABI-only
 references), and one more reason the /LIBPATH fix is the load-bearing
 leg. The green LINK of `_qmn.abi3.pyd` remains the named open witness.
+THE TENTH FINDING (run 87a1781): THE FIX WORKED AND THE WITNESS MOVED.
+The runner reached its deepest point yet: the generator finished (2140
+rejected lines, 31/31 TU sets identical), EVERY layer COMPILED, `_qmn.
+abi3.pyd` LINKED (the ninth fix - the interpreter's own `libs` dir -
+paid for itself), the wheel was BUILT (1 136 215 B, tag `cp310-abi3-
+win_amd64`, `+qt67` kept) and INSTALLED into the clean venv - and the
+smoke died on `import _qmn`: `ModuleNotFoundError: No module named
+'_qmn'`. THE FACE: the artifact was spelled `_qmn.abi3.pyd`, and
+Windows' import matcher can NEVER match that name to module `_qmn`:
+CPython `Python/dynload_win.c` `_PyImport_DynLoadFiletab` holds ONLY
+the consuming interpreter's tagged suffix (`.cp311-win_amd64.pyd`)
+plus plain `.pyd` - there is NO `.abi3` suffix on Windows at all,
+while Linux's `dynload_shlib.c` DOES list `.abi3.so` (measured at the
+v3.11.9 tag both pipelines ride) - which is exactly why the shipped
+Linux wheel has always named the artifact `_qmn.abi3.so` (7 422 568 B
+in the repaired wheel, read from the zip) and never noticed. THE NAME
+SOURCE, read at our own files: the portcmake twin's `Shiboken6Config.
+cmake` sets `SHIBOKEN_PYTHON_EXTENSION_SUFFIX ".abi3"` (line 35) and
+the macro spells `OUTPUT_NAME <target>${SUFFIX}` + WIN32 `SUFFIX
+".pyd"` - a spelling the real PySide6 6.7.3 win_amd64 wheels do NOT
+use (downloaded and read as witnesses: `Shiboken.pyd`, `QtWidgets.
+pyd` - bare, no infix; the `.abi3.dll` files there are DLLs, not
+importable extension modules). THE FIX, in the patched copy's if(WIN32)
+block only: `set_target_properties(_qmn PROPERTIES OUTPUT_NAME
+"_qmn")` - the last call wins over the macro's, the import SYMBOL
+(`PyInit__qmn`, from the typesystem package name) is not the file name
+and does not move, and Linux keeps `_qmn.abi3.so` untouched (the block
+is never parsed there). PLUS THE DRIVER READS ITS OWN ARTIFACT:
+`check_wheel_contents` prints every wheel entry and requires exactly
+`_qmn.pyd` at the wheel root BEFORE any venv dance - the silent-zero
+law spent on the artifact itself, so a wrong spelling dies at the
+build step naming itself, not after a full venv setup. CONTROLS: C-W15
+(the fixture presets the macro's shape - OUTPUT_NAME `_qmn.abi3` +
+SUFFIX `.pyd` - and the block resets the artifact to `_qmn.pyd` on the
+configured build graph; TEETH: removing the one line brings
+`_qmn.abi3.pyd` back and the pin dies), C-W16 (fabricated wheels: the
+`_qmn.abi3.pyd` spelling FATALs by name, `_qmn.pyd` passes), C-W13/
+C-W14/C-W14b re-ran with teeth on the GROWN block, C-W12 (unpatched
+copy carries no block), C-W7 (Linux port67 unchanged-green). The named
+open witness MOVED: the green LINK is WITNESSED (run 87a1781 - the
+wheel built and installed whole); the named absence is now the green
+IMPORT of `_qmn.pyd` in the clean venv, and the next suspect named in
+advance: DLL resolution at import (shiboken6/pyside6 DLLs must come
+from the already-loaded PySide6 - the shim preloads QtWidgets/
+QtNetwork first, the one-Qt law, whose /proc-maps twin on Windows is
+NOT in the driver yet).
 A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines

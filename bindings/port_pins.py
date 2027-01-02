@@ -214,6 +214,23 @@ def patch_port_cmake(copy_dir: Path, from_series: str, to_pin: str) -> None:
         "            \"linker directive asks for, is not in ${QMN_PY_LIBS_DIR}\")\n"
         "    endif()\n"
         "    target_link_directories(_qmn PRIVATE \"${QMN_PY_LIBS_DIR}\")\n"
+        "    # THE TENTH FINDING (run 87a1781): the wheel BUILT, linked and\n"
+        "    # installed clean - the clean venv then died on `import _qmn`:\n"
+        "    # Windows' import matcher knows ONLY the plain '.pyd' suffix plus\n"
+        "    # the consuming interpreter's own tagged suffix (CPython\n"
+        "    # dynload_win.c _PyImport_DynLoadFiletab = PYD_TAGGED_SUFFIX +\n"
+        "    # '.pyd'); there is NO '.abi3' suffix on Windows at all, while\n"
+        "    # Linux HAS '.abi3.so' (dynload_shlib.c) - which is why the shipped\n"
+        "    # pipeline has always been right naming the artifact _qmn.abi3.so.\n"
+        "    # The macro's OUTPUT_NAME '_qmn.abi3' + SUFFIX '.pyd' spells\n"
+        "    # '_qmn.abi3.pyd', a file the finder can never match to module\n"
+        "    # _qmn. Measured witnesses: the real PySide6 6.7.3 win_amd64 wheel\n"
+        "    # spells its modules bare (Shiboken.pyd, QtWidgets.pyd - no infix),\n"
+        "    # and our Linux wheel carries _qmn.abi3.so (7 422 568 B) fine.\n"
+        "    # Drop the infix on Windows ONLY; the import symbol (PyInit__qmn,\n"
+        "    # from the typesystem package name) is not the file name and does\n"
+        "    # not move.\n"
+        "    set_target_properties(_qmn PROPERTIES OUTPUT_NAME \"_qmn\")\n"
         "endif()",
         1, "MSVC python libs search dir")
     path.write_text(text)

@@ -154,13 +154,36 @@ target_link_directories. Controls C-W13/C-W14/C-W14b + the driver-
 helper probe, all with teeth; C-W7 Linux green. Consequence recorded:
 FindPython attached NOTHING to Python::Module on this runner, so the
 directive-resolved python3.lib stub is the ONLY Py_* symbol supplier -
-consistent with the Py_LIMITED_API compile of the wrappers. THE GREEN
-WINDOWS
-WHEEL RUN IS STILL THE OPEN WITNESS (a named absence until a run goes
-green end-to-end); the OWNER-ACT PREREQUISITE: GitHub CI sees only
-pushed state and main is ahead locally — the push is the owner's; the
-gate adds NO public C++/wheel surface — its deliverable is WHEELS, the
-feature half is already shipped.
+consistent with the Py_LIMITED_API compile of the wrappers. THE TENTH
+FINDING (run 87a1781): THE FIX WORKED AND THE WITNESS MOVED - the
+runner LINKED `_qmn.abi3.pyd`, BUILT the wheel (`cp310-abi3-win_amd64`,
+1 136 215 B) and INSTALLED it into the clean venv, then `import _qmn`
+died: `ModuleNotFoundError`. THE FACE: Windows' import matcher knows
+ONLY the plain `.pyd` suffix plus the consuming interpreter's own
+tagged suffix (CPython dynload_win.c `_PyImport_DynLoadFiletab`) -
+there is NO `.abi3` suffix on Windows, while Linux's dynload_shlib.c
+HAS `.abi3.so` (which is why the shipped wheel's `_qmn.abi3.so` name
+always worked); the name came from our own portcmake twin
+(`SHIBOKEN_PYTHON_EXTENSION_SUFFIX ".abi3"` + the macro's WIN32
+SUFFIX `.pyd`), a spelling the real PySide6 6.7.3 win_amd64 wheels
+never use (read as witnesses: `Shiboken.pyd`, bare). Fixed in the
+patched copy's if(WIN32) block (`OUTPUT_NAME "_qmn"`; the import
+symbol `PyInit__qmn` does not move), and the driver now READS its own
+artifact: `check_wheel_contents` prints every wheel entry and
+requires exactly `_qmn.pyd` at the root before any venv dance (the
+silent-zero law spent on the artifact). Controls C-W15 (fixture
+presets the macro's `_qmn.abi3`+`.pyd` shape, the block resets it -
+teeth: the one line removed brings the dead spelling back) + C-W16
+(fabricated wheels, bad spelling FATALs by name) + the re-run C-W13/
+C-W14/C-W14b/C-W12 + C-W7 Linux green. THE GREEN LINK IS NOW
+WITNESSED (run 87a1781); the NAMED ABSENCE is the green IMPORT of
+`_qmn.pyd` in the clean venv - next suspect named in advance: DLL
+resolution at import (the shim's one-Qt preload is the mechanism, the
+Windows twin of the /proc-maps witness is NOT in the driver yet).
+THE PREREQUISITE: GitHub CI sees only pushed state; in this leg the
+pushes are the assistant's on the owner's instruction (done through
+`87a1781`); the gate adds NO public C++/wheel surface — its deliverable
+is WHEELS, the feature half is already shipped.
 BEFORE IT: GATE 7 CLOSED 2027-01-01 AT v1.26.0 BY
 OWNER DECISION (asked at CAR M's close, answered the same day — no fourth
 car; the CLOSED banner rides the top of `PLAN.md`'s GATE 7 section): CAR S CLOSED at 1.24.0 — the ELEVENTH feature door
