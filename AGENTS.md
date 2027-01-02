@@ -126,7 +126,19 @@ Controls C-W10 (WIN32 forced ON in a configure-mode fixture: the dir
 lands on the target's link.txt - the two VACUOUS shapes it took to get
 teeth are recorded: script mode rejects add_library, property-reading
 proves nothing) + C-W11 (missing dir refuses) + C-W12 (unpatched copy
-carries no block). THE GREEN WINDOWS
+carries no block). THE EIGHTH FINDING (run 6ca51ef) WAS MY OWN WRONG
+VARIABLE, CAUGHT BY MY OWN GUARD: the block read `Python3_LIBRARY`
+(singular), which FindPython NEVER defines - the result is
+`Python3_LIBRARIES` (plural; a REQUIRED_VAR for Development.Module on
+Windows, Support.cmake 145-157/3038, possibly `optimized`/`debug`
+keyword PAIRS). The block now strips the keywords, takes the first
+path, refuses by name when missing/NOTFOUND, and links its DIRECTORY.
+The guard's loud refusal at configure beat the silent empty-search-dir
+ride back to the link wall - the impostor-face law paying rent on its
+author's code. C-W11c NAMES the impostor shape (singular-only still
+refuses by name), C-W10b pins the keyword-pair reading; and the
+harness learned to select its fixture by CONTENT (a sorted-glob picked
+an old tree and read VACUOUS). THE GREEN WINDOWS
 WHEEL RUN IS STILL THE OPEN WITNESS (a named absence until a run goes
 green end-to-end); the OWNER-ACT PREREQUISITE: GitHub CI sees only
 pushed state and main is ahead locally — the push is the owner's; the

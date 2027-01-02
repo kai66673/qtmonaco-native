@@ -6105,6 +6105,34 @@ properties said nothing; the teeth arrived only with a real configure
 of a real MODULE target grepping its own link.txt.) THE FINAL WITNESS
 IS THE RUNNER: the next run must link `_qmn.abi3.pyd` green - named
 absence until then.
+THE EIGHTH FINDING (run 6ca51ef): MY OWN GUARD CAUGHT MY OWN WRONG
+VARIABLE. The fix reached the real runner and the configure died LOUDLY
+by the guard's name: `WIN32 port build: find_package(Python) did not
+report Python3_LIBRARY` - because `Python3_LIBRARY` (SINGULAR) is a
+variable FindPython NEVER defines; the documented result is
+`Python3_LIBRARIES` (PLURAL), which for Development.Module on Windows
+is even a REQUIRED_VAR (Support.cmake lines 145-157 build it - plain
+path or `optimized`/`debug` keyword pairs - and line 3038 puts it in
+the required list), so a successful find_package GUARANTEES it names a
+real import lib. The block now strips the keyword pairs, takes the
+first path, refuses by name when it is missing or NOTFOUND, and hands
+its DIRECTORY to `target_link_directories`. The self-checking shape
+paid for itself exactly as I5's impostor-face law says: a silent empty
+search dir would have gone all the way back to the LINK wall; the
+refusal named the defect at CONFIGURE. CONTROLS RE-RUN WITH TEETH:
+C-W10 (the libs dir lands on the target's link command), C-W10b (the
+keyword-pair shape reads correctly), C-W11 (a missing file refuses by
+name), C-W11c - the IMPOSTOR CONTROL: with only the singular variable
+set, the new block still refuses by name (`...: NOTFOUND`), so the
+eighth failure can never ride silently again; C-W12 (the unpatched
+copy carries no block). The re-run itself caught one more fixture
+class: a `sorted(glob())[-1]` picked an OLD fixture tree and the two
+refusal legs read VACUOUS - selecting a fixture by CONTENT, not by
+sort order, is now part of this harness. Positive witnesses from the
+same run: the whole wrapper still compiles clean under MSVC (31/31 TU
+sets, 2140 rejected lines, era shadow riding BOTH parses), and the
+port's patch pipeline ran whole. The green LINK of `_qmn.abi3.pyd`
+remains the named open witness.
 A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines
