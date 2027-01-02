@@ -6133,6 +6133,40 @@ same run: the whole wrapper still compiles clean under MSVC (31/31 TU
 sets, 2140 rejected lines, era shadow riding BOTH parses), and the
 port's patch pipeline ran whole. The green LINK of `_qmn.abi3.pyd`
 remains the named open witness.
+THE NINTH FINDING (run c82ae9a): THE RIGHT VARIABLE IS NOT A
+GUARANTEE EITHER. The corrected block reached the runner and the guard
+shouted again, honestly: `Python3_LIBRARIES does not name an existing
+MSVC python import lib: NOTFOUND` - the plural REQUIRED_VAR carried
+NOTFOUND while `find_package(Python 3.10 REQUIRED COMPONENTS
+Interpreter Development.Module)` had just printed FOUND (Support.cmake
+4.5.2 read at the tag: line 1680 makes LIBRARY a Windows Module
+artifact, lines 3041-3043 put Python3_LIBRARIES in REQUIRED_VARS - yet
+the find passed). That is the THIRD different FindPython face in three
+readings (the Module==Python alias, the singular/plural naming, this
+NOTFOUND-behind-a-success face), and it settles the design law for
+this site: FindPython's variables are NOT trustworthy carriers of the
+import-lib fact on this platform; THE INTERPRETER IS. The driver now
+computes the dir from its own layout (`py_libs_dir()`:
+`<sys.base_prefix>/libs`, the python.org install layout the toolcache
+rides, checked at the helper: dir must exist AND carry the
+`python3.lib` stub pyconfig.h names - each absence a FATAL by name),
+and hands it through the proven `CMAKE_ARGS` channel as
+`-DQMN_PY_LIBS_DIR="<as_posix>"` (quoted so a spaces-in-path toolcache
+survives shlex). The patched CMakeLists consumes it as a CACHE PATH
+option: unset refuses by name, a dir without `python3.lib` refuses by
+name, and the dir goes to `target_link_directories`. CONTROLS: C-W13
+(forced-WIN32 configure-mode fixture: the dir lands on the target's
+link command), C-W14 (option unset - refuses by name), C-W14b (dir
+without the stub - refuses by name), C-W12 (unpatched copy carries no
+block), plus the DRIVER HELPER probe (good dir passes; missing dir and
+missing stub each die by name) - all with teeth, and C-W7 (Linux
+port67 unchanged-green). A consequence worth its own line: since
+FindPython carried no import lib on this runner, `Python::Module`
+attached nothing, and the ONLY supplier of Py_* symbols for the link
+IS the directive-resolved `python3.lib` stub - consistent with the
+generated code being compiled under Py_LIMITED_API (stable-ABI-only
+references), and one more reason the /LIBPATH fix is the load-bearing
+leg. The green LINK of `_qmn.abi3.pyd` remains the named open witness.
 A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines

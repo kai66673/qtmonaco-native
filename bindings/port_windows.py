@@ -82,6 +82,29 @@ def stl_era_inc(repo: Path) -> Path:
     return inc
 
 
+def py_libs_dir() -> Path:
+    """THE NINTH FINDING (run c82ae9a, 2027-01-02): find_package(Python ...
+    Development.Module) SUCCEEDED on the Windows runner while the guard read
+    Python3_LIBRARIES as NOTFOUND - a documented REQUIRED_VAR for that
+    component on Windows (Support.cread 4.5.2 lines 1680/3041-3043), yet the
+    find still passed without a usable import lib. Third different FindPython
+    face in three readings (Module==Python alias, singular-vs-plural naming,
+    this one), so the CMake-side variable is NOT a trustworthy carrier of
+    this fact. THE INTERPRETER IS: the MSVC import libs sit in
+    <base_prefix>/libs next to the interpreter (python.org layout, measured
+    on the runner's class of toolcache install), and pyconfig.h's embedded
+    linker directive names the python3.lib stub by bare name - so the
+    DRIVER names the dir and checks the stub by fact, and the CMake-side
+    guard refuses when either is absent."""
+    d = Path(sys.base_prefix) / "libs"
+    if not d.is_dir():
+        raise SystemExit(f"FATAL: interpreter import-lib dir missing: {d}")
+    if not (d / "python3.lib").exists():
+        raise SystemExit(f"FATAL: python3.lib (the name the pyconfig.h linker "
+                         f"directive asks for) missing from {d}")
+    return d
+
+
 def sh(args, cwd=None, env=None):
     print("+", " ".join(str(a) for a in args))
     subprocess.run([str(a) for a in args], cwd=cwd, env=env, check=True)
@@ -157,9 +180,11 @@ def main() -> None:
     # a no-op and the Linux parse was always fine (libstdc++).
     era_includes = []
     era_inc = None
+    py_libs = None
     if os.name == "nt":
         era_inc = stl_era_inc(repo)
         era_includes = [f"-I{era_inc}"]
+        py_libs = py_libs_dir()
     # THE BUILTIN-HEADER WARNING STAYS, LOUD AND NAMED - UNTOUCHED ON
     # PURPOSE. Try #1 (d49fbad, 2027-01-02) pointed it at the image's
     # LLVM and THAT WAS ITS OWN WALL: the image ships LLVM 20, and its
@@ -218,6 +243,7 @@ def main() -> None:
     if env.get("CMAKE_PREFIX_PATH"):
         prefix += os.pathsep + env["CMAKE_PREFIX_PATH"]
     env["CMAKE_PREFIX_PATH"] = prefix
+    defs = []
     if era_inc is not None:
         # the SECOND parse (see the era block above): scikit-build-core
         # passes CMAKE_ARGS through to the configure step - measured at
@@ -225,9 +251,18 @@ def main() -> None:
         # separated, and a backslash path would be mangled by shlex -
         # hence as_posix()), and only CMAKE_BUILD_TYPE/CMAKE_INSTALL_PREFIX
         # defines are filtered out; an arbitrary -D passes through.
-        extra = f"-DQMN_ERA_STL_INC={era_inc.as_posix()}"
+        defs.append(f"-DQMN_ERA_STL_INC={era_inc.as_posix()}")
+    if py_libs is not None:
+        # THE NINTH FINDING (run c82ae9a): the MSVC python libs dir rides
+        # from the interpreter's own layout (py_libs_dir), NOT from
+        # FindPython's variable - the runner proved find_package(Python)
+        # can pass with that variable carrying NOTFOUND. Quotes survive
+        # the shlex-split if a toolcache path ever carries spaces.
+        defs.append(f'-DQMN_PY_LIBS_DIR="{py_libs.as_posix()}"')
+    if defs:
         prior = os.environ.get("CMAKE_ARGS", "").strip()
-        env["CMAKE_ARGS"] = f"{extra} {prior}" if prior else extra
+        joined = " ".join(defs)
+        env["CMAKE_ARGS"] = f"{joined} {prior}" if prior else joined
     dist = repo / "dist" / args.tag
     dist.mkdir(parents=True, exist_ok=True)
     for old in glob.glob(str(dist / "*.whl")):

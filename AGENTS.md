@@ -138,7 +138,24 @@ ride back to the link wall - the impostor-face law paying rent on its
 author's code. C-W11c NAMES the impostor shape (singular-only still
 refuses by name), C-W10b pins the keyword-pair reading; and the
 harness learned to select its fixture by CONTENT (a sorted-glob picked
-an old tree and read VACUOUS). THE GREEN WINDOWS
+an old tree and read VACUOUS). THE NINTH FINDING (run c82ae9a): THE
+RIGHT VARIABLE IS NOT A GUARANTEE - the corrected guard shouted
+honestly again: `Python3_LIBRARIES ... NOTFOUND` while
+find_package(Python REQUIRED ... Development.Module) had printed FOUND
+(Support.cmake 4.5.2 makes it a REQUIRED_VAR there, lines 1680/3041-
+3043 - and the find still passed without an import lib). THIRD
+FindPython face in three readings, so the site law: FindPython vars
+are NOT trustworthy carriers of the import-lib fact here; THE
+INTERPRETER IS. The driver's py_libs_dir() checks <sys.base_prefix>/
+libs and its python3.lib stub (each absence FATAL by name) and hands
+the dir via CMAKE_ARGS -DQMN_PY_LIBS_DIR="..." (quoted for shlex);
+the copy's option refuses unset/missing-stub by NAME and feeds
+target_link_directories. Controls C-W13/C-W14/C-W14b + the driver-
+helper probe, all with teeth; C-W7 Linux green. Consequence recorded:
+FindPython attached NOTHING to Python::Module on this runner, so the
+directive-resolved python3.lib stub is the ONLY Py_* symbol supplier -
+consistent with the Py_LIMITED_API compile of the wrappers. THE GREEN
+WINDOWS
 WHEEL RUN IS STILL THE OPEN WITNESS (a named absence until a run goes
 green end-to-end); the OWNER-ACT PREREQUISITE: GitHub CI sees only
 pushed state and main is ahead locally — the push is the owner's; the
