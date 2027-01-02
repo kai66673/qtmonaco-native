@@ -178,8 +178,27 @@ teeth: the one line removed brings the dead spelling back) + C-W16
 C-W14/C-W14b/C-W12 + C-W7 Linux green. THE GREEN LINK IS NOW
 WITNESSED (run 87a1781); the NAMED ABSENCE is the green IMPORT of
 `_qmn.pyd` in the clean venv - next suspect named in advance: DLL
-resolution at import (the shim's one-Qt preload is the mechanism, the
-Windows twin of the /proc-maps witness is NOT in the driver yet).
+resolution at import (the shim's one-Qt preload is the mechanism).
+THE ELEVENTH FINDING (run 3340ec6): THE TENTH FIX IS PROVEN (`_qmn.pyd`
+6 477 312 B at the wheel root, `import qmn` GREEN) AND THE ELEVENTH
+ARRIVED AT THE WITNESS ITSELF - the one-Qt count died:
+`K32EnumProcessModulesEx failed`. The psapi twin of the /proc-maps
+witness (written at WIN-1 - my "NOT in the driver yet" was WRONG,
+corrected at the site) had NEVER RUN before. MECHANISM (ctypes docs;
+no local Windows to reproduce - named absence, the runner is the
+witness): no declared `argtypes` means ctypes passes the HANDLE as a
+32-bit C int, x64 zero-extends, the -1 pseudo-handle arrives as
+`0x00000000FFFFFFFF` - ERROR_INVALID_HANDLE. Fix: explicit
+`argtypes`/`restype` on the three kernel32 doors; AND the witness got
+RUNTIME TEETH - a blind enumeration would feed the copy count AND the
+`Qt delta: []` reading a VACUOUS green, so `_loaded_paths()` now
+SHOUTS `module enumeration BLIND` unless it sees `kernel32.dll` (the
+zero-with-teeth law spent on the witness itself). Controls C-W17
+(CONTENT pin: drop a declaration and the leg dies; Linux /proc leg
+unchanged) + C-W7. THE GREEN SMOKE + PARITY + CONSUMER CHECK in the
+clean venv is now the named absence - every build-side leg (generate,
+patch, compile, LINK, wheel, contents, install, import) is a green
+witness.
 THE PREREQUISITE: GitHub CI sees only pushed state; in this leg the
 pushes are the assistant's on the owner's instruction (done through
 `87a1781`); the gate adds NO public C++/wheel surface — its deliverable

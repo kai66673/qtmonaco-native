@@ -23,19 +23,50 @@ def _loaded_paths() -> list:
         import ctypes
         from ctypes import wintypes
 
-        psapi = ctypes.WinDLL("kernel32")  # K32* entries live in kernel32
-        proc = ctypes.windll.kernel32.GetCurrentProcess()
+        # THE ELEVENTH FINDING (run 3340ec6): the FIRST shape declared NO
+        # argtypes - ctypes then passes every int argument as a C `int`,
+        # 32-bit (ctypes docs, "ctypes types" table: default conversion of a
+        # Python int IS C int), and the x64 calling convention zero-extends
+        # it: the pseudo-handle GetCurrentProcess() == (HANDLE)(-1) arrives
+        # as 0x00000000FFFFFFFF, not 0xFFFFFFFFFFFFFFFF - no longer the
+        # current-process pseudo-handle, no valid handle either, so
+        # K32EnumProcessModulesEx returned FALSE (ERROR_INVALID_HANDLE) and
+        # the witness itself died at its first REAL run (every earlier run
+        # had died before any smoke). The fix is the declaration MSDN-style
+        # usage asks for: explicit argtypes/restype, so the HANDLE crosses
+        # HANDLE-sized. AND THE ENUMERATION CARRIES ITS OWN TEETH:
+        # kernel32.dll is loaded in every Windows process, so a broken
+        # enumeration SHOUTS `BLIND` by name instead of feeding the one-Qt
+        # count a silent zero (the zero-with-teeth law, spent at runtime on
+        # the witness itself).
+        k32 = ctypes.WinDLL("kernel32")
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32.K32EnumProcessModulesEx.restype = wintypes.BOOL
+        k32.K32EnumProcessModulesEx.argtypes = [
+            wintypes.HANDLE, ctypes.POINTER(ctypes.c_void_p),
+            wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), wintypes.DWORD]
+        k32.K32GetModuleFileNameExW.restype = wintypes.DWORD
+        k32.K32GetModuleFileNameExW.argtypes = [
+            wintypes.HANDLE, ctypes.c_void_p, wintypes.LPWSTR, wintypes.DWORD]
+        proc = k32.GetCurrentProcess()
         arr = (ctypes.c_void_p * 2048)()
         needed = wintypes.DWORD()
-        ok = psapi.K32EnumProcessModulesEx(proc, arr, ctypes.sizeof(arr),
-                                           ctypes.byref(needed), 0x03)
+        ok = k32.K32EnumProcessModulesEx(proc, arr, ctypes.sizeof(arr),
+                                         ctypes.byref(needed), 0x03)
         if not ok:
-            raise OSError("K32EnumProcessModulesEx failed")
+            # the code is diagnostic (the intervening ctypes calls may move
+            # it) - the NAME and the fact of the failure are what matter
+            raise OSError(f"K32EnumProcessModulesEx failed "
+                          f"(GetLastError says {k32.GetLastError()})")
         paths = []
         buf = ctypes.create_unicode_buffer(32768)
         for i in range(needed.value // ctypes.sizeof(ctypes.c_void_p)):
-            if psapi.K32GetModuleFileNameExW(proc, arr[i], buf, 32768):
+            if k32.K32GetModuleFileNameExW(proc, arr[i], buf, 32768):
                 paths.append(buf.value)
+        if not any(p.lower().endswith("kernel32.dll") for p in paths):
+            raise OSError("module enumeration BLIND - kernel32.dll is loaded "
+                          "in every Windows process; a zero here would make "
+                          "the one-Qt check below read a lie")
         return paths
     with open(f"/proc/{os.getpid()}/maps") as fh:
         return [line.split()[-1] for line in fh]

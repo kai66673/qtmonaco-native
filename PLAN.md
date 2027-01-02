@@ -6211,8 +6211,43 @@ wheel built and installed whole); the named absence is now the green
 IMPORT of `_qmn.pyd` in the clean venv, and the next suspect named in
 advance: DLL resolution at import (shiboken6/pyside6 DLLs must come
 from the already-loaded PySide6 - the shim preloads QtWidgets/
-QtNetwork first, the one-Qt law, whose /proc-maps twin on Windows is
-NOT in the driver yet).
+QtNetwork first, the one-Qt law). (CORRECTION AT THE SITE, made at the
+eleventh finding: my "the /proc-maps twin is NOT in the driver yet"
+was WRONG - the twin IS in `_smoke_checks.py`, written at WIN-1; it
+had simply never RUN, every earlier run dying before smoke.)
+THE ELEVENTH FINDING (run 3340ec6): THE TENTH FIX IS PROVEN, AND THE
+ELEVENTH ARRIVED AT THE WITNESS ITSELF. The runner printed the wheel
+contents the driver now demands: `_qmn.pyd` 6 477 312 B at the root
+(the Linux twin in the repaired wheel: 7 422 568 B of `.abi3.so`) -
+and `import qmn` went GREEN: the "green IMPORT" absence is now a
+witnessed fact. The smoke died one step later, at the one-Qt count:
+`OSError: K32EnumProcessModulesEx failed` - the psapi twin of the
+/proc-maps witness refusing at its FIRST real run. THE MECHANISM,
+read from the ctypes docs (there is no local Windows to reproduce it
+- named absence, the runner is this leg's witness machine): a ctypes
+function with NO declared `argtypes` converts a Python int argument
+to a C `int` - 32-bit - and the x64 calling convention zero-extends
+it, so the `GetCurrentProcess()` pseudo-handle `(HANDLE)(-1)` arrived
+as `0x00000000FFFFFFFF`: not the pseudo-handle, not a valid handle
+either - ERROR_INVALID_HANDLE. THE FIX is the declaration that the
+usage asks for: explicit `argtypes`/`restype` on `GetCurrentProcess`,
+`K32EnumProcessModulesEx` and `K32GetModuleFileNameExW` (HANDLE-sized
+everything), the refusal now carrying `GetLastError` as a labelled
+diagnostic. THE RUNTIME TEETH, and why this leg was dangerous: a
+blind enumeration returns an EMPTY list, and EVERY one-Qt reading
+over it - the copy count, the before/after `Qt delta: []` - goes
+GREEN VACUOUSLY, the impostor-green face exactly; so `_loaded_paths()`
+now insists on seeing `kernel32.dll` (loaded in every Windows
+process) or SHOUTS `module enumeration BLIND` by name - the
+zero-with-teeth law spent at runtime on the witness itself.
+CONTROLS: C-W17 (static CONTENT pin: the nt branch must carry the
+argtypes/restype declarations - drop one and the leg dies; and the
+Linux /proc leg reads 43 paths with libc visible, unchanged) plus
+C-W7 (Linux port67 pipeline re-run, the smoke file being shared). The
+named absence MOVED again: green smoke + parity + consumer check in
+the clean venv is what stays unwitnessed - every build-side leg is
+now a green witness (generate, patch, compile, LINK, wheel, contents,
+install, import).
 A SIDE FINDING THE
 SAME PROBE CAUGHT: shiboken writes `mjb_rejected_functions.log` into the
 CURRENT directory, not the `--output-directory` — BOTH port pipelines
